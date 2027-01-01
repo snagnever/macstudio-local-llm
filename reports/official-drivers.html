@@ -24,10 +24,13 @@
 :root{color-scheme:light dark;--sans:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--title:var(--sans);--serif:"Report Serif",Georgia,serif;
 --plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
 --ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
---base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
---s1:light-dark(#2a78d6,#3987e5);--s2:light-dark(#eb6834,#d95926);--s3:light-dark(#1baf7a,#199e70);
---good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--warn:light-dark(#8a5a00,#f0b44c);
---good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a);--warn-bg:light-dark(#fbefd6,#3a2c10)}
+--base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f5fbf,#76a7e9);
+--good:light-dark(#12694f,#5cc9a3);--bad:light-dark(#8f1838,#ff9db0);--warn:light-dark(#7d4a04,#dc9a34);
+--good-bg:light-dark(#d5e8de,#123026);--bad-bg:light-dark(#f8dce1,#3a1620);--warn-bg:light-dark(#f4e5bf,#35270e);
+--s1:light-dark(#1c7a68,#4fc3a9);--s2:light-dark(#1f5fbf,#4d8fe8);--s3:light-dark(#c2451f,#ec7348);
+--c1:light-dark(#2f97d0,#85d0f5);--c2:light-dark(#c98a00,#f0b93a);--c3:light-dark(#6a3391,#a874d6);--c4:light-dark(#d1487f,#f78ab4);
+--c5:light-dark(#a92c8a,#dd74c4);--c6:light-dark(#1f8f9c,#5cc3cc);--c7:light-dark(#4c8f2f,#8fd06a);--c8:light-dark(#1f5fbf,#4d8fe8);
+--c0:light-dark(#57554e,#b9b7ad)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 html{-webkit-text-size-adjust:100%}
@@ -44,7 +47,7 @@ html:not(.js) .pg-theme{display:none}
 .pg-cover svg{display:block;width:100%;height:clamp(230px,35vw,460px)}
 .pg-head{position:relative;margin-top:-150px}
 .pg-plate{background:var(--plane);padding:30px 36px 0;margin-left:-36px;max-width:856px;min-height:152px}
-.pg-plate h1{font:700 clamp(30px,4.4vw,50px)/1.08 var(--title);letter-spacing:-.025em;margin:0;max-width:20em;text-wrap:balance}
+.pg-plate h1{font:700 clamp(30px,4.4vw,50px)/1.08 var(--title);letter-spacing:-.025em;margin:0;max-width:20em;text-wrap:balance;color:var(--title-ink,var(--ink))}
 .pg-meta{margin:14px 0 0;font-size:14px;color:var(--ink-2)}
 .pg-meta b{font-weight:620;color:var(--ink)}
 @media(max-width:700px){.pg-head{margin-top:-60px}.pg-plate{padding:22px 20px 0;margin:0 24px 0 -20px;min-height:62px}}
@@ -68,17 +71,15 @@ main [id]{scroll-margin-top:28px}
 .pg-toc a[aria-current]{border-left-color:var(--accent);background:var(--surface-2)}
 .js .pg-toc{--edge:calc(50% - 50vw);position:sticky;top:0;z-index:5;border:0}
 .js .pg-toc::before{content:"";position:absolute;z-index:-1;inset:0;border-bottom:1px solid var(--border);background:var(--plane)}
-.js .pg-toc.stuck::before{inset-inline:var(--edge);background:var(--cat);border-color:transparent;box-shadow:0 3px 12px rgba(0,0,0,.22)}
+.js .pg-toc.stuck::before{inset-inline:var(--edge);box-shadow:0 4px 14px light-dark(rgba(0,0,0,.14),rgba(0,0,0,.6))}
 .js .pg-toc::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--done,.1)*100%);background:var(--accent)}
-.js .pg-toc.stuck::after{left:var(--edge);width:calc(var(--done,.1)*100vw);background:#fff}
+.js .pg-toc.stuck::after{left:var(--edge);width:calc(var(--done,.1)*100vw)}
 .js .pg-now{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0;border:0;background:none;color:var(--ink);font:600 15px/1.3 var(--sans);text-align:left;cursor:pointer}
 .pg-now b{font-weight:620;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg-now small{margin-left:auto;font-size:13px;font-weight:400;color:var(--ink-2);white-space:nowrap}
 .pg-now i{flex:none;width:8px;height:8px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
 .open .pg-now i{transform:rotate(225deg) translate(-2px,-2px)}
-.stuck .pg-now small{color:#fff}
-.stuck .pg-now i{border-color:#fff}
-.stuck .pg-now:focus-visible{outline-color:#fff;outline-offset:-3px}
+.stuck .pg-now:focus-visible{outline-offset:-3px}
 .js .pg-list{display:none;position:absolute;inset-inline:var(--edge);top:100%;padding:6px max(3vw,20px) 10px;max-height:70vh;overflow-y:auto;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 14px 30px rgba(0,0,0,.18)}
 .js .pg-toc.open .pg-list{display:block}
 .js .pg-toc.tabs{display:flex;justify-content:space-between;gap:24px}
@@ -89,9 +90,7 @@ main [id]{scroll-margin-top:28px}
 .pg-tabs a[aria-current],.js .tabs .pg-now.here{color:var(--ink);border-bottom-color:var(--accent)}
 .js .tabs .pg-now[hidden],.tabs .pg-now small{display:none}
 .tabs .pg-now b{font-weight:600}
-.stuck .pg-tabs a,.js .stuck .pg-now{color:#fff}
-.stuck .pg-tabs a[aria-current],.js .stuck.tabs .pg-now.here{border-bottom-color:#fff}
-.stuck .pg-tabs a:focus-visible{outline-color:#fff;outline-offset:-3px}
+.stuck .pg-tabs a:focus-visible{outline-offset:-3px}
 .js .tabs .pg-list{left:auto;right:0;min-width:240px;padding:6px 0;border:1px solid var(--border);border-top:0;border-radius:0 0 10px 10px}
 .js main [id]{scroll-margin-top:62px}
 }
@@ -134,6 +133,19 @@ main summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
 .s1{--c:var(--s1)}
 .s2{--c:var(--s2)}
 .s3{--c:var(--s3)}
+.c0{--c:var(--c0)}
+.c1{--c:var(--c1)}
+.c2{--c:var(--c2)}
+.c3{--c:var(--c3)}
+.c4{--c:var(--c4)}
+.c5{--c:var(--c5)}
+.c6{--c:var(--c6)}
+.c7{--c:var(--c7)}
+.c8{--c:var(--c8)}
+i.md{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);margin-right:7px;vertical-align:-1px}
+.bar .tr i.again,i.md.again{background:color-mix(in srgb,var(--c) 42%,var(--surface))}
+main .sum td:nth-child(2),main .sum thead th:nth-child(2){background:color-mix(in srgb,var(--ground,var(--plane)) 75%,var(--plane))}
+main .sum thead th{padding-top:12px}
 .sb,div.bar{display:grid;grid-template-columns:var(--lab,8.5em) minmax(0,1fr) var(--val,10em);gap:12px;align-items:center;padding:8px 0;font-size:15px}
 .sb{border-top:1px solid var(--grid)}
 .sb:first-child{border-top:0}
@@ -183,7 +195,8 @@ main th,main td{padding:8px 6px}
 .dp .t{grid-column:1/-1;grid-row:2}
 .dp.axis{display:block}
 .axis span,.axis b{display:none}
-}</style>
+}
+:root{--title-ink:light-dark(#6e4106,#f3cd8a);--ground:light-dark(#f6ecd2,#241a08)}</style>
 <script>document.documentElement.classList.add("js");try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <!-- page-head:end -->
 
@@ -191,9 +204,9 @@ main th,main td{padding:8px 6px}
 <!-- Generated by tools/reports/drivers.py from the drivers block of tools/reports/stacks.yaml. Do not edit by hand. -->
 <style>
 :root{
-  --k0:light-dark(#76746d,#c3c2b7); --k:var(--k0);
-  --s4:light-dark(#eda100,#c98500); --s6:light-dark(#7c5cd6,#9277e6); --crit:#dc3c3d; --caution:#fbb315;
-  --accent-soft:light-dark(rgba(42,120,214,0.16),rgba(57,135,229,0.22));
+  --k0:light-dark(#76746d,#8f8d84); --k:var(--k0);
+  --crit:var(--bad); --caution:var(--c2);
+  --accent-soft:color-mix(in srgb,var(--accent) 18%,transparent);
   --mono:ui-monospace,"SF Mono",Menlo,monospace;
 }
 main h3{margin:30px 0 10px; padding-top:14px; border-top:1px solid var(--border)}
@@ -207,7 +220,7 @@ main h4.run{font-size:1rem; margin:26px 0 6px; padding-top:16px; border-top:1px 
 main .foot-note.lead{font-size:0.94rem; margin:10px 0}
 ul.legend.sides{flex-direction:column; gap:6px; margin:10px 0 4px}
 
-.k0{--k:var(--k0)} .k1{--k:var(--s1)} .k2{--k:var(--s2)} .k3{--k:var(--s3)} .kr{--k:var(--k0)}
+.k0{--k:var(--k0)} .k1{--k:var(--c1)} .k2{--k:var(--c2)} .k3{--k:var(--c3)} .kr{--k:var(--k0)}
 .slot{display:inline-flex; align-items:center; gap:6px; font-size:0.8rem; font-weight:500; color:var(--ink); white-space:nowrap}
 .slot i{flex:none; width:10px; height:10px; border-radius:3px; background:var(--k)}
 .slot.kr i{background:none; border:2px solid var(--k); border-radius:50%}
@@ -342,7 +355,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="pg-cover" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" preserveAspectRatio="xMidYMid slice"><path d="M0 0H1200V630H0z" style="fill:light-dark(#f6ecd2,#241a08)"/><g fill="none"><path d="M1.7812 9.2647H1200M1.7812 27.794H1200M1.7812 46.324H1200M1.7812 64.853H1200M1.7812 83.382H1200M1.7812 101.91H1200M1.7812 120.44H1200M1.7812 138.97H1200M1.7812 157.5H1200M1.7812 176.03H1200M1.7812 194.56H1200M1.7812 213.09H1200M1.7812 231.62H1200M1.7812 250.15H1200M1.7812 268.68H1200M1.7812 287.21H1200M1.7812 305.74H1200M1.7812 324.26H1200M1.7812 342.79H1200M1.7812 361.32H1200M1.7812 379.85H1200M1.7812 398.38H1200M1.7812 416.91H1200M1.7812 435.44H1200M1.7812 453.97H1200M1.7812 472.5H1200M1.7812 491.03H1200M1.7812 509.56H1200M1.7812 528.09H1200M1.7812 546.62H1200M1.7812 565.15H1200M1.7812 583.68H1200M1.7812 602.21H1200M1.7812 620.74H1200" stroke-width="1.6" stroke-dasharray="5.8125 3.5625" style="stroke:light-dark(#a8650a,#dc9a34)"/><g transform="scale(0.1875)" stroke-width="31"><path d="M25 0m100 706v71m0 27v71m0 325v70m0 29v70m0 29v70m50-1250v58m0 41v58m0 331v71m0 27v71m0 28v71m0 226v70m0 29v70m0 29v70m50-1250v58m0 41v58m0 232v71m0 28v71m0 27v71m0 28v71m0 226v70m0 29v70m0 29v70m0 930v47m0 446v49m50-2821v58m0 41v58m0 41v58m0 232v71m0 28v71m0 27v71m0 28v71m0 226v70m0 29v70m0 29v70m0 930v47m0 446v49m0 50v49m50-2821v58m0 41v58m0 232v71m0 28v71m0 27v71m0 28v71m0 226v70m0 29v70m0 29v70m0 930v47m0 446v49m50-2722v58m0 430v71m0 27v71m0 28v71m0 226v70m0 29v70m0 29v70m50-762v71m0 27v71m0 424v70m200 1508v76m0 23v76m50-2838v67m0 31v67m0 328v68m0 31v68m0 327v69m0 30v69m0 29v69m0 1311v76m0 23v76m0 23v76m50-2937v67m0 32v67m0 31v67m0 328v68m0 31v68m0 31v68m0 228v69m0 30v69m0 29v69m0 928v52m0 331v76m0 23v76m0 23v76m0 23v76m50-3036v67m0 32v67m0 31v67m0 229v68m0 31v68m0 31v68m0 31v68m0 228v69m0 30v69m0 29v69m0 829v52m0 47v52m0 331v76m0 23v76m0 23v76m0 23v76m50-3036v67m0 32v67m0 31v67m0 229v68m0 31v68m0 31v68m0 31v68m0 228v69m0 30v69m0 29v69m0 829v52m0 47v52m0 331v76m0 23v76m0 23v76m0 23v76m50-3036v67m0 32v67m0 31v67m0 328v68m0 31v68m0 31v68m0 228v69m0 30v69m0 29v69m0 928v52m0 331v76m0 23v76m0 23v76m0 23v76m50-2937v67m0 31v67m0 328v68m0 31v68m0 327v69m0 30v69m0 29v69m0 1311v76m0 23v76m0 23v76m50-175v76m0 23v76m250-763v66m0 33v66m0 429v65m0 34v65m50-2824v49m0 442v55m0 43v55m0 441v52m0 929v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-2824v49m0 49v49m0 344v55m0 43v55m0 441v52m0 929v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-2824v49m0 442v55m0 43v55m0 441v52m0 929v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-2235v55m0 441v52m0 929v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-659v66m0 429v65m250-1647v67m0 1512v71m0 28v71m50-2832v58m0 41v58m0 827v67m0 32v67m0 31v67m0 332v61m0 38v61m0 437v53m0 333v71m0 28v71m0 28v71m50-2832v58m0 41v58m0 341v50m0 49v50m0 337v67m0 32v67m0 31v67m0 332v61m0 38v61m0 338v53m0 46v53m0 333v71m0 28v71m0 28v71m50-2931v58m0 41v58m0 41v58m0 341v50m0 49v50m0 337v67m0 32v67m0 31v67m0 332v61m0 38v61m0 338v53m0 46v53m0 333v71m0 28v71m0 28v71m50-2832v58m0 41v58m0 341v50m0 49v50m0 337v67m0 32v67m0 31v67m0 332v61m0 38v61m0 338v53m0 46v53m0 333v71m0 28v71m0 28v71m50-2832v58m0 926v67m0 32v67m0 31v67m0 332v61m0 38v61m0 823v71m0 28v71m0 28v71m50-170v71m200-1653v72m0 1015v72m0 423v71m50-2736v64m0 920v72m0 27v72m0 27v72m0 325v69m0 30v69m0 324v72m0 27v72m0 27v72m0 225v71m0 28v71m0 28v71m50-2934v64m0 35v64m0 35v64m0 336v55m0 43v55m0 332v72m0 27v72m0 27v72m0 226v69m0 30v69m0 30v69m0 324v72m0 27v72m0 27v72m0 225v71m0 28v71m0 28v71m50-2934v64m0 35v64m0 35v64m0 336v55m0 43v55m0 332v72m0 27v72m0 27v72m0 226v69m0 30v69m0 30v69m0 29v69m0 128v72m0 26v72m0 27v72m0 27v72m0 225v71m0 28v71m0 28v71m50-2934v64m0 35v64m0 35v64m0 336v55m0 43v55m0 332v72m0 27v72m0 27v72m0 226v69m0 30v69m0 30v69m0 29v69m0 128v72m0 26v72m0 27v72m0 27v72m0 225v71m0 28v71m0 28v71m50-2934v64m0 35v64m0 35v64m0 336v55m0 43v55m0 332v72m0 27v72m0 27v72m0 226v69m0 30v69m0 30v69m0 324v72m0 27v72m0 27v72m0 225v71m0 28v71m0 28v71m50-2835v64m0 920v72m0 27v72m0 27v72m0 325v69m0 30v69m0 324v72m0 27v72m0 27v72m0 225v71m0 28v71m0 28v71m50-1752v72m0 1015v72m0 423v71m200-666v75m0 24v75m50-1748v60m0 39v60m0 333v65m0 34v65m0 33v65m0 331v65m0 34v65m0 325v75m0 24v75m0 23v75m0 329v59m50-2726v56m0 43v56m0 337v60m0 39v60m0 333v65m0 34v65m0 33v65m0 331v65m0 34v65m0 226v75m0 24v75m0 24v75m0 23v75m0 329v59m0 40v59m50-2825v56m0 43v56m0 337v60m0 39v60m0 333v65m0 34v65m0 33v65m0 232v65m0 34v65m0 34v65m0 226v75m0 24v75m0 24v75m0 23v75m0 230v59m0 40v59m0 40v59m50-2825v56m0 43v56m0 337v60m0 39v60m0 333v65m0 34v65m0 33v65m0 232v65m0 34v65m0 34v65m0 226v75m0 24v75m0 24v75m0 23v75m0 329v59m0 40v59m50-2825v56m0 436v60m0 39v60m0 333v65m0 34v65m0 33v65m0 331v65m0 34v65m0 325v75m0 24v75m0 23v75m0 329v59m0 40v59m50-1742v65m0 429v65m0 424v75m0 24v75m0 23v75m50-173v75m150-2250v77m50-176v77m0 22v77m0 21v77m0 1411v66m0 33v66m0 328v69m0 30v69m0 424v70m0 29v70m50-2939v77m0 22v77m0 21v77m0 22v77m0 822v59m0 431v66m0 33v66m0 328v69m0 30v69m0 30v69m0 226v70m0 29v70m0 29v70m50-2939v77m0 22v77m0 21v77m0 22v77m0 723v59m0 40v59m0 39v59m0 234v66m0 33v66m0 33v66m0 328v69m0 30v69m0 30v69m0 226v70m0 29v70m0 29v70m50-2939v77m0 22v77m0 21v77m0 22v77m0 723v59m0 40v59m0 39v59m0 234v66m0 33v66m0 33v66m0 328v69m0 30v69m0 30v69m0 226v70m0 29v70m0 29v70m50-2939v77m0 22v77m0 21v77m0 22v77m0 723v59m0 40v59m0 39v59m0 234v66m0 33v66m0 33v66m0 328v69m0 30v69m0 30v69m0 226v70m0 29v70m0 29v70m50-2939v77m0 22v77m0 21v77m0 921v59m0 431v66m0 33v66m0 328v69m0 30v69m0 30v69m0 226v70m0 29v70m0 29v70m50-2939v77m0 22v77m0 21v77m0 2003v69m0 424v70m200-2739v73m50-172v73m0 26v73m0 25v73m0 921v63m0 432v61m0 1024v64m50-2835v73m0 26v73m0 25v73m0 822v63m0 36v63m0 35v63m0 334v61m0 38v61m0 826v64m0 35v64m0 35v64m50-2934v73m0 26v73m0 25v73m0 26v73m0 236v48m0 51v48m0 340v63m0 36v63m0 35v63m0 334v61m0 38v61m0 826v64m0 35v64m0 35v64m50-2934v73m0 26v73m0 25v73m0 26v73m0 236v48m0 51v48m0 340v63m0 36v63m0 35v63m0 334v61m0 38v61m0 826v64m0 35v64m0 35v64m50-2934v73m0 26v73m0 25v73m0 822v63m0 36v63m0 35v63m0 334v61m0 38v61m0 826v64m0 35v64m0 35v64m50-2934v73m0 26v73m0 25v73m0 921v63m0 432v61m0 1024v64m50-2736v73m200-74v75m0 23v75m50-272v75m0 24v75m0 23v75m0 1906v66m0 33v66m0 429v65m0 34v65m50-2936v75m0 24v75m0 23v75m0 24v75m0 334v48m0 939v51m0 48v51m0 336v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-2936v75m0 24v75m0 23v75m0 24v75m0 235v48m0 51v48m0 939v51m0 48v51m0 336v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-2936v75m0 24v75m0 23v75m0 24v75m0 235v48m0 51v48m0 939v51m0 48v51m0 336v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-2936v75m0 24v75m0 23v75m0 1906v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-2936v75m0 24v75m0 23v75m0 2005v66m0 429v65m50-2738v75m200-73v71m0 27v71m0 323v75m0 23v75m50-764v71m0 28v71m0 27v71m0 224v75m0 24v75m0 23v75m0 24v75m0 228v62m0 37v62m0 37v62m0 1421v61m0 38v61m50-2932v71m0 28v71m0 27v71m0 224v75m0 24v75m0 23v75m0 24v75m0 228v62m0 37v62m0 37v62m0 932v50m0 340v61m0 38v61m0 38v61m50-2932v71m0 28v71m0 27v71m0 224v75m0 24v75m0 23v75m0 24v75m0 228v62m0 37v62m0 37v62m0 833v50m0 49v50m0 340v61m0 38v61m0 38v61m50-2932v71m0 28v71m0 27v71m0 224v75m0 24v75m0 23v75m0 24v75m0 228v62m0 37v62m0 37v62m0 932v50m0 340v61m0 38v61m0 38v61m50-2932v71m0 28v71m0 27v71m0 224v75m0 24v75m0 23v75m0 24v75m0 327v62m0 1520v61m50-2734v71m0 421v75m0 23v75m200 915v73m0 418v78m0 21v78m50-668v73m0 26v73m0 319v78m0 21v78m0 21v78m50-1846v56m0 43v56m0 437v58m0 330v73m0 26v73m0 26v73m0 25v73m0 123v78m0 20v78m0 21v78m0 21v78m0 328v57m0 42v57m50-2330v56m0 43v56m0 338v58m0 41v58m0 41v58m0 231v73m0 26v73m0 26v73m0 25v73m0 123v78m0 20v78m0 21v78m0 21v78m0 328v57m0 42v57m50-2330v56m0 43v56m0 338v58m0 41v58m0 41v58m0 231v73m0 26v73m0 26v73m0 25v73m0 123v78m0 20v78m0 21v78m0 21v78m0 328v57m0 42v57m50-2330v56m0 43v56m0 437v58m0 330v73m0 26v73m0 26v73m0 25v73m0 123v78m0 20v78m0 21v78m0 21v78m0 328v57m0 42v57m50-1251v73m0 26v73m0 319v78m0 21v78m0 21v78m50-767v73m0 418v78m0 21v78m200-1757v77m0 22v77m0 318v77m0 22v77m0 21v77m50-867v77m0 22v77m0 22v77m0 21v77m0 220v77m0 22v77m0 21v77m0 921v59m0 436v57m50-2340v77m0 22v77m0 22v77m0 21v77m0 220v77m0 22v77m0 21v77m0 331v52m0 47v52m0 340v59m0 40v59m0 436v57m0 42v57m50-2439v77m0 22v77m0 22v77m0 21v77m0 121v77m0 22v77m0 22v77m0 21v77m0 22v77m0 232v52m0 47v52m0 340v59m0 40v59m0 39v59m0 338v57m0 42v57m50-2439v77m0 22v77m0 22v77m0 21v77m0 121v77m0 22v77m0 22v77m0 21v77m0 331v52m0 47v52m0 340v59m0 40v59m0 436v57m0 42v57m50-2439v77m0 22v77m0 22v77m0 21v77m0 220v77m0 22v77m0 21v77m0 822v59m0 40v59m0 436v57m50-2241v77m0 22v77m0 21v77m0 220v77m0 22v77m0 21v77m50-768v77m0 22v77m0 417v77" style="stroke:light-dark(#a8650a,#dc9a34)"/><path d="M25 0m50 1787v82m0 17v82m50-280v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m50-181v82m0 17v82m100-183v86m0 13v86m50-284v86m0 13v86m0 13v86m0 13v86m50-383v86m0 13v86m0 13v86m0 13v86m0 1202v80m50-1665v86m0 13v86m0 13v86m0 13v86m0 1202v80m50-1763v86m0 12v86m0 13v86m0 13v86m0 13v86m0 1202v80m50-1763v86m0 12v86m0 13v86m0 13v86m0 13v86m0 1202v80m50-1665v86m0 13v86m0 13v86m0 13v86m0 1202v80m50-1665v86m0 13v86m0 13v86m0 13v86m0 1202v80m50-1665v86m0 13v86m0 13v86m0 13v86m50-284v86m0 13v86m100-184v85m0 14v85m50-283v85m0 14v85m0 14v85m0 13v85m50-381v85m0 14v85m0 14v85m0 13v85m50-381v85m0 14v85m0 14v85m0 13v85m50-381v85m0 14v85m0 14v85m0 13v85m50-381v85m0 14v85m0 14v85m0 13v85m50-381v85m0 14v85m0 14v85m0 13v85m50-381v85m0 14v85m0 14v85m0 13v85m50-381v85m0 14v85m0 14v85m1750-1269v81m0 18v81m50-279v81m0 18v81m0 18v81m0 17v81m50-377v81m0 18v81m0 18v81m0 17v81m50-377v81m0 18v81m0 18v81m0 17v81m50-377v81m0 18v81m0 18v81m0 17v81m50-377v81m0 18v81m0 18v81m0 17v81m50-377v81m0 18v81m0 18v81m0 17v81m50-278v81m0 18v81m0 17v81m50-278v81m0 18v81m100 1498v84m50-183v84m0 15v84m0 15v84m50-380v84m0 14v84m0 15v84m0 15v84m50-380v84m0 14v84m0 15v84m0 15v84m0 15v84m50-479v84m0 14v84m0 15v84m0 15v84m0 15v84m50-479v84m0 14v84m0 15v84m0 15v84m0 15v84m50-479v84m0 14v84m0 15v84m0 15v84m0 15v84m50-479v84m0 14v84m0 15v84m0 15v84m50-282v84m0 15v84m0 15v84m50-183v84m100-1169v80m50-179v80m0 19v80m0 19v80m50-278v80m0 19v80m0 19v80m50-377v80m0 19v80m0 19v80m0 19v80m0 19v80m50-476v80m0 19v80m0 19v80m0 19v80m0 19v80m50-476v80m0 19v80m0 19v80m0 19v80m0 19v80m50-377v80m0 19v80m0 19v80m50-278v80m0 19v80m0 19v80m50-179v80m150 412v84m0 15v84m50-282v84m0 15v84m0 15v84m0 15v84m50-381v84m0 15v84m0 15v84m0 15v84m50-381v84m0 15v84m0 15v84m0 15v84m50-381v84m0 15v84m0 15v84m0 15v84m50-381v84m0 15v84m0 15v84m0 15v84m50-381v84m0 15v84m0 15v84m0 15v84m50-381v84m0 15v84m0 15v84m0 15v84m50-282v84m0 15v84m150-1860v79m0 20v79m0 19v79m50-276v79m0 20v79m0 19v79m50-276v79m0 20v79m0 19v79m0 20v79m50-375v79m0 20v79m0 19v79m0 20v79m50-375v79m0 20v79m0 19v79m0 20v79m50-375v79m0 20v79m0 19v79m0 20v79m50-375v79m0 20v79m0 19v79m50-276v79m0 20v79m0 19v79m150-179v82m0 17v82m50-280v82m0 17v82m0 17v82m50-280v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m0 17v82m50-478v82m0 17v82m0 17v82m0 17v82m0 17v82m50-478v82m0 17v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m50-181v82m0 17v82" style="stroke:light-dark(#b23a2c,#ef7a66)"/></g></g></svg></div>
 <div class="pg-wrap pg-head"><div class="pg-plate"><h1>Official drivers of the rig</h1><p class="pg-meta">By <b>Vitor de Araujo</b> and <b>Claude</b>, 27 December 2026, reference</p></div></div>
 <div class="pg-wrap pg-body has-toc">
-<nav class="pg-toc" aria-label="On this page" style="--cat:#a8650a"><div class="pg-tabs"></div><button class="pg-now" type="button" aria-expanded="false" aria-controls="pg-contents"><b>Overview</b><small>1 of 6</small><i></i></button><div class="pg-list" id="pg-contents"><a href="#slots">Overview</a><a href="#compare">Side by side</a><a href="#flashnext">Flash-Next</a><a href="#qwen4">Qwen4-35B-A3B</a><a href="#nemochonk">NemoChonk-Nano-95B-A7B</a><a href="#model-stack">Full stack</a></div></nav>
+<nav class="pg-toc" aria-label="On this page"><div class="pg-tabs"></div><button class="pg-now" type="button" aria-expanded="false" aria-controls="pg-contents"><b>Overview</b><small>1 of 6</small><i></i></button><div class="pg-list" id="pg-contents"><a href="#slots">Overview</a><a href="#compare">Side by side</a><a href="#flashnext">Flash-Next</a><a href="#qwen4">Qwen4-35B-A3B</a><a href="#nemochonk">NemoChonk-Nano-95B-A7B</a><a href="#model-stack">Full stack</a></div></nav>
 <!-- page-top:end -->
 
 <main>
@@ -822,24 +835,24 @@ ul.legend svg{flex:none; width:30px; height:12px}
 </table></div>
 <p class="foot-note">Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions (HumanEval of the repeat): Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores. The order of the two slots depends on the HumanEval run: with the first run in place of the repeat, the totals are 255 (slot c) and 250 (slot uc). These counts are from Splash 1.8.2. On Splash 1.9.2, one run of slot c has 252 against the 255 of the first run (loses 7, wins 4, p 0.55, within noise); slot uc did not run.</p>
 <h4 class="run">November 2026: the base against Swift 1.5</h4>
-<p class="s-note">Campaign flashnext-weights-2026-11: the two packs on Splash 1.5.0, effort <code>xhigh</code>, one pass each. Slot c ran the ukisai pack with the <code>IQ4_NL</code> n-gram table, before the <code>Q8_0</code> table of today. The HumanEval and LiveCodeBench graders are the old ones, which fail some right answers on the two sides. Do not compare these counts with the counts above.</p>
+<p class="s-note">Campaign flashnext-weights-2026-11: the two packs on Splash 1.5.0, effort <code>xhigh</code>, one pass each. Slot c ran the ukisai pack with the <code>IQ4_NL</code> n-gram table, before the <code>Q8_0</code> table of today. The counts use the fixed graders, like the counts above, but the engine version and the token limit for one answer are not the same: 65,536 tokens, and 32,768 in HumanEval.</p>
 <p class="foot-note lead">Slot uc did not take these tests.</p>
 <div class="charts">
 <figure class="chart">
-<figcaption>Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions, old graders<small>The track of each group is the total of that group.</small></figcaption>
+<figcaption>Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions<small>The track of each group is the total of that group.</small></figcaption>
 <div class="bars meter">
 <div class="bgroup">Total<small>of 264</small></div>
-<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): Flash-Next base: 233"><i class="seg " style="width:88.26%"></i></span><span class="bvalue">233</span></div>
-<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Flash-Next Swift 1.5: 232"><i class="seg " style="width:87.88%"></i></span><span class="bvalue">232</span></div>
+<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): Flash-Next base: 252"><i class="seg " style="width:95.45%"></i></span><span class="bvalue">252</span></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Flash-Next Swift 1.5: 250"><i class="seg " style="width:94.7%"></i></span><span class="bvalue">250</span></div>
 <div class="bgroup">GPQA<small>of 50</small></div>
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="GPQA, Slot o (Original): Flash-Next base: 43 of 50"><i class="seg " style="width:86%"></i></span><span class="bvalue">43</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="GPQA, Slot c (Concise): Flash-Next Swift 1.5: 42 of 50"><i class="seg " style="width:84%"></i></span><span class="bvalue">42</span></div>
 <div class="bgroup">LiveCodeBench<small>of 50</small></div>
-<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="LiveCodeBench, Slot o (Original): Flash-Next base: 47 of 50"><i class="seg " style="width:94%"></i></span><span class="bvalue">47</span></div>
-<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="LiveCodeBench, Slot c (Concise): Flash-Next Swift 1.5: 46 of 50"><i class="seg " style="width:92%"></i></span><span class="bvalue">46</span></div>
+<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="LiveCodeBench, Slot o (Original): Flash-Next base: 49 of 50"><i class="seg " style="width:98%"></i></span><span class="bvalue">49</span></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="LiveCodeBench, Slot c (Concise): Flash-Next Swift 1.5: 48 of 50"><i class="seg " style="width:96%"></i></span><span class="bvalue">48</span></div>
 <div class="bgroup">HumanEval<small>of 164</small></div>
-<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="HumanEval, Slot o (Original): Flash-Next base: 143 of 164"><i class="seg " style="width:87.2%"></i></span><span class="bvalue">143</span></div>
-<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="HumanEval, Slot c (Concise): Flash-Next Swift 1.5: 144 of 164"><i class="seg " style="width:87.8%"></i></span><span class="bvalue">144</span></div>
+<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="HumanEval, Slot o (Original): Flash-Next base: 160 of 164"><i class="seg " style="width:97.56%"></i></span><span class="bvalue">160</span></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="HumanEval, Slot c (Concise): Flash-Next Swift 1.5: 160 of 164"><i class="seg " style="width:97.56%"></i></span><span class="bvalue">160</span></div>
 <div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end" style="left:100%">all</span></span><span></span></div>
 </div>
 </figure>
@@ -877,17 +890,17 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="tbl-scroll"><table>
 <thead><tr><th scope="col">Measure</th><th scope="col" class="num"><span class="slot k0"><i></i><b>o</b> Original</span><small>Flash-Next base</small></th><th scope="col" class="num"><span class="slot k1"><i></i><b>c</b> Concise</span><small>Flash-Next Swift 1.5, <code>IQ4_NL</code> n-gram table</small></th><th scope="col">Source</th></tr></thead>
 <tbody>
-<tr><td class="txt">Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions, old graders</td><td class="num">233</td><td class="num">232</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/etapaW1-fila.md" title="bench/flashnext-weights-2026-11/results/etapaW1-fila.md" aria-label="Source 1: bench/flashnext-weights-2026-11/results/etapaW1-fila.md">1</a> <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md" title="bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md" aria-label="Source 19: bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md">19</a></td></tr>
+<tr><td class="txt">Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions</td><td class="num">252</td><td class="num">250</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/t1/k1f/regraded/humaneval.jsonl" title="bench/flashnext-weights-2026-11/results/w1/t1/k1f/regraded/humaneval.jsonl" aria-label="Source 19: bench/flashnext-weights-2026-11/results/w1/t1/k1f/regraded/humaneval.jsonl">19</a> <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/t1/k1f/regraded/livecodebench.jsonl" title="bench/flashnext-weights-2026-11/results/w1/t1/k1f/regraded/livecodebench.jsonl" aria-label="Source 20: bench/flashnext-weights-2026-11/results/w1/t1/k1f/regraded/livecodebench.jsonl">20</a> <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/t1/k2f/regraded/humaneval.jsonl" title="bench/flashnext-weights-2026-11/results/w1/t1/k2f/regraded/humaneval.jsonl" aria-label="Source 21: bench/flashnext-weights-2026-11/results/w1/t1/k2f/regraded/humaneval.jsonl">21</a> <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/t1/k2f/regraded/livecodebench.jsonl" title="bench/flashnext-weights-2026-11/results/w1/t1/k2f/regraded/livecodebench.jsonl" aria-label="Source 22: bench/flashnext-weights-2026-11/results/w1/t1/k2f/regraded/livecodebench.jsonl">22</a></td></tr>
 <tr class="part"><td class="txt">GPQA, of 50</td><td class="num">43</td><td class="num">42</td><td class="src"></td></tr>
-<tr class="part"><td class="txt">LiveCodeBench, of 50</td><td class="num">47</td><td class="num">46</td><td class="src"></td></tr>
-<tr class="part"><td class="txt">HumanEval, of 164</td><td class="num">143</td><td class="num">144</td><td class="src"></td></tr>
-<tr><td class="txt">Thinking tokens on the 264 questions, against the base (95% interval)</td><td class="num">1</td><td class="num">0.59 (0.49–0.68)</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/etapaW1-fila.md" title="bench/flashnext-weights-2026-11/results/etapaW1-fila.md" aria-label="Source 1: bench/flashnext-weights-2026-11/results/etapaW1-fila.md">1</a> <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md" title="bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md" aria-label="Source 19: bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md">19</a></td></tr>
-<tr><td class="txt">Generation time, 264 questions</td><td class="num">306 min</td><td class="num">158 min</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md" title="bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md" aria-label="Source 19: bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md">19</a></td></tr>
+<tr class="part"><td class="txt">LiveCodeBench, of 50</td><td class="num">49</td><td class="num">48</td><td class="src"></td></tr>
+<tr class="part"><td class="txt">HumanEval, of 164</td><td class="num">160</td><td class="num">160</td><td class="src"></td></tr>
+<tr><td class="txt">Thinking tokens on the 264 questions, against the base (95% interval)</td><td class="num">1</td><td class="num">0.59 (0.49–0.68)</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/etapaW1-fila.md" title="bench/flashnext-weights-2026-11/results/etapaW1-fila.md" aria-label="Source 1: bench/flashnext-weights-2026-11/results/etapaW1-fila.md">1</a> <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md" title="bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md" aria-label="Source 23: bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md">23</a></td></tr>
+<tr><td class="txt">Generation time, 264 questions</td><td class="num">306 min</td><td class="num">158 min</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md" title="bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md" aria-label="Source 23: bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md">23</a></td></tr>
 <tr><td class="txt">Decode at 256K, median of 13 requests</td><td class="num">95.5 tok/s</td><td class="num">110.9 tok/s</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/etapaW1-fila.md" title="bench/flashnext-weights-2026-11/results/etapaW1-fila.md" aria-label="Source 1: bench/flashnext-weights-2026-11/results/etapaW1-fila.md">1</a></td></tr>
 <tr><td class="txt">Tool-call probe of this repository, 20 sessions of 5 turns</td><td class="num">20</td><td class="num">20</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/etapaW1-fila.md" title="bench/flashnext-weights-2026-11/results/etapaW1-fila.md" aria-label="Source 1: bench/flashnext-weights-2026-11/results/etapaW1-fila.md">1</a></td></tr>
 </tbody>
 </table></div>
-<p class="foot-note">Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions, old graders: Swift 1.5 loses 9 questions and wins 8 against the base. Exact McNemar: p 1, so the difference is within noise. Between two passes, the same pack changes by up to 10 questions of 336.</p>
+<p class="foot-note">Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions: Regraded on 2026-12-30 with the fixed HumanEval and LiveCodeBench graders; the campaign reports keep the old scores, 233 and 232. Swift 1.5 loses 5 questions and wins 3 against the base. Exact McNemar: p 0.73, so the difference is within noise. Between two passes, the same pack changes by up to 10 questions of 336.</p>
 <p class="foot-note">Thinking tokens on the 264 questions, against the base (95% interval): The base spends 1,438,384 thinking tokens and Swift 1.5 spends 845,143. The interval does not include 1, so the difference is likely real. By benchmark, the median tokens per question of Swift 1.5 are 0.92 of the base on GPQA, 0.55 on LiveCodeBench and 0.73 on HumanEval.</p>
 <p class="foot-note">Tool-call probe of this repository, 20 sessions of 5 turns: With <code>frequency_penalty</code> 1, the base passes 13 sessions and Swift 1.5 passes 11.</p>
 <h3 id="flashnext-links">Links and sources</h3>
@@ -919,6 +932,10 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md"><code>bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md</code></a></li>
 <li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/results/regrade-summary.md"><code>bench/battery-regrade-2026-12/results/regrade-summary.md</code></a></li>
 <li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash192-quality-2026-12/results/summary.md"><code>bench/splash192-quality-2026-12/results/summary.md</code></a></li>
+<li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/t1/k1f/regraded/humaneval.jsonl"><code>bench/flashnext-weights-2026-11/results/w1/t1/k1f/regraded/humaneval.jsonl</code></a></li>
+<li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/t1/k1f/regraded/livecodebench.jsonl"><code>bench/flashnext-weights-2026-11/results/w1/t1/k1f/regraded/livecodebench.jsonl</code></a></li>
+<li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/t1/k2f/regraded/humaneval.jsonl"><code>bench/flashnext-weights-2026-11/results/w1/t1/k2f/regraded/humaneval.jsonl</code></a></li>
+<li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/t1/k2f/regraded/livecodebench.jsonl"><code>bench/flashnext-weights-2026-11/results/w1/t1/k2f/regraded/livecodebench.jsonl</code></a></li>
 <li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md"><code>bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md</code></a></li>
 </ol>
 </section>
@@ -1496,7 +1513,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <ul class="links">
 <li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/nemochonk-nano-95b-a7b.md">Model card: NemoChonk-Nano</a></li>
 <li><a href="nemochonk-hard-tests-2026-12.html">Report: NemoChonk-Nano on hard code and rare facts</a></li>
-<li><a href="nemochonk-vs-drivers-2026-12.html">Report: Qwen4-35B-A3B next to Flash-Next Swift 1.5 and NemoChonk-Nano</a></li>
+<li><a href="nemochonk-vs-drivers-2026-12.html">Report: NemoChonk-Nano next to three Qwen models</a></li>
 <li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/results/summary.md">Campaign: NemoChonk-Nano on oMLX</a></li>
 <li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md">Campaign: NemoChonk variants with less thinking or without refusals</a></li>
 </ul>

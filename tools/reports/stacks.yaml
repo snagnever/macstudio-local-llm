@@ -68,6 +68,8 @@ catalog:
     # Parameters, context and license: the card of mistralai. Experts and layers: config.json of the mlx-community pack.
     nemochonk: {name: NemoChonk-Nano-95B-A7B-Preview, repo: mistralai/NemoChonk-Nano-95B-A7B-Preview, maker: Mistral, total: 95.2B, active: 6.7B, experts: 512, experts_active: 10 + 1 shared, layers: 40, context: 1M, license: Mistral 5 Ecosystem Open-Weight,
       api: [{as_of: "2026-12-30", via: OpenRouter, provider: Mistral, id: mistralai/mistral-5-nano, read: 0.042, cached: 0.005, write: 0.12}]}
+    # Cited with published scores only. Values: the safetensors count and config.json of the repository, read on 2026-12-31.
+    glimmer15: {name: Muse-Glimmer-1.5-30B, repo: meta-models/Muse-Glimmer-1.5-30B, maker: Meta, total: 29.8B, kind: dense, layers: 52, context: 1M, license: Apache-2.0}
     # The models of the suites of May to August 2026. Values: their cards in docs/models/, which read the cards of the makers.
     qwen36-27: {name: Qwen3.6-27B, repo: Qwen/Qwen3.6-27B, maker: Qwen, total: 27B, kind: dense, layers: 64, context: 262K, license: Apache-2.0}
     qwen36-35: {name: Qwen3.6-35B-A3B, repo: Qwen/Qwen3.6-35B-A3B, maker: Qwen, total: 35B, active: 3B, experts: 256, experts_active: 8 + 1 shared, layers: 40, context: 262K, license: Apache-2.0}
@@ -297,7 +299,7 @@ drivers:
       runs:
         nov:
           title: "November 2026: the base against Swift 1.5"
-          note: "Campaign flashnext-weights-2026-11: the two packs on Splash 1.5.0, effort `xhigh`, one pass each. Slot 1/c ran the ukisai pack with the `IQ4_NL` n-gram table, before the `Q8_0` table of today. The HumanEval and LiveCodeBench graders are the old ones, which fail some right answers on the two sides. Do not compare these counts with the counts above."
+          note: "Campaign flashnext-weights-2026-11: the two packs on Splash 1.5.0, effort `xhigh`, one pass each. Slot 1/c ran the ukisai pack with the `IQ4_NL` n-gram table, before the `Q8_0` table of today. The counts use the fixed graders, like the counts above, but the engine version and the token limit for one answer are not the same: 65,536 tokens, and 32,768 in HumanEval."
           names: {concise: "Flash-Next Swift 1.5, `IQ4_NL` n-gram table"}
           # The pack of slot 1/c in this run, for the "Full stack" section. Slot 0/o ran the pack that it has above.
           packs: {concise: swift}
@@ -331,19 +333,19 @@ drivers:
         - {measure: "Turn time, first token and decode at 256K", concise: 1, uncensored_concise: "1.00", sources: [bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md]}
         # The rows of the run of November: arms k1f (base) and k2f (Swift 1.5) of flashnext-weights-2026-11.
         # Counts and McNemar: python3 tools/bench/stats.py answers --base w1/t1/k1f/{gpqa,livecodebench,humaneval}.jsonl
-        #   --cand w1/t1/k2f/{the same}.jsonl -> 233 and 232 right, loses 9, wins 8, p 1; reasoning_tokens 1438384 -> 845143,
+        #   --cand w1/t1/k2f/{the same}.jsonl -> with the regraded/ copies of the last two: 252 and 250 right, loses 5, wins 3, p 0.73 (old graders: 233 and 232); reasoning_tokens 1438384 -> 845143,
         #   ratio 0.59 (0.49 to 0.68).
-        - measure: Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions, old graders
+        - measure: Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions
           run: nov
           of: 264
-          original: 233
-          concise: 232
+          original: 252
+          concise: 250
           parts:
             - {name: GPQA, of: 50, original: 43, concise: 42}
-            - {name: LiveCodeBench, of: 50, original: 47, concise: 46}
-            - {name: HumanEval, of: 164, original: 143, concise: 144}
-          sources: [bench/flashnext-weights-2026-11/results/etapaW1-fila.md, bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md]
-          note: "Swift 1.5 loses 9 questions and wins 8 against the base. Exact McNemar: p 1, so the difference is within noise. Between two passes, the same pack changes by up to 10 questions of 336."
+            - {name: LiveCodeBench, of: 50, original: 49, concise: 48}
+            - {name: HumanEval, of: 164, original: 160, concise: 160}
+          sources: [bench/flashnext-weights-2026-11/results/w1/t1/k1f/regraded/humaneval.jsonl, bench/flashnext-weights-2026-11/results/w1/t1/k1f/regraded/livecodebench.jsonl, bench/flashnext-weights-2026-11/results/w1/t1/k2f/regraded/humaneval.jsonl, bench/flashnext-weights-2026-11/results/w1/t1/k2f/regraded/livecodebench.jsonl]
+          note: "Regraded on 2026-12-30 with the fixed HumanEval and LiveCodeBench graders; the campaign reports keep the old scores, 233 and 232. Swift 1.5 loses 5 questions and wins 3 against the base. Exact McNemar: p 0.73, so the difference is within noise. Between two passes, the same pack changes by up to 10 questions of 336."
         - measure: Thinking tokens on the 264 questions, against the base (95% interval)
           run: nov
           original: 1
@@ -523,7 +525,7 @@ drivers:
       links:
         - {label: "Model card: NemoChonk-Nano", href: docs/models/nemochonk-nano-95b-a7b.md}
         - {label: "Report: NemoChonk-Nano on hard code and rare facts", href: reports/nemochonk-hard-tests-2026-12.html}
-        - {label: "Report: Qwen4-35B-A3B next to Flash-Next Swift 1.5 and NemoChonk-Nano", href: reports/nemochonk-vs-drivers-2026-12.html}
+        - {label: "Report: NemoChonk-Nano next to three Qwen models", href: reports/nemochonk-vs-drivers-2026-12.html}
         - {label: "Campaign: NemoChonk-Nano on oMLX", href: bench/nemochonk-omlx-2026-12/results/summary.md}
         - {label: "Campaign: NemoChonk variants with less thinking or without refusals", href: bench/nemochonk-variants-2026-12/results/summary.md}
 
@@ -555,6 +557,8 @@ pages:
       - {model: "Flash-Next Swift 1.5, uncensored (slot 3/uc). turn time", weights: swift-q8t, lora: heretic2, engine: "Splash 1.9.2", effort: "`xhigh`"}
       - {model: "NemoChonk-Nano base, oQ4e. tool sessions, long context, Portuguese, turn time, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: nemo, engine: "oMLX 0.8.8", effort: "`max`"}
       - {model: "NemoChonk-Nano base, oQ4e. refusals, over-refusal, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: nemo, engine: "oMLX 0.8.8", effort: "`high`"}
+      - {model: "NemoChonk-Nano base, oQ4e. speed probe", weights: nemo, engine: "Splash 1.9.3", effort: "`high`"}
+      - {model: "NemoChonk-Nano base, oQ4e. speed probe", weights: nemo, engine: "oMLX 0.8.9", effort: "`high`"}
       - {model: "NemoChonk-Nano Concise v1, oQ4e. tool sessions, long context, Claude Code sessions, Portuguese, over-refusal, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: nemo-c1, engine: "oMLX 0.8.8", effort: "`high`"}
       - {model: "NemoChonk-Nano base, uncensored, oQ4e. tool sessions, long context, Claude Code sessions, Portuguese, refusals, over-refusal, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: nemo-heretic, engine: "oMLX 0.8.8", effort: "`high`"}
       - {model: "Qwen4-35B-A3B base, Q4. tool sessions, Portuguese", weights: q4-q4, engine: "Splash 1.7.8", effort: "`high`"}
@@ -931,24 +935,42 @@ pages:
       - {model: "Flash-Next Swift 1.5 (`t8k`): every test of this page", weights: swift-q8t, engine: Splash 1.9.2, effort: "`xhigh`"}
       - {model: "Qwen4-35B-A3B (`q8h`): facts, code and tool calls", weights: q4-q8, engine: Splash 1.9.2, effort: "`high`"}
       - {model: "Qwen4-35B-A3B (`q8h`): speed", weights: q4-q8, engine: Splash 1.7.8, effort: "`high`"}
+  qwen4-vs-popular-models-2026-12.html:
+    effort_line: false  # the labels of the charts and the tables name the effort
+    sampling: "On this Mac, NemoChonk-Nano: temperature 1.0, top_p 1.0, min_p 0.005. Flash-Next Swift 1.5 and Qwen4-35B-A3B: temperature 1.0, top_p 0.95, top_k 20. In the published ranking: the settings of each model card."
+    tools: "LiveCodeBench v6: the lists `lcb-hard-100` and `lcb-hard-extra-25`. tool-eval-bench `6092b2e`, seeds 42 and 43 (NemoChonk-Nano: 42). AA-Omniscience public `e4883edb`, graded by `gpt-6.1-terra` at effort `xhigh` through Codex 0.180.0-alpha.5.1. Terminal-Bench 2.1 on this Mac: terminus-2; harbor 0.8.0 for Qwen4-35B-A3B and 0.24.0 for Flash-Next Swift 1.5. Published ranking: v0.2 preview, Pi 1.10.0, DeepSWE `6d6f134`, Terminal-Bench 2.1 `3e235df`."
+    note: "The rows of the published ranking did not run on this machine. The size of Qwen4-35B-A3B on Splash 1.9.2 in the text, 41 GB, is without the vision projector."
+    rows:
+      - {model: "Qwen4-35B-A3B: hard code, rare facts, tool calls and memory", weights: q4-q8, engine: Splash 1.9.2, effort: "`high`"}
+      - {model: "Qwen4-35B-A3B: Terminal-Bench 2.1 and the time of GPQA", weights: q4-q8, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: "Qwen4-35B-A3B: speed at 128K", weights: q4-q8, engine: Splash 1.7.8, effort: "`high`"}
+      - {model: "Qwen4-35B-A3B: published ranking", weights: "`unsloth/Qwen4-35B-A3B-GGUF`, revision not recorded", arch: qwen4, disk: 36.61, quant: "GGUF UD3.5 `Q4_K_XL`", draft: not recorded, engine: "llama.cpp, version not recorded", effort: "`xhigh`"}
+      - {model: "Muse Glimmer 1.5 30B: published ranking", weights: "`ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF`, revision not recorded", arch: glimmer15, disk: 13.44, quant: "GGUF GSQ-RCO `IQ3_S`", draft: not recorded, engine: "llama.cpp, version not recorded", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5: hard code, rare facts, tool calls, speed and memory", weights: swift-q8t, engine: Splash 1.9.2, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5: the time of GPQA", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5: Terminal-Bench 2.1", weights: swift, engine: Splash 1.4.0, effort: "`xhigh`"}
+      - {model: "Flash-Next, the original: published ranking", weights: "a pack of `unsloth`, repository and revision not recorded", arch: flashnext, disk: 111.33, quant: "GGUF `UD-Q4_K_XL`", draft: not recorded, engine: "llama.cpp, version not recorded", effort: "`xhigh`"}
+      - {model: "NemoChonk-Nano: hard code, rare facts, tool calls, speed and memory", weights: nemo, draft: "DFlash2, `tlwu/NemoChonk-Nano-95B-A7B-DFlash2` @ `9ab9d4a`", engine: Splash 1.9.3, effort: "`high`"}
+      - {model: "NemoChonk-Nano: the time of GPQA", weights: nemo, engine: oMLX 0.8.8, effort: "`high`"}
+      - {model: "NemoChonk-Nano: published ranking", weights: "`unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF`, revision not recorded", arch: nemochonk, disk: 53.38, quant: "GGUF `UD-Q4_K_XL`", draft: not recorded, engine: "llama.cpp b13464", effort: "`max`"}
   nemochonk-vs-drivers-2026-12.html:
     effort_line: false  # the labels of the charts and the tables name the effort
-    sampling: "NemoChonk-Nano: temperature 1.0, top_p 1.0, min_p 0.005. Flash-Next Swift 1.5 and Qwen4-35B-A3B: temperature 1.0, top_p 0.95, top_k 20."
-    tools: "Terminal-Bench 2.1 with terminus-2; harbor 0.8.0 for Qwen4-35B-A3B. The 100 hard problems: the list `lcb-hard-100`, from LiveCodeBench v6."
-    note: "The probes send `xhigh`, and oMLX 0.8.7 and later map it to `max` for NemoChonk-Nano. The oMLX environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1."
+    sampling: "NemoChonk-Nano: temperature 1.0, top_p 1.0, min_p 0.005. The Qwen models: temperature 1.0, top_p 0.95, top_k 20."
+    note: "The oMLX 0.8.8 environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1. On Splash, the draft of NemoChonk-Nano is DFlash2, `tlwu/NemoChonk-Nano-95B-A7B-DFlash2` @ `9ab9d4a`."
     rows:
-      - {model: "Qwen4-35B-A3B Q8: the 100 hard LiveCodeBench problems", weights: q4-q8, engine: Splash 1.9.2, effort: "`high`"}
-      - {model: "Qwen4-35B-A3B Q8: Terminal-Bench, the 264 questions (run 1), tool calls and memory", weights: q4-q8, engine: Splash 1.8.2, effort: "`high`"}
-      - {model: "Qwen4-35B-A3B Q8: speed, Portuguese and the 264 questions (run 2)", weights: q4-q8, engine: Splash 1.7.8, effort: "`high`"}
-      - {model: "Qwen4-35B-A3B Q6: speed and Terminal-Bench", weights: q4-q6, engine: Splash 1.7.8, effort: "`high`"}
-      - {model: "Qwen4-35B-A3B Q4: speed", weights: q4-q4, engine: Splash 1.7.7, effort: "`xhigh`"}
-      - {model: "Kvark-Sparkle-2.1: Terminal-Bench and the 264 questions", weights: q4-kvark, lora: Kvark LoRA merged into the weights, engine: Splash 1.8.2, effort: "`high`"}
-      - {model: "Flash-Next Swift 1.5: the 100 hard LiveCodeBench problems", weights: swift-q8t, engine: Splash 1.9.2, effort: "`xhigh`"}
-      - {model: "Flash-Next Swift 1.5: the 264 questions, speed, tool calls and memory", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
-      - {model: "Flash-Next Swift 1.5: Portuguese", weights: swift, engine: Splash 1.7.8, effort: "`xhigh`"}
-      - {model: "Flash-Next Swift 1.5: Terminal-Bench", weights: swift, engine: Splash 1.4.0, effort: "`xhigh`"}
       - {model: "NemoChonk-Nano: the 264 questions, tool calls and Portuguese", weights: nemo, engine: oMLX 0.8.8, effort: "`high`"}
-      - {model: "NemoChonk-Nano: speed", weights: nemo, engine: oMLX 0.8.8, effort: "`max`"}
+      - {model: "NemoChonk-Nano: speed", weights: nemo, engine: oMLX 0.8.9, effort: "`high`"}
+      - {model: "NemoChonk-Nano: highest memory", weights: nemo, engine: oMLX 0.8.8, effort: "`max`"}
+      - {model: "NemoChonk-Nano: speed, HumanEval and the harder tests on Splash", weights: nemo, engine: Splash 1.9.3, effort: "`high`"}
+      - {model: "Flash-Next, original: the 264 questions (run 1)", weights: base-ud, engine: Splash 1.5.0, effort: "`xhigh`"}
+      - {model: "Flash-Next, original: the 264 questions (run 2), speed and memory", weights: base-ud, engine: Splash 1.4.0, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5: the 264 questions, tool calls and memory", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5: speed and the harder tests", weights: swift-q8t, engine: Splash 1.9.2, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5: the 264 questions next to the original", weights: swift, engine: Splash 1.4.0 and 1.5.0, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5: Portuguese", weights: swift, engine: Splash 1.7.8, effort: "`xhigh`"}
+      - {model: "Qwen4-35B-A3B Q8: the 264 questions (run 1), tool calls and memory", weights: q4-q8, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: "Qwen4-35B-A3B Q8: the harder tests", weights: q4-q8, engine: Splash 1.9.2, effort: "`high`"}
+      - {model: "Qwen4-35B-A3B Q8: speed, Portuguese and the 264 questions (run 2)", weights: q4-q8, engine: Splash 1.7.8, effort: "`high`"}
 
 # Generated pages that git does not track, with no model comparison. A checkout has them only after their build.
 not_tracked:

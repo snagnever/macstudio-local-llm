@@ -84,14 +84,18 @@ pages:
      summary: "Five setups that reached the native context: decode, prefill, total wait, peak memory and cache hits."}
 
   # ---- model comparison
+  qwen4-vs-popular-models-2026-12.html:
+    {frame: full, category: compare, composition: 3, date: 2026-12-31,
+     title: "Reddit's most upvoted model, Qwen4-35B-A3B, trails on hard code",
+     summary: "On this Mac it solved 78 of 125 hard LiveCodeBench problems, against 108 and 118 for two rivals. A public ranking has it below Muse Glimmer 1.5 too. It's still the fastest on short questions."}
   nemochonk-hard-tests-2026-12.html:
     {frame: full, category: compare, composition: 2, date: 2026-12-31,
      title: "NemoChonk-Nano gives half as many wrong facts as Flash-Next Swift 1.5",
      summary: "145 wrong answers in 600 rare facts against 286, with about as many right ones. It also solved 118 of 125 hard LiveCodeBench problems, against 108 for Swift 1.5 and 78 for Qwen4-35B-A3B."}
   nemochonk-vs-drivers-2026-12.html:
     {frame: full, category: compare, composition: 1, seed: nemochonk, date: 2026-12-31,
-     title: "Qwen4-35B-A3B writes faster, but hard work takes it just as long",
-     summary: "A typical GPQA question takes it less than half the time. On 100 hard LiveCodeBench problems it took as long as Flash-Next Swift 1.5 and solved 67, against 88 and 92."}
+     title: "NemoChonk-Nano ties the original Flash-Next in under half the time",
+     summary: "On the same 264 questions it got 96% right, against 95%, with half of the thinking. Flash-Next Swift 1.5 ties too, and Qwen4-35B-A3B is as fast but misses more code."}
   nemochonk-omlx-2026-12.html:
     {frame: full, category: compare, composition: 4, date: 2026-12-31,
      title: "NemoChonk-Nano keeps up with Flash-Next Swift 1.5 in the first tests",
@@ -190,8 +194,8 @@ pages:
      summary: "Every benchmark campaign with its status, its verdict and its links, as a table, a board and a timeline."}
   benchmark-atlas.html:
     {frame: full, category: reference, composition: 1, seed: atlas, date: 2026-12-31,
-     title: "Which benchmarks the market uses, and which ones this Mac Studio runs",
-     summary: "185 public benchmarks with their known problems and published scores, and the 40 tests of this repository with their results."}
+     title: "Bench Atlas: what the market tests, and what this Mac Studio runs",
+     summary: "What each test in use measures and how long it takes, the 43 tests of this repository by state, and 185 public benchmarks with their published scores."}
   qwen38-flashnext-rig-card.html:
     {frame: bar, category: reference, composition: 4, seed: rig-card, date: 2026-12-30, card: assets/qwen38-flashnext-rig-card.png,
      title: "Qwen3.8-Flash-Next on a Mac Studio",

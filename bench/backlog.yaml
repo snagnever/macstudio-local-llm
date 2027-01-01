@@ -106,23 +106,6 @@ ideas:
   - bench/splash192-quick-2026-12/plan.md
   - https://github.com/incoai/splash/issues/1371
   notes: Part B of splash192-quick-2026-12, removed by the user on 2026-12-26 before any run. The slot runs 1.9.2 since 2026-12-27, with an image check and no speed record on that release. Slot 1/c is 1.19 times as fast in decode at 128K on 1.9.2. The slot has speed records only from Splash 1.7.8, at 32K and 128K. The plan of that campaign has the rules in its git history (commit c04a5520), and its scripts have the other two Qwen4 slots, so the arm is one more line in run-arm.sh.
-- id: flashnext-base-regrade
-  title: Regrade the November battery of Flash-Next base and Swift 1.5 with the fixed graders
-  track: flash-next
-  topics:
-  - test-method
-  - quality
-  created: '2026-12-27'
-  question: How many right answers do Flash-Next base and Swift 1.5 have on the 264 questions of November 2026 with the fixed HumanEval and LiveCodeBench graders?
-  models:
-  - qwen3.8-flash-next
-  - swift-1.5-flash-next
-  runtimes:
-  - splash-1.5.0
-  references:
-  - bench/flashnext-weights-2026-11/results/etapaW1-fila.md
-  - bench/battery-regrade-2026-12/results/regrade-summary.md
-  notes: 'No model runs: the answers of arms k1f (base) and k2f (Swift 1.5) are in bench/flashnext-weights-2026-11/results/w1/t1/. battery-regrade-2026-12 did not cover the batteries before December. The slot o of reports/official-drivers.html shows these two arms with the old graders; the regrade lets the page compare the base with the slots of today. For LiveCodeBench, use tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py.'
 - id: deepswe-two-arms
   title: DeepSWE v1.1 with 30 to 40 tasks in three arms
   track: cross-model
@@ -188,6 +171,41 @@ ideas:
   references:
   - tools/bench/README.md
   notes: Same model, paired starts with and without run_queue.py --no-sensors. Until then the cost is not measured.
+- id: smallmath-pilot
+  title: SmallMath level 6 as the math test
+  track: cross-model
+  topics:
+  - test-method
+  - quality
+  created: '2026-12-31'
+  question: Does a pilot of 50 problems of SmallMath level 6 separate Flash-Next Swift 1.5, Qwen4-35B-A3B base Q8 and NemoChonk-Nano base at their normal effort, in less than 8 hours for each model?
+  models:
+  - swift-1.5-flash-next
+  - qwen3.8-flash-next
+  - qwen4-35b-a3b
+  - nemochonk-nano-95b-a7b
+  references:
+  - https://matharena.ai/smallmath/
+  - https://huggingface.co/datasets/MathArena/smallmath
+  - tools/reports/atlas/rig.yaml
+  notes: 'MATH, AIME and GPQA are saturated. Level 6 has 100 problems with integer answers and no judge. Published at low effort: NemoChonk-Nano 78%, Qwen4 47%, Inkling 2 Mini 36% (minimal), Qwen3.8-27B 23%. Qwen4 wrote about 84,000 tokens for each problem, so 100 problems can take about 12 hours at 200 tok/s: start with 50. The license is CC BY-NC-SA 4.0: check it before the answers go to this public repository. bench2.py has no loader for it.'
+- id: ifbench-regression
+  title: IFBench in the place of HumanEval as a regression test
+  track: cross-model
+  topics:
+  - test-method
+  - quality
+  created: '2026-12-31'
+  question: Does IFBench find a broken engine or chat template that HumanEval finds, with a score that repeats between two rounds of the same model?
+  models:
+  - swift-1.5-flash-next
+  - qwen3.8-flash-next
+  - qwen4-35b-a3b
+  references:
+  - https://huggingface.co/datasets/allenai/IFBench_test
+  - docs/standard-benchmarks.md
+  - tools/reports/atlas/rig.yaml
+  notes: 'HumanEval is saturated: 156 to 163 of 164. IFBench has 300 prompts and a program checks the instructions, with no judge. UkisAI measured 73.2% for Flash-Next base and 70.1% for Swift 1.5; Qwen reports 81.3% for the base, so the setup changes the score. The pilot needs two rounds of one model for the noise, and one server with a broken template on purpose. HumanEval stays until then. The time on the rig is not measured.'
 - id: nemochonk-lcb-round-2
   title: A second round of NemoChonk-Nano on the 125 hard code problems
   track: model-eval
@@ -285,3 +303,20 @@ ideas:
   - https://huggingface.co/beamster/Hy4.1-Flash-Sushi-STQ
   - https://github.com/beamivalice/sushi/releases/tag/v2.0.0
   notes: 'Sushi 2.0.0 is stable since 2026-12-31 and declares support for M1 to M4. The 4 bpw pack (7d91a87) has 146.0 GB on disk: 81.3 GB of weights, and an n-gram table that stays on the SSD. The 2.25 bpw pack (43464ca) has 112.6 GB. The maker of the engine measures 102 tok/s at 128K on an M5 Ultra; no speed on an M4 Max was found. Start with a speed and memory screening. Read the license of Tencent first. Sushi is not on the rig, and deepseek-1214-sushi-2026-12 needs it too.'
+- id: qwen4-two-slots-shared-memory
+  title: Two Qwen4 slots at the same time, with 48 GiB each
+  track: runtime
+  topics:
+  - concurrency
+  - memory
+  - side-model
+  created: '2026-12-31'
+  question: Can two slots of Qwen4-35B-A3B run together on the rig, each with Splash limited to 48 GiB, below 110 GB of wired memory, and how much speed does each one lose?
+  models:
+  - qwen4-35b-a3b
+  runtimes:
+  - splash-1.9.2
+  references:
+  - tools/scripts/rig-panel/README.md
+  - https://github.com/snagnever/macstudio-local-llm/tree/worktree-rig-panel-capacity
+  notes: The code of 2026-12-26 is in the branch worktree-rig-panel-capacity (commit c8dff4f1) and was not merged. It uses the capacity router of llama-swap and adds the option --shared to the Qwen4 launcher, so slot 3/uc fits beside slot 0/o or 1/c. It ran only with small servers in place of the models, and it conflicts with main in AGENTS.md, serve-qwen4-35b.sh and the README of the panel. Measure first the wired memory of the pair, the speed of each model alone with the 48 GiB limit, and the speed of the two together.

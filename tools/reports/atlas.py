@@ -26,6 +26,7 @@ import yaml
 import drivers
 import page as page_frame
 import stack
+from atlas_drawings import DRAWINGS, drawing
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -45,6 +46,8 @@ NOT_USED = "Not used here"
 STATUS = {"active": "current", "saturated": "saturated", "contaminated": "contaminated", "superseded": "superseded", "retired": "retired"}
 REQUIRED = ("id", "name", "category", "url", "about", "tests", "grading", "status", "runs_locally")
 SCORE = ("model", "score", "unit", "by", "url")
+TODAY = ("group", "name", "draw", "asks", "size", "time", "when")  # the keys of `today` of a test: its row in the first table
+TODAY_STATES = ("standard", "regression", "evaluating", "considered")
 
 
 def esc(text) -> str:
@@ -100,6 +103,18 @@ def problems(data: dict, catalog: dict, root: Path = ROOT) -> list[str]:
             out.append(f"rig {t['id']}: a row of the table does not have the cells of its head")
         for r in t.get("results") or []:
             out += [f"rig {t['id']}: {k} {r[k]} is not in the catalog of stacks.yaml" for k, ids_ in (("weights", catalog["weights"]), ("lora", catalog["lora"])) if r.get(k) and r[k] not in ids_]
+    groups, used = data["rig"]["page"]["today"]["groups"], []
+    for t in data["rig"]["tests"]:
+        if row := t.get("today"):
+            out += [f"rig {t['id']}: today has no {k}" for k in TODAY if not row.get(k)]
+            if row.get("group") not in groups:
+                out.append(f"rig {t['id']}: unknown group {row.get('group')}")
+            if row.get("draw") not in DRAWINGS:
+                out.append(f"rig {t['id']}: unknown drawing {row.get('draw')}")
+            if t["state"] not in TODAY_STATES:
+                out.append(f"rig {t['id']}: is in the table of today with the state {t['state']}")
+            used.append(row.get("group"))
+    out += [f"rig page: no test in the group {g}" for g in groups if g not in used]
     for c in data["rig"].get("cited") or []:
         out += [f"rig cited: no public benchmark {p}" for p in c["public"] if p not in ids]
         if not (root / re.sub(r":\d+(-\d+)?$", "", c["source"])).exists():
@@ -139,6 +154,26 @@ def lowest(rows: list[dict]) -> dict | None:
 
 def state_chip(state: str | None) -> str:
     return f'<span class="st st-{state or "none"}">{STATES[state][0] if state else NOT_USED}</span>'
+
+
+def today_row(t: dict, sites: dict) -> str:
+    """One row of the first table. The state comes from the test, so the row and the card always agree."""
+    r = t["today"]
+    public = next((p for p in t.get("public") or [] if p in sites), None)
+    site = f'<a class="site" href="{esc(sites[public])}">Official site</a>' if public else ""
+    limit = f'<small>{rich(r["limit"])}</small>' if r.get("limit") else ""
+    return (f'<tr><td class="pic">{drawing(r["draw"])}</td><th scope="row"><a class="name" href="#rig-{t["id"]}">{esc(r["name"])}</a>{site}</th>'
+            f'<td class="asks">{rich(r["asks"])}{limit}</td><td class="size"><b>{esc(r["time"])}</b>{esc(r["size"])}</td><td class="when">{state_chip(t["state"])}{esc(r["when"])}</td></tr>')
+
+
+def today(data: dict) -> str:
+    sites = {b["id"]: b["url"] for b in data["market"]["benchmarks"]}
+    body = ""
+    for group in data["rig"]["page"]["today"]["groups"]:
+        rows = [today_row(t, sites) for t in data["rig"]["tests"] if (t.get("today") or {}).get("group") == group]
+        body += f'<tbody><tr class="grp"><th colspan="5" scope="rowgroup">{esc(group)}</th></tr>{"".join(rows)}</tbody>'
+    return ('<div class="today"><table><thead><tr><th colspan="2">Test</th><th>Question that it answers</th><th>Time and size</th><th>When it runs</th></tr></thead>'
+            f'{body}</table></div>')
 
 
 def room_rows(data: dict) -> list[dict]:
@@ -297,7 +332,26 @@ main .answer li{margin:0; max-width:none; padding-left:16px; border-left:3px sol
 .st,.mk{display:inline-block; font-size:0.82rem; line-height:1.3; padding:2px 8px; border-radius:4px; white-space:nowrap; border:1px solid var(--k); color:var(--ink)}
 .st{background:color-mix(in srgb,var(--k) 16%,var(--surface))}
 .mk{--k:var(--base); color:var(--ink-2); border-style:dashed}
-.st-standard{--k:var(--s3)} .st-regression{--k:var(--s1)} .st-evaluating{--k:var(--s4)} .st-considered{--k:var(--s6)} .st-dropped{--k:var(--k0)} .st-rejected{--k:var(--crit)} .st-cited{--k:var(--base)} .st-none{--k:var(--base)}
+.st-standard{--k:var(--good)} .st-regression{--k:var(--c1)} .st-evaluating{--k:var(--c2)} .st-considered{--k:var(--c3)} .st-dropped{--k:var(--k0)} .st-rejected{--k:var(--crit)} .st-cited{--k:var(--base)} .st-none{--k:var(--base)}
+.today{margin-top:14px; border:1px solid var(--border); border-radius:10px; background:var(--surface); overflow:hidden}
+.today table{width:100%; border-collapse:collapse; font-size:0.9rem}
+.today th,.today td{padding:9px 12px; text-align:left; vertical-align:middle; border:0; border-top:1px solid var(--border)}
+.today thead th{border-top:0; font-size:0.82rem; font-weight:500; color:var(--ink-2)}
+.today tr.grp th{padding:7px 14px; background:var(--surface-2); font-size:0.84rem; font-weight:600; color:var(--ink)}
+.today td.pic{width:126px; padding-right:0}
+.today th[scope=row]{width:19%; font-weight:600}
+.today .name{color:var(--ink); text-underline-offset:3px}
+.today .site{display:block; margin-top:3px; font-size:0.82rem; font-weight:400; color:var(--ink-2)}
+.today small{display:block; margin-top:3px; font-size:0.82rem; color:var(--ink-2)}
+.today .size{width:18%; color:var(--ink-2)} .today .size b{display:block; font-weight:600; color:var(--ink)}
+.today .when{width:19%} .today .when .st{display:block; width:fit-content; margin-bottom:4px}
+.draw{display:block; width:112px; height:64px}
+.draw *{vector-effect:non-scaling-stroke}
+.draw .l,.draw .a{fill:none; stroke:var(--base); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round}
+.draw .a{stroke:var(--accent); stroke-width:2.4}
+.draw .f{fill:var(--surface-2); stroke:var(--base); stroke-width:1.2}
+.draw .t{fill:var(--base); opacity:.55} .draw .af{fill:var(--accent)} .draw .as{fill:var(--accent); opacity:.4}
+.draw .tx{font:600 27px var(--sans); fill:var(--base)} .draw .ax{fill:var(--accent)}
 i.sq{display:inline-block; width:11px; height:11px; border-radius:3px; background:var(--k); margin-right:8px}
 main h3 small{font-weight:400; color:var(--ink-2)}
 
@@ -314,11 +368,11 @@ main .room h3{margin:16px 0 6px; padding:0; border:0; font-size:0.92rem} main .r
 .room-track .gap{position:absolute; top:0; bottom:0; right:0; background:var(--accent-soft)}
 .m{position:absolute; top:50%; width:11px; height:11px; margin:-5.5px 0 0 -5.5px; box-shadow:0 0 0 2px var(--surface)}
 .m-top{background:var(--ink); border-radius:50%}
-.m-local{background:var(--s2); transform:rotate(45deg); width:9px; height:9px; margin:-4.5px 0 0 -4.5px}
-.m-own{background:var(--s3); border-radius:2px; width:6px; height:17px; margin:-8.5px 0 0 -3px}
+.m-local{background:var(--c2); transform:rotate(45deg); width:9px; height:9px; margin:-4.5px 0 0 -4.5px}
+.m-own{background:var(--good); border-radius:2px; width:6px; height:17px; margin:-8.5px 0 0 -3px}
 .room-num{font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--ink)}
 .room-num span::before{content:""; display:inline-block; width:7px; height:7px; margin:0 4px 1px 6px}
-.t-local::before{background:var(--s2); transform:rotate(45deg)} .t-own::before{background:var(--s3)}
+.t-local::before{background:var(--c2); transform:rotate(45deg)} .t-own::before{background:var(--good)}
 .room-axis .room-track{background:none; height:20px; color:var(--ink-2); font-size:0.82rem}
 .room-axis .room-track span{position:absolute; transform:translateX(-50%)}
 
@@ -341,7 +395,7 @@ details.b .top.none,.none{color:var(--ink-2)}
 .body .tbl-scroll table{min-width:560px} .body td.when{white-space:nowrap}
 caption{caption-side:top; text-align:left; padding:8px 11px 4px; font-size:0.82rem; color:var(--ink-2)}
 .body td small{display:block; color:var(--ink-2); font-size:0.82rem}
-tr.local td:first-child{font-weight:600; box-shadow:inset 3px 0 0 var(--s2)}
+tr.local td:first-child{font-weight:600; box-shadow:inset 3px 0 0 var(--c2)}
 .cards-tbl th[scope=row]{position:sticky; left:0; background:var(--surface); font-weight:500; min-width:210px; border-right:1px solid var(--border)}
 .cards-tbl th small{display:block; color:var(--ink-2); font-weight:400; font-size:0.82rem}
 .cards-tbl thead th:first-child{position:sticky; left:0; background:var(--surface); z-index:1}
@@ -360,6 +414,11 @@ main details[id],main section.cat{scroll-margin-top:90px}
 @media (max-width:1039.98px){.filters{top:48px} .js main details[id],.js main section.cat{scroll-margin-top:136px}}
 @media (max-width:760px){
   .room-row{grid-template-columns:1fr auto; gap:3px 10px; margin-bottom:9px} .room-row a{text-align:left} .room-track{grid-column:1/-1; order:3} .room-axis span:first-child,.room-axis>span:last-child{display:none}
+  .today thead{display:none} .today table,.today tbody{display:block}
+  .today tr{display:grid; grid-template-columns:112px minmax(0,1fr); gap:4px 14px; padding:14px; border-top:1px solid var(--border)}
+  .today tr.grp{display:block; padding:0} .today tr.grp th{display:block} .today tr:not(.grp)>*{display:block; width:auto; padding:0; border:0}
+  .today .asks,.today .size,.today .when{grid-column:1/-1} .today th[scope=row]{align-self:center} .today .size b{display:inline; margin-right:8px}
+  .today .when .st{display:inline-block; margin:0 8px 0 0}
   details.b summary{grid-template-columns:1fr} .filters{position:static} .filters input{width:100%} .filters label:first-child{flex-basis:100%}
   .js main details[id],.js main section.cat{scroll-margin-top:62px}
   dl.kv{grid-template-columns:1fr} dl.kv dt{margin-top:5px}
@@ -400,7 +459,8 @@ def render(data: dict, stacks: dict) -> str:
 <!-- Generated by tools/reports/atlas.py from tools/reports/atlas/. Do not edit by hand. -->
 <main>
 <p class="lead">{rich(text['sub']).format(**counts)}</p>
-<ul class="answer">{answer}</ul>
+<section id="today" data-toc="Tests today"><h2>{esc(text['today']['head'])}</h2><p class="s-note">{rich(text['today']['note'])}</p>{today(data)}<p class="foot-note">{rich(text['today']['others'])}</p></section>
+<section id="findings" data-toc="Findings"><h2>{esc(text['heads']['findings'])}</h2><ul class="answer">{answer}</ul></section>
 <section id="room" data-toc="Room left"><h2>{esc(text['heads']['room'])}</h2><p class="s-note">{note['room']}</p>{room(data)}</section>
 <section id="here" data-toc="Our tests"><h2>{esc(text['heads']['here'])}</h2><p class="s-note">{note['here']}</p>{rig(data)}</section>
 <section id="cards" data-toc="Model cards"><h2>{esc(text['heads']['cards'])}</h2><p class="s-note">{note['cards']}</p>{cards(data)}</section>

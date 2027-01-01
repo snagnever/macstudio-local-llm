@@ -1,7 +1,7 @@
 {
 "agent-build-off.html": "2615378f5bcb0a271c31282ba2a716cb0633c803560660480b037898bbfdcbae",
 "artifacts.html": "e9215646256270c5a316d73c2e19ef411145d4ba6f265d136f2083f7528fdaa2",
-"benchmark-atlas.html": "6db6d2405ad195568d72bb0928e4f2cbe6ac9e34aa88df4f6cb28ddbbaf2241f",
+"benchmark-atlas.html": "c767ed51f47adffb51478d9b42dedb70ad7a01d611abdc38e3676c84b4b855d1",
 "benchmark-charts.html": "c014ca7e259ca4a800013414357b230033ae79d31b72934f0c9bd2ee7277d3b6",
 "benchmarks.html": "b1133efce9a348a68f62c200236c82b7a2acfa689246a829672c98ec244dc984",
 "campaigns.html": "f9bc3ed13b49bc1320b6f4234b5b61b638e64cd5a5b922423ea8577b53359417",
@@ -15,7 +15,7 @@
 "layout-skill-bench.html": "6e4eff57076d136885cfb4408bb0f6325a5106cfbcfe6ba198c9ed78ccf4bb53",
 "nemochonk-hard-tests-2026-12.html": "37f368199ff3ea98cafabfbcd2dd5172963e097574b900d66c5f90e2f59d57e4",
 "nemochonk-omlx-2026-12.html": "da9f3d882369904a922c98a5e21c8d6710d5367d2f1335e83d7c2df44411b53a",
-"nemochonk-vs-drivers-2026-12.html": "a491c28510691175f7eaa11028b053eb4b6265c9ff48d8b8972edb2656a2cb73",
+"nemochonk-vs-drivers-2026-12.html": "fa88cdfb5b677bb0a46f51d06833dc49c03c2d5bfd0eb1549218373c00ba8731",
 "official-drivers.html": "c3288123756083c7ee0164c1879844f9b98f7ba86a14995823eee6aef9ba8c6c",
 "opencode-metrics.html": "a3b34ffecc0298064e3283e7f5b242c6ba3e80430fea73fa39fe6738f965eb4d",
 "overview.html": "9a85fb6e1d4cdbd60195313a3ee97e9afe1f7e90e957277a646639cbe74993b6",
@@ -38,6 +38,7 @@
 "qwen4-less-thinking-2026-12.html": "47eedf34e1045d79bb437ed3594b14054dc013706b3ab495ac6865070e60ea6f",
 "qwen4-rig-card.html": "6f067a56bfff6518d183f7434e17404e637fbe7ba5efa06bf7dec462dd09b8b5",
 "qwen4-specialist-2026-12.html": "d3b0b196eabe904d47b3ea21aed0b5a057cae8aacfd3d5cc0101befab9ce2927",
+"qwen4-vs-popular-models-2026-12.html": "43b123910fdcd21c5c5e59171e9d6e3c2d33cd34bfc08e0d1cfdc7b2ebe651f4",
 "splash192-drivers-2026-12.html": "ac16ca86b6f78c1c21d5885dd61ddd49832e8ff967c7c52ac91088dc43279ec1",
 "stack-updates-2026-12.html": "b7db958ecbe2e847e7c1ded65db2f7085952788df55e4bc03a6e336ec30b67b3",
 "terminal-bench-scoreboard.html": "16b036ea840c4df498489936a3f4d4466537b376ce6a72836b0a031b421fa37b"

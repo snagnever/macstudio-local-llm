@@ -53,6 +53,7 @@ On a Mac, `run_tests.py` can wait for the large suites of other sessions ([why](
 | `reports/stack.py` | write the "Full stack" section and the effort line of each report, from `stacks.yaml` |
 | `reports/drivers.py` | write the page and the tables of the official drivers, from `stacks.yaml` |
 | `reports/atlas.py` | write the page of the public benchmarks and of our tests, from the three files of `reports/atlas/` |
+| `reports/atlas_drawings.py` | the small drawing of each test in the first table of that page; `atlas.py` imports it |
 | `reports/charts.py` | the bar, interval and line charts of a report, as HTML and SVG with no script; `drivers.py` imports it |
 | `reports/memory_after_load.py` | the memory that a model takes after the load, from the samples of the campaigns |
 | `artifacts_data.py` | write the data of `reports/artifacts.html` from the results of three campaigns |
