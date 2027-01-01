@@ -20,6 +20,7 @@
   --read:#257de0; --think:#0f9d8a; --hot-think:#0a5f54; --write:#f47230; --hot:#c2410c; --fail:#dc3c3d; --right:#275f98; --wrong:#2b2b29;
   --key:#7c3aad; --string:#0f766e; --number:#b45309; --done:#a09e94; --ok:#15803d;
   --side-1:#275f98; --side-2:#d9609f; --side-3:#6f8f12; --side-4:#7450d8; --side-5:#b07d00;  /* the models, in the order of the queue */
+  --watts:#85837b; --chip-cool:#c97a98; --chip-hot:#97204f;  /* the energy in a pause: the power, and the chip from cool to hot */
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -29,6 +30,7 @@
     --read:#338ced; --think:#16a394; --hot-think:#a5f3e6; --write:#e76624; --hot:#ffd08a; --fail:#ec5a5b; --right:#7fadd9; --wrong:#e6e5df;
     --key:#c69af0; --string:#6cc7b9; --number:#e5a663; --done:#7d7b74; --ok:#4cae6b;
     --side-1:#4f8fcb; --side-2:#e0609f; --side-3:#6f9c2a; --side-4:#9887ef; --side-5:#c98a0a;
+    --watts:#6d6a64; --chip-cool:#94506a; --chip-hot:#f08fb2;
   }
 }
 *{box-sizing:border-box}
@@ -318,22 +320,25 @@ a.card:is(:hover,:focus-visible) .rest{opacity:0} .as-cards .fold{gap:6px; align
 .busy .line-of::after{content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--right) 70%,transparent),transparent) no-repeat -150% 0/60% 100%; animation:sweep 3.2s ease-in-out infinite}
 .beside .head-of{display:flex; align-items:center; gap:7px; margin:0; font-weight:600} .is-now .head-of{color:var(--right)}
 .head-of svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+/* The charts above the bars. The height is HIGH in pause.js. */
+.trace-of{position:relative; display:block; height:88px} .trace-of svg{display:block; width:100%; height:100%; overflow:visible} .trace-of+.line-of{border-radius:0 0 3px 3px} .beside .is-now{position:relative; z-index:1}
+.value-of{position:absolute; display:flex; align-items:center; gap:6px; font-size:.84rem; line-height:16px; font-weight:600; white-space:nowrap; color:var(--ink)} .value-of i{width:9px; height:9px; border-radius:2px} .is-now .value-of{padding:0 4px; margin-left:-4px; border-radius:3px; background:var(--plane)}
 .beside b{display:block; margin-top:3px; font-weight:600; font-size:1rem; line-height:1.35; color:var(--ink)}
 .clock-of{display:block; font-size:clamp(2.7rem,6vw,4rem); line-height:1.05; font-weight:650; letter-spacing:-.035em; color:var(--ink)}
 .phase .sign.pause-sign{background:var(--right)} .phase .far.pause-far{color:var(--right)}
-#mac{margin-top:38px} #mac header{display:flex; align-items:center; gap:2px 14px; min-height:32px} #mac h2{margin:0; font-size:1.05rem; font-weight:650} #mac header p{margin:0; font-size:.84rem; color:var(--muted)}
+#mac{margin-top:38px} #mac header{display:flex; align-items:center; gap:2px 14px; min-height:32px} #mac header p{margin:0; font-size:.84rem; color:var(--muted)}
 .sliders{display:flex; align-items:center; justify-content:center; width:32px; height:32px; margin:0 -8px 0 auto; padding:0; border:0; border-radius:7px; background:none; color:var(--ink-2); cursor:pointer} .sliders:hover,#mac:has(#sensors:popover-open) .sliders{background:color-mix(in srgb,var(--ink) 7%,transparent); color:var(--ink)}
 .sliders svg{width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round}
 .reads-of{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:32px 28px; margin-top:14px} .reads-of.many{grid-template-columns:repeat(4,minmax(0,1fr))} .none-of{margin:10px 0 0; font-size:.9rem; color:var(--ink-2)}
-.read-of{min-width:0} .top-of{display:flex; justify-content:space-between; align-items:baseline; gap:8px} .read-of h3{margin:0; font-size:.84rem; font-weight:400; color:var(--ink-2); white-space:nowrap} .read-of .big{font-size:1.15rem; font-weight:600; letter-spacing:-.01em; white-space:nowrap} .big small{margin-left:.2em; font-size:.8em; font-weight:400; color:var(--ink-2)}
-.read-of svg{display:block; width:100%; height:auto; margin-top:7px; overflow:visible; touch-action:pan-y} .read-of>small{position:absolute; top:100%; right:0; margin-top:3px; font-size:.78rem; line-height:1.3; color:var(--ink-2)} .read-of.old .big{color:var(--muted); font-weight:500} .read-of.old svg{opacity:.5}
+.read-of{min-width:0} .top-of{display:flex; justify-content:space-between; align-items:baseline; gap:8px} .top-of{font-size:.88rem; white-space:nowrap} .read-of h3{margin:0; font-size:inherit; font-weight:400; color:var(--ink-2)} .big small{margin-left:.25em; font-size:inherit}
+.read-of svg{display:block; width:100%; height:52px; margin-top:8px; overflow:visible; touch-action:pan-y} .read-of>small{position:absolute; top:100%; right:0; margin-top:3px; font-size:.78rem; line-height:1.3; color:var(--ink-2)} .read-of.old .big{color:var(--muted)} .read-of.old svg{opacity:.5}
 #sensors{position:absolute; inset:auto; margin:0; width:min(300px,calc(100vw - 32px)); padding:8px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); box-shadow:0 8px 28px rgba(0,0,0,.17)} #sensors h3{margin:5px 8px 4px; font-size:.88rem; font-weight:650}
 #sensors label{display:grid; grid-template-columns:18px 1fr auto; gap:10px; align-items:center; min-height:36px; padding:4px 8px; border-radius:6px; font-size:.9rem; cursor:pointer} #sensors label:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)} #sensors label span:last-child{font-size:.8rem; color:var(--ink-2)} #sensors .no span{color:var(--muted)} #sensors input{width:16px; height:16px; margin:0; accent-color:var(--right)}
 #sensors footer{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:4px; padding:8px 8px 3px; border-top:1px solid var(--line); font-size:.78rem; color:var(--muted)} #sensors footer button{min-height:30px; padding:0 9px; border:1px solid var(--station); border-radius:6px; background:none; color:var(--ink); font:500 .82rem/1 var(--page); cursor:pointer}
 #charts.one-of .chart:nth-child(-n+2){display:none} #charts.one-of{grid-template-columns:minmax(0,1fr)}
 @media (max-width:760px){
-  .beside,.beside.two{grid-template-columns:minmax(0,1fr); gap:18px} .beside:not(.parts) .is-now{order:-1} .beside>div{padding:0} .beside.parts{grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 10px}
-  .reads-of,.reads-of.many{grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px 20px} .read-of h3{font-size:.8rem} .read-of .big{font-size:1rem}
+  .trace-of:empty{display:none} .beside,.beside.two{grid-template-columns:minmax(0,1fr); gap:18px} .beside:not(.parts) .is-now{order:-1} .beside>div{padding:0} .beside.parts{grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 10px}
+  .reads-of,.reads-of.many{grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px 20px}
 }
 @media (prefers-reduced-motion:reduce){.busy .line-of::after{animation:none} .line-of i{transition:none}} body.local .busy .line-of::after{animation:none}
 body:is(.local,.lost) .phase.live .bar-of::after{animation:none}
@@ -534,11 +539,11 @@ canvas{display:block; width:100%}
 .chart h2 span{font-weight:400; color:var(--ink-2); font-size:.9rem; font-variant-numeric:tabular-nums}
 .chart svg{display:block; width:100%; height:150px; margin-top:8px; overflow:visible}
 .chart,.read-of{position:relative} .chart>svg{touch-action:pan-y}
-/* The time that a person points at: a column of small dots, as in the mesh of the sensors. What comes after it is pale. */
+/* The time that a person points at: a column of small dots. What comes after it is pale. */
 :root{--pointed:color-mix(in srgb,var(--ink) 38%,var(--plane))}  /* quieter than the data, in the two themes */
-.moment{position:absolute; inset:auto 0 0; pointer-events:none} .chart .moment{height:150px} .moment[hidden]{display:none}
+.moment{position:absolute; inset:auto 0 0; pointer-events:none} .chart .moment{height:150px} .read-of .moment{height:52px} .moment[hidden]{display:none}
 .moment>*{position:absolute} .moment s{inset:0 -7px 0 auto; background:color-mix(in srgb,var(--plane) 62%,transparent)} .chart .moment s{bottom:18px}
-.moment i{top:0; bottom:20px; width:3px; margin-left:-1.5px; background:radial-gradient(circle,var(--pointed) .8px,transparent 1.2px) 0 100%/3px 5px} .read-of .moment i{display:none}
+.moment i{top:0; bottom:20px; width:3px; margin-left:-1.5px; background:radial-gradient(circle,var(--pointed) .8px,transparent 1.2px) 0 100%/3px 5px} .read-of .moment i{bottom:4px}
 .moment b{width:7px; height:7px; margin:-3.5px 0 0 -3.5px; border-radius:50%; box-shadow:0 0 0 2px var(--plane)}
 .moment u{bottom:19px; height:2px; border-radius:1px; background:var(--pointed)}
 .moment span{top:100%; transform:translateX(-50%); color:var(--ink); font-size:11px; line-height:16px; font-variant-numeric:tabular-nums; white-space:nowrap} .chart .moment span{top:135px}
@@ -876,7 +881,7 @@ function icon(state) {
 document.fonts?.load('1em "Atkinson Mono"');  // before its first text comes, so the text does not change its font while a person reads
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 
-const MAC_KEEP_S = 610;  // the page draws ten minutes of the sensors
+const MAC_KEEP_S = 900;  // the page draws ten minutes of the sensors, and a whole pause of 12
 /* store: the data of the service, and the changes that it sends. README.md has the format. */
 const store = {
   data: null, revision: 0, campaign: null,  // campaign: the one whose words are on the page, also while a recording opens
@@ -1773,9 +1778,9 @@ const LOOK_S = 30, browse = {at: null, around: false, moved: 0, mark: null};  //
 function markNode(color) {
   const after = el('s'), band = el('u'), line = el('i'), dot = el('b'), words = el('span'), node = el('div', {class: 'moment'}, after, band, line, dot, words);
   node.hidden = true; dot.style.background = color;
-  return {node, put({x, dot: at, words: say, width, band: period, halfColumn = 0}) {
+  return {node, put({x, dot: at, words: say, width, band: period}) {
     node.hidden = false; dot.hidden = !at; band.hidden = !period; words.hidden = browse.mark !== node;  // the time is on one chart only: the one with the pointer
-    line.style.left = `${x.toFixed(1)}px`; after.style.left = `${(x + halfColumn).toFixed(1)}px`;
+    line.style.left = `${x.toFixed(1)}px`; after.style.left = `${x.toFixed(1)}px`;
     if (at) { dot.style.left = `${at[0].toFixed(1)}px`; dot.style.top = `${at[1].toFixed(1)}px`; }
     if (period) { band.style.left = `${period[0].toFixed(1)}px`; band.style.width = `${period[1].toFixed(1)}px`; }
     const half = 7 + say.length * 3.7;  // the time stays inside the chart

@@ -32,17 +32,22 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **A pause between two tests** has a part of its own, in place of the test that ended: what just finished, a countdown, and what comes next. The queue
   waits 2 min between two tests, and 12 min before a new phase, so that the chip is cool. When the time is over and the chip is still too warm, the
   page shows its temperature in place of the countdown. The names are the titles of the lines of the queue, so [give each line one](../../bench/README.md#a-pause-between-two-tests).
+  - **Above the bars** of the test that ended and of the pause, the gray area is the power of the whole Mac, and the wine line is the temperature of the chip. The
+    line gets paler when the chip cools. They have no scale: the value is beside the end of each one, and the heights of the two do not compare. The
+    dashed line is the temperature below which the next test starts. A value older than 15 s is not shown.
+  - **"with 17 Wh"** is the energy of the whole Mac during the test. It is not there when the sensors cover less than 90% of the test.
+  - **With no sensors,** the pause has only its bars.
 - **When a person uses the rig** (`rig pause`), the page says it at each step. A request that still waits is a sentence below the title, with what it waits for:
   the answer or the test. During the pause the band says "Paused", the phase has the sign of a pause, and the test that waits is not a failed test.
   "Pauses for a Person" lists all of them, with the time of the request, the start and how long each one took. It is in the recordings too. A queue with tools from
   before 2026-12-31 shows the request and the pause, and has no list.
 - **The three charts** are what matters most for a model: the reading speed, the writing speed and the memory in use. They do not depend on the sensors.
-- **"The Mac now"** is a row of small gray charts below them, with the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests) for the last
-  10 minutes: the temperature of the chip, the power of the GPU and the use of the GPU. Each dot is about 8 seconds. An amount has a column of dots, and a
-  level has one dot.
+- **"The Mac now"** is a row of low gray lines below them, with the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests) for the last
+  10 minutes: the temperature of the chip, the power of the GPU and the use of the GPU. They have no scale: the value is
+  beside the name. A time of more than 20 s with no value is a gap in the line.
   - **The button at its right** chooses the sensors. The use of the CPU is off at first. The browser keeps the choice.
   - **It has few words.** A note comes below a chart only when something is not normal: a value older than 15 s is gray, with its age.
-  - **In a pause** it also has the memory, because the three charts are not there. The line on the temperature is the limit for the next test.
+  - **In a pause between two tests** it is not on the page: the pause has its own charts.
   - **In a recording** its title is "The Mac", and the 10 minutes end at the time of the player. A test from before 2026-12-31 has no sensors in its recording,
     unless their file is still in the worktree.
   - **A sensor with no data is not on the page.** With no sensor (`--no-sensors` or older tools), the part is not there. To add a sensor, add its value at the
@@ -651,8 +656,9 @@ answers   = null | {right, wrong, none, open, of}          the records of the st
 situation = {key, title, detail, since, until, pause?, asked}
 asked     = null | {since, waits: "answer"|"step"|"unknown"|"soon"}   a person asked for the rig, and the queue did not pause yet. unknown: the answer or the step
 pauses    = [{requested, started, ended, next, interrupted, after: null | "goes_on"|"again"|"starts"}]   in campaign: the times that a person used the rig
-pause     = {since, until, late, limit_c, before, next, next_s}   only in a pause between two tests. before, next: the id of a step, or null
-mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W, whole Mac in W]]   the last 10 minutes, or the whole test in a recording. A row every 5 s. A value can be null
+pause     = {since, until, late, limit_c, before, next, next_s, used}   only in a pause between two tests. before, next: the id of a step, or null
+used      = null | {wh, watts, rows: [[t, chip in C, whole Mac in W]]}   the step `before`: its energy, its mean power and at most 120 points. A value can be null
+mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W, whole Mac in W]]   the last 15 minutes, or the whole test in a recording. A row every 5 s. A value can be null
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
              plan: null | {names, done}, questions: [{question, name, detail}], live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
 live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,
@@ -674,7 +680,8 @@ update    = {now, campaigns?, next?, campaign?, situation?, mac?, mac_add?: [new
 - `local` is true when the browser runs on the same Mac as the service. It is always false on port 4004: the proxy of the Funnel runs on this
   Mac, but the browser does not.
 - `late` is true when the time of the pause is over and the test did not start: the chip is warm, or the memory is not free. `limit_c` is null in a pause
-  that does not wait for the chip. `before` is null when the last test ended more than 3 minutes before the pause.
+  that does not wait for the chip. `before` is null when the last test ended more than 3 minutes before the pause. `used` is null when the test has no sensors:
+  the service looks for them again every 30 s.
 - `after` is only in the pause of now, and says what comes next: the interrupted test goes on with its answers, it runs again from its start, or a test that did not run
   starts. `next` is the id of that step. `requested` can be null. `ended` is null in the pause of now and in one whose queue died.
 - `mac` is null when the queue writes no sensors or does not run. The service reads only the file that `runner.sensors` of the run index names.

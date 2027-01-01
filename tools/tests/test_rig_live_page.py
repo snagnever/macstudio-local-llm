@@ -663,6 +663,37 @@ def test_the_pause(page):
     assert found["unknown"] == "Waiting"
 
 
+def test_the_energy_of_a_pause(page):
+    found = page("the_energy_of_a_pause")
+    (test, pause, coming), first = found["first"]["traces"], found["first"]
+    assert not found["errors"] and first["mac"] and "In 3 min 17 s, with 17 Wh." in first["words"]
+    assert first["parents"] == ["is-done", "is-now", "is-next"] and coming == {"tags": [], "svg": None}  # the three bars stay on one line
+    assert sorted(t[0] for t in test["tags"]) == ["115 W on average", "72 °C"]
+    (power, chip) = sorted(pause["tags"])[::-1]
+    assert (power[0], chip[0]) == ("6 W", "44 °C") and power[1] == chip[1] != "auto"
+    assert float(chip[3][:-2]) - float(power[3][:-2]) >= 18  # one does not cover the other
+    for svg in (test["svg"], pause["svg"]):
+        assert "NaN" not in svg and "undefined" not in svg and "Infinity" not in svg and "var(--chip-hot)" in svg
+    assert 'class="limit"' in pause["svg"] and 'class="limit"' not in test["svg"]
+    assert "the next test starts below 50 °C." in first["words"]
+    assert found["next"]["same"] and "43 °C" in [t[0] for t in found["next"]["traces"][1]["tags"]]
+
+
+def test_the_colours_of_the_pause_do_not_reach_the_text_of_the_model():
+    roots = re.findall(r":root[^{]*\{([^}]*)\}", (TOOLS / "scripts/rig-live/index.html").read_text())
+    assert sum("--chip-cool:" in root for root in roots) == 2  # light and dark
+    assert not any(re.search(r"--cool\s*:", root) for root in roots)  # talk.js has its own value for a place that does not set --cool
+
+
+def test_a_pause_with_a_part_of_its_sensors(page):
+    found = page("the_energy_of_a_pause")
+    assert [t[0] for t in found["part"]["traces"][0]["tags"]] == ["47 °C"] and "Wh" not in found["part"]["words"]
+    assert 'class="limit"' not in found["part"]["traces"][1]["svg"]
+    assert found["unknown"][0] == {"tags": [], "svg": None} and found["unknown"][1]["tags"]
+    assert found["old"][1]["tags"] == [] and "NaN" not in found["late"][1]["svg"] and 'class="limit"' in found["late"][1]["svg"]
+    assert found["none"] == 0  # a queue with no sensors has the bars only
+
+
 def test_the_pause_after_a_quality_test(page):
     found = page("the_pause_after_a_quality_test")
     assert not found["errors"] and "41 right of 50." in found["words"] and "tokens/s" not in found["words"]
@@ -722,10 +753,15 @@ def test_the_mac_now(page):
     assert before["title"] == ["The Mac now", "Last 10 min"] and before["after"] == [test["reads"], [True] * 3]
     assert found["blank"][0][:2] == ["Temperature", "74°C"] and found["blank"][1][:2] == ["GPU use", "0%"]
     assert [r[3] for r in found["stale"]] == [True, True] and found["stale"][1][2].endswith("s ago")
-    assert [r[:2] for r in pause["reads"]] == [["Temperature", "55°C"], ["GPU power", "0W"], ["GPU use", "0%"], ["Memory", "3GB"]]
-    assert pause["reads"][0][2] == "Next test below 50 °C" and pause["limit"] and "NaN" not in pause["svg"] and "Infinity" not in pause["svg"]
+    assert pause is True  # a pause has its own charts
     assert recording["title"] == ["The Mac", "Last 10 min"] and [r[1] for r in recording["reads"]] == ["61°C", "31W", "90%"]  # not the rows after the clock
     assert found["old"] == [True, [False, "charts"]]  # a recording from before the sensors
+
+
+def test_a_sensor_is_a_line_with_a_gap_where_it_has_no_value(page):
+    found = page("the_mac_now")
+    assert found["lines"] == [[3, 1], [4, 1], [4, 1]]  # one null is not a gap, 40 s are, and a row older than the 10 minutes is not drawn
+    assert found["ends"] == [1] * 3
 
 
 def test_a_person_chooses_the_sensors(page):

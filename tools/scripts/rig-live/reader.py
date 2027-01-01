@@ -42,7 +42,8 @@ LANE_MIN, LANE_ANSWER = 2000, 200  # tokens of the prompt, or of the answer. A s
 NO_DATA_S = 15
 JUST_S = 180  # a step that ended this long before a pause is the one before it. The cooldown of older tools starts after the gap
 TEXT_KEEP = 20000  # characters of the live text that a browser gets when it comes late
-MAC_KEEP_S, MAC_READ = 610, 64_000  # the page draws ten minutes of the sensors. The first look reads this many bytes, not a file of days
+MAC_KEEP_S, MAC_READ = 900, 64_000  # the page draws ten minutes of the sensors, and a whole pause of 12. The first look reads this many bytes, not a file of days
+USED_ROWS, USED_AGAIN_S = 120, 30  # the chart of the test before a pause has at most these points. With no sensors yet, look again after this time
 PLAN_MAX = 6  # the page draws each part of a step, so a longer plan is only counted
 MIN_TOKENS = 32  # fewer tokens in an interval give no speed
 REASON_MAX = 300  # characters of each text in the reason of a wrong answer
@@ -178,6 +179,24 @@ def sensors(campaign: Optional[str], step_id: Optional[str]) -> Optional[list]:
         if document.get("campaign") == campaign and step is not None:
             return sensors_in(folder, step)
     return None
+
+
+def what_used(folder: Path, step: dict) -> Optional[dict]:
+    """What a step that ended used, for the pause after it: its energy, its mean power, and its sensors as [t, chip in C, whole Mac in W]. Each
+    row is the mean of a part of the step. None with no sensors. The energy is None when they do not cover the step."""
+    rows, start, end = sensors_in(folder, step), number(step.get("started")), number(step.get("ended"))
+    if not rows or start is None or end is None or end <= start:
+        return None
+    wh, size = energy.energy([[row[0], row[6]] for row in rows], start, end), max(1e-9, (end - start) / USED_ROWS)
+    parts: dict[int, list] = {}
+    for row in rows:
+        parts.setdefault(min(USED_ROWS - 1, int((row[0] - start) / size)), []).append(row)
+
+    def mean(part: list, at: int) -> Optional[float]:
+        known = [row[at] for row in part if row[at] is not None]
+        return round(sum(known) / len(known), 1) if known else None
+    return {"wh": None if wh is None else round(wh, 2), "watts": None if wh is None else round(wh * 3600 / (end - start), 1),
+            "rows": [[mean(part, 0), mean(part, 1), mean(part, 6)] for _, part in sorted(parts.items())]}
 
 
 class Mac:
@@ -1609,6 +1628,7 @@ class View:
         self.registry = Registry()
         self.step: Optional[Step] = None
         self.mac: Optional[Mac] = None
+        self.used: tuple = (None, None, 0.0)  # the step before the pause of now, what it used, and when to look again
         self.simple: dict = {}  # the parts that go as a whole when they change
         self.fields: Optional[dict] = None
         self.sent: dict = {}
@@ -1649,6 +1669,8 @@ class View:
                       self.mac.chip() if self.mac else None) if document else
             {"key": "none", "title": "No campaign to show", "detail": "A campaign that uses tools/bench shows here when it starts.",
              "since": None, "until": None})
+        if "pause" in simple["situation"]:
+            simple["situation"]["pause"]["used"] = self.used_before(folder, document, simple["situation"]["pause"]["before"], now)
         simple["situation"]["asked"] = asked_for(document, live[self.shown], folder) if document else None
         fields = self.step.fields(document, step) if self.step else None
         change: dict = {k: v for k, v in simple.items() if v != self.simple.get(k)}
@@ -1675,6 +1697,17 @@ class View:
         if whole:
             return "snapshot", self.snapshot()
         return ("update", {"now": now, **change}) if change else None
+
+    def used_before(self, folder: Path, document: dict, name: Optional[str], now: float) -> Optional[dict]:
+        """what_used() of the step before a pause. It reads the files one time, and again later only when they had nothing."""
+        step = next((s for s in document["steps"] if s["id"] == name), None) if name else None
+        if not step:
+            return None
+        key, (known, found, again) = (folder, name, step.get("ended")), self.used
+        if key != known or (found is None and now >= again):
+            found = what_used(folder, step)
+            self.used = (key, found, now + USED_AGAIN_S)
+        return found
 
     @staticmethod
     def current(document: dict) -> Optional[dict]:

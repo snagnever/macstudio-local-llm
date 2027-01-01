@@ -1276,6 +1276,26 @@ const SCENARIOS = {
     sources[0].send('snapshot', live); await run(1);
     return shown({test, first, later, late, unknown, after: hidden()});
   },
+  async the_energy_of_a_pause() {  // the power and the temperature, above the bar of the test that ended and above the bar of the pause
+    const box = $('pause'), traces = () => withClass(box, 'trace-of'), tags = node => withClass(node, 'value-of').filter(n => !n.hidden).map(n => [n.textContent, n.style.left, n.style.right, n.style.bottom]);
+    const look = () => traces().map(node => ({tags: tags(node), svg: node.children[0]?.innerHTML ?? null}));
+    const data = pausing(), {since} = data.situation, start = since - 197;
+    data.mac = [[since - 3, 72, 100, 1, 59, 37, 111], [since + 1, 71, 79, 2, 3, 29, null], [since + 6, 41, 0, 1, 3, 0, 6], [since + 56, 44, 0, 1, 3, 0, 5.6]];
+    data.situation.pause.used = {wh: 17.2, watts: 114.8, rows: [[start + 5, 47, 42], [start + 10, 70, 120], [start + 190, 71.7, 110.9]]};
+    sources[0].send('snapshot', data); await run(1);
+    const first = {traces: look(), words: box.textContent, mac: $('mac').hidden, parents: traces().map(n => n.parent.class)}, node = traces()[1];
+    sources[0].send('update', {mac_add: [[since + 61, 43, 0, 1, 3, 0, 5.8]]}); await run(1);
+    const next = {traces: look(), same: node === traces()[1]};
+    data.situation.pause.limit_c = null; data.situation.pause.used = {wh: null, watts: null, rows: [[start + 5, 47, null]]};
+    sources[0].send('snapshot', data); await run(1); const part = {traces: look(), words: box.textContent};
+    data.situation.pause.used = null;
+    sources[0].send('snapshot', data); await run(1); const unknown = look();
+    await run(20); const old = look();  // no new row: the values are not the ones of now
+    Object.assign(data.situation.pause, {late: true, limit_c: 50, until: since + 30});
+    sources[0].send('snapshot', data); await run(1); const late = look();
+    sources[0].send('snapshot', {...data, mac: null}); await run(1);
+    return shown({first, next, part, unknown, old, late, none: traces().length});
+  },
   async the_pause_after_a_quality_test() {
     const data = pausing();
     Object.assign(data.campaign.steps[4], {answers: {right: 41, wrong: 7, none: 2, open: 0, of: 50}});
@@ -1321,6 +1341,7 @@ const SCENARIOS = {
     const charts = () => [$('charts').hidden, $('charts').className], title = () => box.children[0].children.slice(0, 2).map(n => n.textContent), svg = i => all('read-of')[i].children[1];
     const menu = () => box.children.at(-1).children.filter(n => n.tag === 'label').map(({children: [input, name, state]}) => [name.textContent, input.checked, state.textContent]);
     const pick = (i, on) => { const input = box.children.at(-1).children.filter(n => n.tag === 'label')[i].children[0]; input.checked = on; input.onchange(); };
+    const lineOf = node => node.innerHTML.match(/class="level" d="([^"]*)"/)[1].split('M').slice(1).map(part => part.split('L').length);  // the values in each part of the line
     sources[0].send('snapshot', {...live, mac: null}); await run(1);
     const none = [box.hidden, charts()];
     sources[0].send('snapshot', {...live, mac: [[wall - 65, 70, 40, 7, 58.2, 20], [wall - 5, 73.6, 96, 7, 58.2, 36.4]]}); await run(1);
@@ -1336,6 +1357,9 @@ const SCENARIOS = {
     box.children.at(-1).children.at(-1).children[1].onclick(); await run(1);
     const reset = reads().map(r => r[0]);
     sources[0].send('snapshot', {...live, mac: [[wall - 5, 73.6, 96, 7, 58.2]]}); await run(1);
+    sources[0].send('snapshot', {...live, mac: [[wall - 700, 40, 0, 1, 3, 0], [wall - 60, 70, 90, 1, 3, 40], [wall - 55, 71, 90, 1, 3, 40], [wall - 50, null, 90, 1, 3, 40], [wall - 45, 72, 90, 1, 3, 40], [wall - 5, 73, 96, 1, 3, 40]]}); await run(1);
+    const lines = all('read-of').map(r => lineOf(r.children[1])), ends = all('read-of').map(r => (r.children[1].innerHTML.match(/<circle/g) ?? []).length);
+    sources[0].send('snapshot', {...live, mac: [[wall - 5, 73.6, 96, 7, 58.2]]}); await run(1);
     const older = {names: reads().map(r => r[0]), menu: menu()[1]};  // rows with no power
     sources[0].send('update', {mac_add: [[wall + 1, null, 0, 1, 58.2, null]]}); await run(1);
     const blank = reads();
@@ -1344,13 +1368,13 @@ const SCENARIOS = {
     const data = pausing();
     data.mac = [[wall - 65, 79.2, 97, 9, 63, 36], [wall - 40, 70, 0, 1, 3, .4], [wall, 54.6, 0, 1, 3, .4]];
     sources[0].send('snapshot', data); await run(1);
-    const pause = {reads: reads(), limit: svg(0).innerHTML.includes('stroke-dasharray'), svg: all('read-of').map(r => r.children[1].innerHTML).join('')};
+    const pause = box.hidden;
     const start = replay.step.started, sensors = [0, 100, 200].map((s, i) => [start + s, 60 + i, 90, 5, 58, 30 + i]);
     await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer({...replay, mac: sensors}); await run(1);
     clock.playing = false; clock.t = start + 103; draw(true);
     const recording = {hidden: box.hidden, title: title(), reads: reads(), charts: charts()};
     await visit('#replay=alpha/b2'); asked.findLast(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);
-    return shown({none, test, before, other, nothing, reset, older, blank, stale, pause, recording, old: [box.hidden, charts()]});
+    return shown({none, test, before, other, nothing, reset, lines, ends, older, blank, stale, pause, recording, old: [box.hidden, charts()]});
   },
   async one_time_on_all_the_charts() {  // a person points at a chart, and the others show the same time
     const data = copy(live), from = data.now - 3600, chart = i => $('charts').children[i], read = i => withClass($('mac'), 'read-of')[i], of = '/api/sensors';
