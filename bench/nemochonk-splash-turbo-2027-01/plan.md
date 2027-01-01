@@ -52,7 +52,7 @@ Lidos em 01/01.
 
 | Step | Content | Queue | Rig time |
 |---|---|---|---|
-| 1. Correção | os testes do código nos quatro builds novos; um turno a 32K em 10 braços; a distância entre as previsões (`predictions.py`) | `queue-correct.txt` | 40 min |
+| 1. Correção | os testes do código nos quatro builds novos; um turno a 32K em 10 braços; a distância entre as previsões (`predictions.py`) | `queue-correct.txt` | 50 min |
 | 2. Tempo por ciclo | `decode-profile` a 32K, com 1, 2, 4 e 8 linhas fixas, 4 execuções por braço, intercaladas | `queue-cycles.txt` | 1 h 45 |
 | 3. Leitura | `turbo` contra `paired`: primeiro token a frio e turno, a 32K e a 128K, 2 starts por lado | `queue-reading.txt` | 1 h |
 | 4. Final | a referência contra a combinação das que passaram: 8 tipos de texto com 5 starts por lado, e o turno a 128K com 3 starts por lado | `queue-final.txt`, escrita por `decide.py queue` | 4 h 30 |
@@ -70,6 +70,7 @@ Lidos em 01/01.
 | Check | Condition |
 |---|---|
 | Testes do código no M4 Max | todos passam, com e sem `MTL_SHADER_VALIDATION=1`. Um build que falha sai, e o `all` sai com ele |
+| `overlap` com o modelo real, no `turbo` e nos dois packs | a leitura com o Neural Engine dá o resultado da GPU sozinha, dentro do limite do próprio teste. Se falhar em um pack, o `turbo` sai deste pack |
 | Um turno a 32K | sem erro e com as chaves certas |
 | Previsões | KL média em 258 posições ≤ 2x a KL de só ler o mesmo prompt em partes de 1.024 tokens |
 
@@ -97,6 +98,15 @@ Lidos em 01/01.
 - **O primeiro start de cada build mede o custo por número de linhas e a divisão do Neural Engine, e os outros reutilizam as medidas.** O smoke faz isso antes das etapas 3 e 4.
 - **A PR 1706 deve render pouco:** ela não alcança os experts, onde está quase todo o IQ3_S do pack.
 - **Não medidos:** qualidade das respostas, pedidos paralelos, 256K, imagens e outros modelos.
+
+## State before the run
+
+Feito no MacBook em 01/01, fora do rig:
+
+- **Os quatro builds novos compilam.** SHA-256 de `engine/splash`: `p1706` `9148eb8d…`, `p1699` `2e17406d…`, `turbo` `4a90ccee…`, `all` `626ec14f…`.
+- **O teste `nemochonk-target` passa nos quatro,** com e sem validação de shaders. `ane-mixers` passa no `turbo` e no `all`. O M4 usa outros kernels, por isso a etapa 1 repete os testes no rig.
+- **O teste `overlap` sem modelo falha** no `turbo` e no `all`, com um Qwen3.6 pequeno de pesos aleatórios: o estado depois de 672 linhas fica a 0,3035 do da GPU sozinha. A PR 1607 sozinha falha com o mesmo número, então a causa não está nos builds da campanha. A etapa 1 roda o mesmo teste com o NemoChonk real.
+- **A suíte completa do Splash não rodou.** Nenhum build carregou ainda o modelo real.
 
 ## Approvals
 
@@ -151,6 +161,6 @@ Lidos em 01/01.
 ## Tasks
 
 - [x] **1. Scripts and queues**, tested without the rig
-- [ ] **2. Builds** on the MacBook and their copy to the rig
+- [x] **2. Builds** on the MacBook and their copy to the rig
 - [ ] **3. Stages 1 to 4**, and the commit of the results
 - [ ] **4. Close:** `results/summary.md` and `campaign.py close`

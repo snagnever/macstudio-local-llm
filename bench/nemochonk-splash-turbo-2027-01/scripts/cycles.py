@@ -37,6 +37,7 @@ def main(argv: list[str]) -> int:
         print(json.dumps(record))
         return 1 if record["error"] else 0
     repeat, out = int(argv[1]), arms.RESULTS / "cycles.jsonl"
+    out.parent.mkdir(parents=True, exist_ok=True)
     old = [json.loads(line) for line in out.read_text().splitlines()] if out.exists() else []
     seen = {(r["pack"], r["arm"], r["rows"], r["repeat"]) for r in old if not r["error"]}
     failed = 0

@@ -8,6 +8,10 @@ check p1699 bash scripts/check-engine.sh p1699
 check turbo bash scripts/check-engine.sh turbo
 #: check all | Splash 1.9.3 with Splash-turbo and the two PRs: the tests of the source
 check all bash scripts/check-engine.sh all
+#: check turbo-gsq | GSQ-RCO IQ3_XXS: a prompt read with the Neural Engine against the GPU alone
+check turbo-gsq bash scripts/check-engine.sh turbo gsq
+#: check turbo-oq | oQ4e: a prompt read with the Neural Engine against the GPU alone
+check turbo-oq bash scripts/check-engine.sh turbo oq
 #: smoke | Does each build of Splash load each pack and answer?
 #: smoke gsq-paired | GSQ-RCO IQ3_XXS, experts beside the attention: one turn at 32K
 smoke gsq-paired bash scripts/run-arm.sh gsq-paired smoke 1

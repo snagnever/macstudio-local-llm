@@ -1,7 +1,7 @@
 id: nemochonk-splash-turbo-2027-01
 short_title: 'NemoChonk-Nano: Neural Engine on Splash'
 title: 'NemoChonk-Nano base on Splash 1.9.3: the Neural Engine and three smaller changes, on two packs'
-status: proposed
+status: approved
 track: runtime
 topics:
 - speed
@@ -14,9 +14,8 @@ plain_question: Do four changes to Splash make NemoChonk-Nano read and write fas
 about: One model, NemoChonk-Nano, in two quantized packs (GSQ-RCO IQ3_XXS, about 3 bits, and oQ4e, about 4 bits), on builds of one engine, Splash 1.9.3. The main change lets the Neural Engine read part of each prompt. The three others make the math of the GPU shorter.
 question: On the 40-core M4 Max, which of four changes to Splash 1.9.3 (the Neural Engine patch Splash-turbo, PR 1706, PR 1699 and the BF16 state) make NemoChonk-Nano base (effort high) faster, and how much faster is the combination of those that pass, with the packs GSQ-RCO IQ3_XXS and oQ4e?
 verdict: ''
-waiting_for:
-- install
-next_step: Copy the four builds to the rig and start stage 1
+waiting_for: []
+next_step: Stage 1 on the rig, the correction of the four new builds
 models:
 - nemochonk-nano-95b-a7b
 runtimes:

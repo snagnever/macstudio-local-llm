@@ -81,6 +81,7 @@ def main(argv: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 64
     pack, out = argv[0], arms.RESULTS / "predictions.jsonl"
+    out.parent.mkdir(parents=True, exist_ok=True)
     old = [json.loads(line) for line in out.read_text().splitlines()] if out.exists() else []
     seen, failed = {r["arm"] for r in old if r["pack"] == pack and not r["error"]}, 0
     root, logs = splash_profile.model_root(arms.PACKS[pack], arms.DRAFT), arms.LOGS / "predictions"

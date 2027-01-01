@@ -52,7 +52,7 @@ def read_queue(path):
     return read(path).lines
 
 
-@pytest.mark.parametrize("name,lines", [("correct", 18), ("cycles", 8), ("reading", 16)])
+@pytest.mark.parametrize("name,lines", [("correct", 20), ("cycles", 8), ("reading", 16)])
 def test_the_queues_are_valid(name, lines):
     assert len(read_queue(SCRIPTS / f"queue-{name}.txt")) == lines
 
