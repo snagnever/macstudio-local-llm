@@ -169,7 +169,7 @@ opened there shows a warning and does not animate, but the browser still draws i
   - When the page already has data, it keeps them, gray, below "Reconnecting". The button and the links come at the second failure, so a short cut does
     not move the page.
   - The rig serves the page. When the rig is off, a new visit gets the error of the browser and not this screen.
-- **Recording:** it plays at 10, 30 or 120 times the real speed. During a recording, the page asks for the state of the campaign each
+- **Recording:** it plays at the real speed, or at 10, 30 or 120 times it. During a recording, the page asks for the state of the campaign each
   15 s, so the phases show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
   samples stop, the movement stops, and the page says for how long.
@@ -190,7 +190,7 @@ opened there shows a warning and does not animate, but the browser still draws i
   - Nothing rolls when the system of the reader asks for less motion, nor on the Mac Studio.
 - **Questions:** a quality test has a list of its questions: the one that the model answers now, the next one, and each answer with
   its result, tokens and time. For a coding problem the list has the name and the level of the problem. Open a question to read it,
-  the answer and the grade. The test does not save the thinking.
+  the answer and the grade. When the test ran with the live text, the question also has its thinking, closed until a click opens it.
 - **Live text:** when the campaign asks for it (`with_server.py --live-text`), the page shows the question of now, the thinking and
   the answer while the model writes them, about 2 s late. One line has four stages: Read, Thinking and Answer with their tokens, and Check. In
   LiveCodeBench, Check has the tests that ran, such as "12 of 44". In the other tests it has no count. Each stage has the mark that it draws, so this
@@ -201,7 +201,10 @@ opened there shows a warning and does not animate, but the browser still draws i
     to now. The button shows with the pointer or the keyboard focus, and always on a touch screen.
   - The part of the question that the model has read gets a blue mark. New words come in one after the other: they appear slowly in the color of
     their stage and then get the color of the text.
-  - A page that opens in the middle of a question gets the last 20,000 characters. A recording has no live text.
+  - A page that opens in the middle of a question gets the last 20,000 characters.
+  - **In a recording** the text, its stages and its drawing come back as they were at the time of the player, when the test ran with the live text. The
+    stage Check is not there: the list of the questions has the results. At 1× the text comes as the model wrote it. Faster, it has no slow entry, because all
+    the text on the screen is new. "Pause to read" stops the player too, and "Follow again" or "Play" continues.
 - **The check of the answer:** a program grades each answer, and one line below the live text shows the last result. It says whose result it is, "Right" in
   green or "Wrong" in red, the name of the question, and the reason in one sentence. For example: "Previous ✕ Wrong 97. Replace Test 33 of 44 gave another output."
   - "Current" is the question that the live text shows, and "Previous" is one before it. The line says "Last" without the live text, and for a
@@ -483,7 +486,8 @@ service makes each file again.
 - A file is used only when the size and the time of each file of the step, the start and the end of the step, and `reader.py` are the same as at
   the reading. A copy of the campaign has the same sizes and times, so its recordings do not need another reading.
 - The names, the state and the results of the campaign are not in it. They are read each time.
-- The file of the live text is not read for a recording, because a recording does not show it. It was half of the time.
+- The file of the live text is not in it, and the service does not read it when a recording opens: it was half of the time. The page asks for the text
+  in parts of about 200,000 characters (`/api/texts`), the part of now and the next one. The service finds a part in less than 0.1 s, also in a file of 9 MB.
 - The service reads one recording at a time. A recording waits 30 s for the ones before it, and then the page says that the rig is busy. When the
   browser leaves, its reading ends. A stored recording does not wait.
 
@@ -578,6 +582,7 @@ speed.
 | `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
 | `motion.js` | moves what is new: the squares, the digits, the words of the state and the lines of the live text |
 | `talk.js` | shows the live text: the question, the thinking and the answer while they come |
+| `replay.js` | gets the live text of a recording in parts, and gives `talk.js` the text of each time |
 | `pause.js` | shows the pause between two tests, the pauses for a person, the parts of a test on an engine with no live progress, and "The Mac now" |
 | `check.js` | shows the check of the answer: the line of the last result, its details, the map, the stage Check and the reason in an open question |
 | `cost.js` | the words and the marks of a cost, and its two charts. `result.js` puts them in their places |
@@ -620,14 +625,15 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/motion.js`, `/talk.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/result.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/talk.js`, `/replay.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/result.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |
 | `/api/state?campaign=<id>` | `{now, campaigns, campaign}`: the state of the campaign now, for a page that shows a recording |
 | `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step. 503: other recordings are being read |
-| `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error, check}`: the texts of one question of a quality test. The page asks for them when a person opens the question. `check` is null when the record has no `grade_detail` |
+| `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error, thinking, check}`: the texts of one question of a quality test. The page asks for them when a person opens the question. `check` is null when the record has no `grade_detail`, and `thinking` when the test has no live text or the question has no answer |
+| `/api/texts?campaign=<id>&step=<id>&t=<time>` | `{from, next, tries: [{question, text, started, until, ended, read: [[s, done, total, cached]], rows: [[s, 0 or 1, text]]}]}`: the live text of a recording, from the answer of the time `t`. `s` is the seconds from `started`, and 0 is the thinking. The part is good from `from` until `next`, and null is no limit. `ended` is false when the answer did not come. 404: the step has no text |
 | `/api/sensors?campaign=<id>&step=<id>` | the rows of `mac` from the start of the step, also while it runs. 404: the step has none |
 
 On port 4004, a request without a good key gets 403. `/?key=<key>` with a good key gives the cookie `rig_live` and goes to `/`.
@@ -661,6 +667,7 @@ used      = null | {wh, watts, rows: [[t, chip in C, whole Mac in W]]}   the ste
 mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W, whole Mac in W]]   the last 15 minutes, or the whole test in a recording. A row every 5 s. A value can be null
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
              plan: null | {names, done}, questions: [{question, name, detail}], live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+texts     = true | false   in step, only in a recording: /api/texts has its live text
 live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,
              tokens: [[characters, tokens]]}
 check     = null | {question, of, done, state: "checking"|"right"|"wrong"|"open"|"none"|"failed", reason, code}

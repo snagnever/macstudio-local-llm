@@ -18,7 +18,7 @@ LIVE = TOOLS / "scripts/rig-live"
 sys.path[:0] = [str(LIVE), str(TOOLS / "bench"), str(Path(__file__).parent)]
 import reader  # noqa: E402
 import server  # noqa: E402
-from rig_live_campaign import Campaign, lines  # noqa: E402
+from rig_live_campaign import FILES, Campaign, lines  # noqa: E402
 
 SAMPLES = lines("status.jsonl")
 
@@ -114,7 +114,7 @@ def test_the_headers_keep_the_page_closed(port):
 
 
 def test_the_scripts_of_the_page(port):
-    for name in ("format.js", "motion.js", "talk.js", "pause.js", "check.js", "cost.js", "speed.js", "result.js", "temml.min.js"):
+    for name in ("format.js", "motion.js", "talk.js", "replay.js", "pause.js", "check.js", "cost.js", "speed.js", "result.js", "temml.min.js"):
         response, body = ask(port, f"/{name}")
         assert response.status == 200 and response.headers["Content-Type"] == "text/javascript; charset=utf-8"
         assert body == (LIVE / name).read_text(encoding="utf-8")
@@ -299,6 +299,16 @@ def test_one_question(port, campaign):
     assert (json.loads(body)["answer"], json.loads(body)["expected"]) == ("<b>B</b>", "C")
     for query in ("", "?campaign=alpha&step=b1", "?campaign=alpha&step=b1&question=x", "?campaign=alpha&step=b1&question=3"):
         assert ask(port, f"/api/question{query}")[0].status == 404
+
+
+def test_the_texts_of_a_recording(port, campaign):
+    campaign.step(files={**FILES, "text": "logs/r-text.jsonl"}, started=100.0)
+    rows = [("start", None), ("think", "<b>"), ("end", True)]
+    (campaign.dir / "logs/r-text.jsonl").write_text("".join(json.dumps({"t": 110, "question": 1, "kind": k, "value": v}) + "\n" for k, v in rows))
+    response, body = ask(port, "/api/texts?campaign=alpha&step=b1&t=110.25")
+    assert response.status == 200 and json.loads(body)["tries"][0]["rows"] == [[0, 0, "<b>"]]
+    for query in ("", "?campaign=alpha&step=b1", "?campaign=alpha&step=b1&t=x", "?campaign=alpha&step=b1&t=nan", "?campaign=alpha&step=x&t=1", "?campaign=..&step=b1&t=1"):
+        assert ask(port, f"/api/texts{query}")[0].status == 404
 
 
 def test_the_sensors_of_a_step(port, campaign):
