@@ -65,6 +65,7 @@ opened there shows a warning and does not animate, but the browser still draws i
   A test with types of text (`decode_probe.py`) has too many parts for that. Its charts then come from the records: a line for the time
   of each new prompt, and the writing speed at the end of each answer. An answer shows only after its end.
 - **"Result so far"** is a table that compares the models that answered the same questions, while the campaign runs. The tests that did not start are below it.
+  The speed tests are there too: a bar for each side, a dot for each start of the engine, and what the numbers say ([how](#how-the-speed-tests-are-compared)).
 - **"Final Result"** is the last phase of a campaign. It waits while the campaign runs. When the campaign is finished, the page opens on it: the result comes
   right after the phases, on a green strip, in place of the last test. A click on another phase plays its recording, and a click on "Final Result" comes back.
   A finished campaign with no result has no such phase. The phase has these parts:
@@ -130,6 +131,9 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **"62% done"**, above the bar of the live phase, is always visible, but not in the view "Cards". It counts the questions of all the steps of the
   phase, also of the steps that did not start. A phase with no quality test counts its steps. When the live step does not say how far it is, the label has its time.
 - **A phase with measurements** has their number, and says how many failed. "1 step failed" is about the steps of a phase.
+- **A phase that compares speeds** has the speed of each side in place of that number, such as "103 → 126 tokens/s" and below it "Agent turn so far, not
+  clear yet". The title and the words for a screen reader have the same numbers with the names of the sides
+  ([how](#the-speeds-in-the-phases)).
 - **Six views of the phases.** The list "View" at the right of the title changes the view, and the browser keeps the choice. The numbers and the
   clicks are the same in all of them. The signs are the same too, but "Cards" draws them thin and without green or red.
 
@@ -138,7 +142,7 @@ opened there shows a warning and does not animate, but the browser still draws i
   | Scroll (the default) | all the phases with everything, in a row that moves to the side. It starts at the live phase, and two buttons say how many phases are at each side |
   | Groups | **Done:** a list with the name and the results of each phase that ended. With more than five, the earlier ones are one line with the sum of their results, and a click opens them. **Now:** the live phase, with its bar, and the recording on the page. **Next:** a list with the names of the phases that wait. With more than six, it shows five and a button |
   | Small groups | the same three groups, but **Done** has only a small bar and a number for each phase, with one green check for all of them. If a phase failed, that phase has its red sign, and the group has no check |
-  | Cards | the earlier look of the page: a grid of names with no number. The thin bar is between the right answers and all the others, so "no answer" counts as wrong there. The last place of the row opens the phases that wait |
+  | Cards | the earlier look of the page: a grid of names with no number for the phase. The thin bar is between the right answers and all the others, so "no answer" counts as wrong there. The last place of the row opens the phases that wait |
   | One row | all the phases in one row. The live phase and its neighbors are wide, and the others are narrow, with no name. The nearest ones are wide too when there is a place |
   | List | a line for each phase, with the bars one below the other. The earlier phases are one line with the sum of their results, and a click opens them. The later ones open in the same way |
 
@@ -317,7 +321,68 @@ The service finds the steps of two models that answered the same questions of th
 - A step with no model in the run index is not in the result. A step that starts again has no model until its engine is ready.
 - The name of a model and its quantization come from its official slot. A model that is not in a slot has the title of its step, with no quantization.
 - The thinking effort comes from the records, or from the official slot when they do not state it.
-- Speed tests, and two versions of one engine, are not compared by the page. Write a `plain_result` with `tests` for them when the campaign ends.
+- A quality test does not compare two versions of one engine, because it finds the sides by their model. Write a `plain_result` with `tests` for them when
+  the campaign ends. The [speed tests](#how-the-speed-tests-are-compared) have their own comparison.
+
+### How the speed tests are compared
+
+The service reads the records of `cache_probe.py` and `decode_probe.py` in each phase (`reader.speeds`). It needs no code and no setting of the campaign. The
+statistics come from [`tools/bench/stats.py`](../../bench/stats.py).
+
+| Measure | Value of one start of the engine | 95% interval |
+|---|---|---|
+| "Writing speed in an agent turn" | the median speed of the requests with a warm cache | `ratio_runs`: Welch, over the starts |
+| "Time of an agent turn" | the median time to the first token of `tool_turn`, plus 512 tokens at that speed | the same |
+| "Time to read a new prompt" | the median time to the first token of `cold` | the same |
+| "Writing speed in N types of text" | the geometric mean of the speed of each type of text | `difference_paired`: a bootstrap of the types of text, on the logarithms |
+
+- **A bar** is the geometric mean of the starts, so the bars and the ratio agree. The first side is the first one of the queue, and each other side is
+  compared with it. When the campaign has a `plain_result`, the sides have the order of its `tests`, because the phases stay beside it.
+- **What the page says of a difference:**
+
+  | Words | When |
+  |---|---|
+  | "N% faster" | the interval does not have 1, and the means are 3% or more apart |
+  | "No difference that matters" | the whole interval is below 3%, or the difference is likely real and smaller than 3% |
+  | "Not clear yet" | the rest. In an earlier phase and in a campaign that ended, the words are "Not clear: can be chance" |
+  | "One side measured" | the other sides have no start yet |
+
+- **The page does not know the decision rule of the campaign,** so it does not say which side goes on.
+- **Two starts make a measurement.** The agent turn of a phase is on the page only when one side has two starts of it at the same context, done or in the
+  queue. One start alone does not tell its noise, so a smoke, with one start of each side, is not in the result. The types of text need only one start, because
+  the interval comes from the texts. It needs 6 types.
+- **A start counts when its step ended with no error.** A step that failed does not count, and its repetition does. A request with an error, an answer of less
+  than 256 tokens in the types of text, and a record from before the start of the step are left out.
+- **The names of the sides come from the titles of the queue:** `<side>: <what it measures>, start <N>`, such as
+  "base configuration: agent turn at 128K, start 1", or `<side>, start <N>`. A context such as ", 32K" and a slot such as "(slot 1/c)" are not a part of the name. An
+  arm with no title takes the name that it has in another phase. Without one, a side has the name of its model when each side has another model. If not, it is
+  "Setup 1" or "Setup 2", in the order of the queue, and the page says that the campaign gave no names. The code of an arm is never on the page.
+- **A step that waits or runs** shows its state beside the name of its side. This needs its title, with the start.
+- **The last phase with a speed is open.** The phases before it have one line each, with the two writing speeds. "The numbers of each start" has all the values.
+- **With a `plain_result`, the speeds are not in the result.** The words and the `tests` of the campaign take their place. A campaign that ended without one shows
+  the speeds on the green strip.
+
+#### The speeds in the phases
+
+The phases show the same means as the result, from the same data and with the same rounding (`speed.inPhase`).
+
+- **Which number:** the writing speed in an agent turn. A phase without it shows the writing speed in the types of text ("8 text types"). With more than one
+  context, it is the largest one, and the title says it: the place has only one line for the note.
+- **"so far"** says that the phase has steps left.
+- **The note says how clear the difference is,** and never which side is faster, because the place has no names. It has no color.
+
+  | Words of the phase | Words of the result |
+  |---|---|
+  | "clear difference" | "N% faster" |
+  | "no real difference" | "No difference that matters" |
+  | "not clear yet" | "Not clear yet" |
+  | "not clear" | "Not clear: can be chance" |
+  | "not all clear" | three or four sides whose words are different |
+
+- **Three or four sides** have a list, such as "103, 126, 124 tokens/s". More than four do not fit.
+- **The phase keeps its number of measurements** when a side has no speed yet, when no side has two starts (a smoke), and with more than four sides. A phase with
+  a quality test keeps its right and wrong answers.
+- **The speeds stay in the phases after the end,** also with a `plain_result`. A recording shows the speeds of the whole phase, not only the ones until its time.
 
 ### The corrected grades
 
@@ -350,7 +415,7 @@ the ones of the result, so a short trial does not count. A model that did a test
   came from the cache.
 - **What the records do not have:** `tool_eval.py` and DeepSWE do not separate the thinking, so their tests have no line for it. The time of a DeepSWE task
   also has the commands that the agent ran, so the page gives the time and no speed.
-- A speed probe has no questions. Its numbers are in "Measured in this step" and in the `plain_result`.
+- A speed probe has no questions. Its numbers are in ["Result so far"](#how-the-speed-tests-are-compared), in "Measured in this step" and in the `plain_result`.
 
 ### How the cost is calculated
 
@@ -516,6 +581,7 @@ speed.
 | `pause.js` | shows the pause between two tests, the pauses for a person, the parts of a test on an engine with no live progress, and "The Mac now" |
 | `check.js` | shows the check of the answer: the line of the last result, its details, the map, the stage Check and the reason in an open question |
 | `cost.js` | the words and the marks of a cost, and its two charts. `result.js` puts them in their places |
+| `speed.js` | shows the speed tests in the result: the bars, the numbers of each start and the earlier phases. `result.js` puts them in their place |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
@@ -554,7 +620,7 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/motion.js`, `/talk.js`, `/pause.js`, `/check.js`, `/cost.js`, `/result.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/talk.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/result.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
@@ -582,6 +648,10 @@ usage     = [{test, unit: "question"|"task", common, all, models: [{model, step,
              in campaign. common: the questions that every model answered. cut: the answers at the token limit. again: the first round against the second.
              api: US$ for each question. total_api: of all the answers. split: the same US$ of the common questions, in right and in wrong answers.
              energy, total_energy: the same in Wh. waits: a step of the model did not end, so its energy is still to come
+speeds    = [{phase, sides: [{name: null | words, model}], more: [{name, states}],
+              measures: [{key: "turn_tps"|"turn_s"|"read_s"|"text_tps", context, prompt, texts, sides: [{starts: [value], mean, state}], ratios: [null | {ratio, low, high, reads}]}]}]
+             in campaign: the phases with a speed test. ratios: each side divided by the first one, so the first is null. low, high: null with too few values.
+             state, states: null | "runs"|"waits"|"failed". more: the tests of the phase with no start that ended. name: null when the queue has no title
 answers   = null | {right, wrong, none, open, of}          the records of the step: `none` has no answer, `open` has no grade, `of` is the number of questions
 situation = {key, title, detail, since, until, pause?, asked}
 asked     = null | {since, waits: "answer"|"step"|"unknown"|"soon"}   a person asked for the rig, and the queue did not pause yet. unknown: the answer or the step

@@ -170,6 +170,15 @@ td.axis i{position:absolute; top:0; bottom:0; background:var(--side)} td.axis i.
 /* The price of the energy. 16px: a telephone does not zoom in when a person types. */
 .rate{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:16px; font-size:.9rem; color:var(--ink-2)} .rate input{width:5.2rem; min-height:40px; padding:4px 8px; border:1px solid var(--station); border-radius:6px; background:var(--plane); color:var(--ink); font:inherit; font-size:16px; text-align:right} .rate input[aria-invalid=true]{border-color:var(--fail)}
 .rate button{min-height:40px; padding:4px 6px; border:0; background:none; color:inherit; font:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer} .rate button[hidden]{display:none} .rate output{color:var(--fail)}
+/* The speed tests (speed.js). A bar is the mean, and a dot is one start of the engine. */
+#result .how{margin:2px 0 0; font-size:.88rem; color:var(--ink-2)} #result h3.turn{margin:22px 0 0; font-size:1.05rem; font-weight:650; text-wrap:balance}
+.speed .pair{min-height:34px} .speed .pair .rail{position:relative; height:20px; overflow:visible; background:none} .speed .pair .rail i{border-radius:0 4px 4px 0} .speed .test .why{margin-top:4px}
+.speed .rail u{position:absolute; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:var(--ink); box-shadow:0 0 0 2px var(--plane)} #result.final .speed .rail u{box-shadow:0 0 0 2px var(--surface)}
+.speed .pair .rail.none{border:1px dashed var(--station); border-radius:4px} .speed .pair .rail.none.runs{border-style:solid; border-color:color-mix(in srgb,var(--right) 55%,transparent)} .speed .pair .n.now{color:var(--right); font-weight:600}
+.numbers{margin-top:24px; border-block:1px solid var(--line)} .numbers>summary{min-height:48px; padding:6px 0} .numbers>summary h4{margin:0; font-size:.92rem; font-weight:600} .numbers[open]{padding-bottom:16px} .numbers+.next-part{margin-top:0; border-top:0}
+.past-of{width:100%; margin-top:10px; border-collapse:collapse; table-layout:fixed; font-size:.92rem} .past-of :is(th,td){padding:10px 20px 10px 0; text-align:left; vertical-align:top; font-weight:400; white-space:normal; border:0}
+.past-of thead th{padding-block:0 8px; vertical-align:bottom; font-size:.84rem; color:var(--muted)} .past-of col.what{width:40%} .past-of tbody tr{border-top:1px solid var(--line)} .past-of td div+div{margin-top:8px}
+.past-of th b{font-weight:600; color:var(--ink)} .past-of small{display:block; font-size:.84rem; color:var(--muted)} .past-of td b{font-weight:600; white-space:nowrap} .past-of td small.real{color:var(--ink); font-weight:650}
 /* The charts of the result. */
 .pick{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-top:36px; padding-top:20px; border-top:1px solid var(--line)} .pick h3{margin:0 auto 0 0; font-size:1.05rem; font-weight:650} .pick span{display:flex; flex-wrap:wrap; gap:8px}
 :is(.pick,.kinds) button{min-height:32px; padding:4px 12px; border:1px solid var(--line); border-radius:6px; background:none; color:var(--ink-2); font:inherit; font-size:.86rem; cursor:pointer} :is(.pick,.kinds) button:hover{border-color:var(--ink-2)} :is(.pick,.kinds) button[aria-pressed=true]{background:var(--ink); border-color:var(--ink); color:var(--plane)}
@@ -335,7 +344,8 @@ a.card:is(:hover,:focus-visible) .rest{opacity:0} .as-cards .fold{gap:6px; align
 body:is(.local,.lost) .phase.live .bar-of::after{animation:none}
 .phase .far{position:absolute; bottom:100%; margin-bottom:4px; font-size:.8rem; line-height:16px; font-weight:650; white-space:nowrap}
 .phase .score{display:flex; flex-wrap:wrap; align-content:start; gap:0 8px; min-height:18px; padding:0 1px; font-size:.8rem; line-height:18px; font-weight:600}
-.score span{white-space:nowrap} .score .right{color:var(--right)} .score :is(.blank,.open){color:var(--ink-2)} .score .bad{color:var(--fail)}
+.score span{white-space:nowrap} .score small{flex-basis:100%; font-size:1em; font-weight:400; color:var(--ink-2)} #route.with-speeds:is(.as-scroll,.as-row) .phase:not(.slim) .score{min-height:36px}
+.score .right{color:var(--right)} .score :is(.blank,.open){color:var(--ink-2)} .score .bad{color:var(--fail)}
 .phase .name{display:grid; grid-template-columns:18px minmax(0,1fr); gap:0 7px; padding-right:8px}
 .phase b{font-weight:500; overflow-wrap:anywhere} .phase.next{color:var(--muted)}
 :where(.phase,.group h3) .sign{display:flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; color:var(--plane); background:var(--done)}
@@ -647,6 +657,8 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   .pair{grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; padding:5px 0} .pair .rail{grid-row:2; grid-column:1/-1; height:14px} .compare .test header .reads{margin:4px 0 2px} .compare .test header:has(.tag)::before{content:""; order:1; flex-basis:100%} .compare .test header .tag{order:2} #result.final{margin-inline:-11px; padding:0 10px 18px} #result.final h2{margin-inline:-10px; padding-inline:10px}
   #result.final{padding-inline:16px} #result.final h2{margin-inline:-16px; padding-inline:16px} #result.final .conclusion{margin-inline:-16px; padding:14px 16px 16px} .conclusion p{font-size:1.12rem}
   .tiles,.tiles.four{grid-template-columns:minmax(0,1fr); gap:20px} .lead{font-size:1.35rem} .lead.no{font-size:1rem} .figs{grid-template-columns:minmax(0,1fr)} .fig.wide .chart-of{width:760px}
+  .past-of,.past-of tbody,.past-of tr,.past-of :is(th,td){display:block} .past-of :is(colgroup,thead){display:none} .past-of tr{padding:10px 0} .past-of tbody :is(th,td){padding:0} .past-of td{margin-top:5px} .past-of td::before{content:attr(data-of); display:block; font-size:.84rem; color:var(--muted)} .past-of td div{display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px} .past-of td .where{flex-basis:100%}
+  .numbers .plain{min-width:520px}
   .duel,.duel :is(thead,tbody){display:block} .duel colgroup{display:none} .duel tr{display:grid; grid-template-columns:1fr 1.1fr 1fr; align-items:center; padding:9px 0} .duel :is(th,td),.duel tr>*{padding-block:0!important} .duel thead :is(td,.says){display:none} .duel tbody .test-of{display:block; border-top:2px solid var(--ink)} .duel .test-of td{display:block; border:0}
   .duel th[scope=row]{grid-column:1/-1; margin-bottom:4px; padding:0!important; font-weight:600} .duel :is(th,td).before{padding-right:10px} .duel :is(th,td).after{padding-left:10px} .duel :is(th,td).says{grid-column:1/-1; margin-top:4px; padding:0; text-align:center; font-size:.88rem} .duel .says small{display:inline; margin-left:5px} td.axis div::before{top:-6px; bottom:-6px}
   #tech .two{grid-template-columns:1fr; gap:24px} #tech .how dl div{grid-template-columns:1fr; gap:2px} #tech table{min-width:calc(var(--n)*150px)} #tech tr{display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr))} #tech tr>:first-child{grid-column:1/-1; width:auto; padding-bottom:0} #tech td{padding-top:1px} #tech thead tr>:first-child{display:none}
@@ -837,6 +849,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 <script src="/pause.js"></script>
 <script src="/check.js"></script>
 <script src="/cost.js"></script>
+<script src="/speed.js"></script>
 <script src="/result.js"></script>
 <script>
 'use strict';
@@ -1141,7 +1154,7 @@ function drawRoute(t) {
   });
   $('track').hidden = !all.length;  // before the width: a hidden node has none
   route.width = $('route').clientWidth;
-  const key = JSON.stringify([campaign?.id, campaign?.live, campaign?.closed, outcome.has(campaign), outcome.on(), rest.pause()?.next, rest.lent()?.next, campaign?.phases, all, route.every, route.view, route.past, route.rest, route.width]);
+  const key = JSON.stringify([campaign?.id, campaign?.live, campaign?.closed, outcome.has(campaign), outcome.on(), rest.pause()?.next, rest.lent()?.next, campaign?.phases, campaign?.speeds, all, route.every, route.view, route.past, route.rest, route.width]);
   if (route.key !== key) {  // the nodes stay when nothing changed, so a click and the focus stay too
     route.key = key;
     drawPhases(campaign, all);
@@ -1187,12 +1200,12 @@ function farOf(steps, part) {
   const percent = part == null ? 0 : Math.min(99, Math.round(100 * part));  // 100% is a phase that ended
   return el('span', {class: 'far', style: `left:${percent}%;transform:translateX(-${percent}%)`}, part == null ? live.took : `${percent}% done`);
 }
-function scoreOf(steps, tally, measured) {
+function scoreOf({steps, tally, measured, speeds}) {
   const word = (name, n, words) => n ? el('span', {class: name}, `${fmt(n)} ${words}`) : null, bad = steps.filter(failedStep);
   const state = bad.length ? el('span', {class: 'bad'}, steps.length > 1 ? `${fmt(bad.length)} step${bad.length === 1 ? '' : 's'} failed` : bad[0].status === 'failed' ? 'Failed' : 'Stopped') : null;
   const ran = tally && doneIn(tally) > 0;
   return el('span', {class: 'score', 'aria-hidden': 'true'}, ...(ran ? [el('span', {class: 'right'}, `${fmt(tally.right)} right`), word('wrong', tally.wrong, 'wrong'), word('blank', tally.none, 'no answer'), word('open', tally.open, steps.some(s => s.kind === 'live') ? 'no result yet' : 'no grade')]
-    : [word('open', measured.all, `measurement${measured.all === 1 ? '' : 's'}`), word('bad', measured.failed, 'failed')]), state);
+    : [...(speeds ? [el('span', {class: 'open'}, speeds.main), el('small', {}, speeds.note)] : [word('open', measured.all, `measurement${measured.all === 1 ? '' : 's'}`)]), word('bad', measured.failed, 'failed')]), state);
 }
 /* The recordings of a phase, in order. A click on the phase plays them one after the other. */
 const recordingsOf = (campaign, steps) => steps.filter(s => s.ended != null && s.id !== (campaign.live ? campaign.current : null) && withData.get(campaign.id)?.has(s.id));
@@ -1204,9 +1217,10 @@ function phasesNow(campaign, all) {
   return phasesOf(campaign, all).map(({id, number, name, steps}, i) => {
     const [kind, says] = phaseWords(steps), tally = tallyFor(steps), measured = measuredIn(steps), old = recordingsOf(campaign, steps);
     const live = steps.find(s => s.kind === 'live'), here = steps.some(s => s.here), watch = steps.some(s => s.kind === 'watch');
-    const words = [says, scoreWords(tally, measured), here && !live && !watch ? 'The page shows it' : ''].filter(Boolean).join('. ');
+    const speeds = tally ? null : speed.inPhase(campaign, id, steps.some(s => s.ended == null));  // a quality test keeps its answers
+    const words = [says, speeds ? [speeds.words, measured.failed && `${fmt(measured.failed)} failed`].filter(Boolean).join('. ') : scoreWords(tally, measured), here && !live && !watch ? 'The page shows it' : ''].filter(Boolean).join('. ');
     const state = live ? 'now' : steps.every(s => s.kind.startsWith('next')) ? 'next' : steps.every(s => s.ended != null) ? 'done' : 'part';  // part: the campaign is between two of its steps
-    return {i, id, number, name, steps, kind, tally, measured, here, watch, state, words, waits: rest.waits(steps), part: partOf(steps, tally), failed: state === 'done' && failedStep(steps.at(-1)),
+    return {i, id, number, name, steps, kind, tally, measured, speeds, here, watch, state, words, waits: rest.waits(steps), part: partOf(steps, tally), failed: state === 'done' && failedStep(steps.at(-1)),
       title: `${word} ${number}, ${name}: ${words}`, link: live ? live.link : watch || !old.length ? null : linkTo(campaign, old[0]), go: live ? 'Go to live' : span(timeOf(old))};
   });
 }
@@ -1216,16 +1230,16 @@ const trackOf = (p, ...over) => el('span', {class: 'track', 'aria-hidden': 'true
 const goOf = p => p.link ? el('span', {class: 'go', 'aria-hidden': 'true'}, icon('play'), el('span', {class: 'time'}, p.go)) : null;
 const farIn = p => farOf(p.steps, p.part);
 const saidOf = p => el('span', {class: 'unseen said'}, p.words);
-const fullPhase = p => base(p, '', {title: p.title}, trackOf(p, farIn(p), goOf(p)), scoreOf(p.steps, p.tally, p.measured), el('span', {class: 'name'}, signOf(p.steps), el('b', {}, `${p.number}. ${p.name}`)), saidOf(p));
+const fullPhase = p => base(p, '', {title: p.title}, trackOf(p, farIn(p), goOf(p)), scoreOf(p), el('span', {class: 'name'}, signOf(p.steps), el('b', {}, `${p.number}. ${p.name}`)), saidOf(p));
 function slimPhase(p, signed, end) {
   const words = `${p.words}${p.link && p.state !== 'now' ? `. Watch, ${p.go}` : ''}`;
   return base(p, 'slim ', {tabindex: p.link ? null : 0}, trackOf(p), el('span', {'aria-hidden': 'true'}, String(p.number)), signed ? signOf(p.steps) : null,
     el('span', {class: `hint${end ? ' end' : ''}`, 'aria-hidden': 'true'}, el('b', {}, `${p.number}. ${p.name}`), words), el('span', {class: 'unseen said'}, p.title));
 }
-const linePhase = p => base(p, 'line ', {title: p.title}, signOf(p.steps), el('span', {class: 'num'}, `${p.number}.`), el('b', {}, p.name), trackOf(p), scoreOf(p.steps, p.tally, p.measured),
+const linePhase = p => base(p, 'line ', {title: p.title}, signOf(p.steps), el('span', {class: 'num'}, `${p.number}.`), el('b', {}, p.name), trackOf(p), scoreOf(p),
   el('span', {class: 'end'}, farIn(p) ?? goOf(p)), saidOf(p));
 const entryPhase = p => base(p, 'entry ', {title: p.title}, signOf(p.steps), p.link ? el('span', {class: 'sign play', 'aria-hidden': 'true'}, icon('play')) : null, el('span', {class: 'num'}, `${p.number}.`), el('b', {}, p.name),
-  p.state === 'next' ? null : scoreOf(p.steps, p.tally, p.measured), goOf(p), saidOf(p));
+  p.state === 'next' ? null : scoreOf(p), goOf(p), saidOf(p));
 const itemPhase = p => base({...p, link: null}, 'item ', {title: p.title}, el('span', {class: 'num'}, `${p.number}.`), p.name, saidOf(p));
 /* A card. `widths` has the digits of the largest number at each side of the bars. */
 function cardPhase(p, widths) {
@@ -1233,7 +1247,7 @@ function cardPhase(p, widths) {
   const mark = p.state === 'now' ? sign('light') : icon(p.waits ? 'pause' : p.watch ? 'eye' : p.steps.some(s => s.kind.startsWith('next')) ? 'wait' : failedStep(p.steps.at(-1)) ? 'wrong' : p.steps.at(-1).status === 'ok' ? 'right' : 'open');
   const rest = bad.length ? el('span', {class: 'rest bad'}, p.steps.length > 1 ? `${fmt(bad.length)} failed` : bad[0].status === 'failed' ? 'Failed' : 'Stopped') : far ? el('span', {class: 'rest'}, far) : null;
   return base(p, 'card ', {title: p.title}, el('span', {class: 'sign', 'aria-hidden': 'true'}, mark), el('span', {}, el('span', {class: 'head'}, el('b', {}, p.name), el('span', {class: 'end', 'aria-hidden': 'true'}, goOf(p), rest)), saidOf(p),
-    p.tally ? el('span', {class: 'ends', style: widths, 'aria-hidden': 'true'}, el('span', {class: 'count'}, fmt(p.tally.right)), barOf({...p.tally, wrong: miss, none: 0}), el('span', {class: 'miss'}, fmt(miss))) : null));
+    p.tally ? el('span', {class: 'ends', style: widths, 'aria-hidden': 'true'}, el('span', {class: 'count'}, fmt(p.tally.right)), barOf({...p.tally, wrong: miss, none: 0}), el('span', {class: 'miss'}, fmt(miss))) : p.speeds ? scoreOf({...p, steps: []}) : null));  // the head has the steps that failed
 }
 /* The result has a place after the last phase, in each view. It opens when the campaign ends. In a recording, it is the way back to the result. */
 const RESULT = 'Final Result';
@@ -1347,6 +1361,7 @@ function drawPhases(campaign, all) {
   const focus = document.activeElement?.dataset?.step, nodes = new Map(), phases = campaign ? phasesNow(campaign, all) : [], box = $('route');
   const keep = (id, node) => { node.dataset.step = id; nodes.set(id, node); return node; };
   for (const name of Object.keys(VIEWS)) box.classList.toggle(`as-${name}`, name === route.view);
+  box.classList.toggle('with-speeds', phases.some(p => p.speeds));
   box.style.removeProperty('--slim');
   box.replaceChildren(...(phases.length ? addResult(campaign, DRAW[route.view](phases, keep, campaign), keep) : []));
   const center = phases.length && route.view === 'scroll' ? `${campaign.id}/${outcome.on() ? 'result' : (phases.find(p => p.watch) ?? phases[currentOf(phases)]).id}` : null;
