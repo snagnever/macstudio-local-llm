@@ -1,14 +1,14 @@
 id: nemochonk-splash-kernels-2027-01
 short_title: 'NemoChonk-Nano: faster Splash code'
 title: 'NemoChonk-Nano base on Splash 1.9.3: two source changes for the M4 Max'
-status: done
+status: running
 track: runtime
 topics:
 - speed
 - engine
 created: '2027-01-01'
 started: '2027-01-01'
-finished: '2027-01-01'
+finished: null
 compute_hours: 1.16
 tokens_out: 206554
 tokens_in: 16588836
