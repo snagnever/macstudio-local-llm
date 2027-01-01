@@ -1463,8 +1463,9 @@ const shortOf = c => c?.name ?? c?.title ?? '';
 const inTracker = c => ({href: `${TRACKER}#q=${encodeURIComponent(`id:${c.id}`)}`, target: '_blank', rel: 'noopener noreferrer'});
 function needsOf(c) {  // what must happen before the campaign can run
   const has = word => c.waiting_for.includes(word), after = has('campaign') ? `after ${c.after.join(' and ') || 'another campaign'}` : '';
-  const needs = [has('user') && el('b', {}, 'a decision'), has('scripts') && 'scripts', has('install') && 'installation'].filter(Boolean);
-  if (!needs.length) return el('span', {class: 'needs'}, after ? upper(after) : c.waiting_for.length ? 'Not ready' : 'Ready to run');
+  const needs = [(has('user') || c.readiness === 'approval') && el('b', {}, 'a decision'), has('scripts') && 'scripts', has('install') && 'installation'].filter(Boolean);
+  if (c.readiness === 'ready') return el('span', {class: 'needs'}, el('b', {}, 'Ready to start'));
+  if (!needs.length) return el('span', {class: 'needs'}, after ? upper(after) : 'In preparation');
   return el('span', {class: 'needs'}, 'Needs ', ...[...needs, after].filter(Boolean).flatMap((word, i) => i ? [', ', word] : [word]));
 }
 const placeOf = c => c.place == null ? icon('wait') : el('span', {class: 'place'}, String(c.place));

@@ -21,7 +21,7 @@ def one(name, status="proposed", **fields):
 
 
 LIST = {"next": ["beta", "alpha", "gone"], "campaigns": [
-    one("alpha", waiting_for=["campaign", "scripts"], depends_on=["old", "tests", "beta"]), one("beta", short_title="Beta"),
+    one("alpha", waiting_for=["campaign", "scripts"], depends_on=["old", "tests", "beta"]), one("beta", short_title="Beta", readiness="approval"),
     one("later", created="2026-12-05"), one("early", "blocked", created="2026-11-01"), one("tests", "running", short_title="The tests"),
     one("old", "done")]}
 
@@ -41,7 +41,7 @@ def test_the_order_of_the_next_campaigns():
     found = reader.catalog.following(set())
     assert names(found) == [(1, "beta"), (2, "alpha"), (None, "early"), (None, "later")]
     assert found[0] == {"id": "beta", "title": "The long title of beta", "name": "Beta", "place": 1, "waiting_for": ["user"], "after": [],
-                        "next_step": "Approve beta"}
+                        "next_step": "Approve beta", "readiness": "approval"}
     assert found[1]["after"] == ["The tests", "Beta"]  # a campaign that is closed does not hold it
     assert names(reader.catalog.following({"beta"})) == [(1, "alpha"), (None, "early"), (None, "later")]
 

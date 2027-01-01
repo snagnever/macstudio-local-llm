@@ -59,7 +59,7 @@ def _days(started, finished) -> int | None:
     return (date.fromisoformat(finished) - date.fromisoformat(started)).days + 1
 
 
-def _campaign_entry(c: dict) -> dict:
+def _campaign_entry(c: dict, start: dict) -> dict:
     cid = c.get("id")
     return {
         "id": cid,
@@ -82,6 +82,8 @@ def _campaign_entry(c: dict) -> dict:
         "verdict": c.get("verdict"),
         "waiting_for": list(c.get("waiting_for") or []),
         "next_step": c.get("next_step"),
+        "readiness": start.get("readiness"),
+        "missing": list(start.get("missing") or []),
         "models": list(c.get("models") or []),
         "runtimes": list(c.get("runtimes") or []),
         "compares": list(c.get("compares") or []),
@@ -112,8 +114,10 @@ def _backlog_entry(b: dict) -> dict:
     }
 
 
-def build_index(campaigns: list[dict], backlog: list[dict], next_ids: list[str] = ()) -> dict:
-    entries = sorted((_campaign_entry(c) for c in campaigns), key=lambda e: e["id"] or "")
+def build_index(campaigns: list[dict], backlog: list[dict], next_ids: list[str] = (), starts: dict[str, dict] | None = None) -> dict:
+    """`starts`: what readiness.read_all() found for each campaign that waits."""
+    starts = starts or {}
+    entries = sorted((_campaign_entry(c, starts.get(c.get("id"), {})) for c in campaigns), key=lambda e: e["id"] or "")
     # Stable sort: newest first, ties keep the id order from above.
     entries.sort(key=lambda e: e["finished"] or e["started"] or e["created"] or "",
                  reverse=True)

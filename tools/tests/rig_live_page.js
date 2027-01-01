@@ -267,10 +267,11 @@ const list = () => ({hidden: $('recordings').hidden, live: $('live-row').childre
 const band = () => ({mode: $('mode').textContent, campaign: $('campaign').textContent, what: $('what').textContent, back: $('back').hidden ? null : [$('back').textContent, $('back').href], engine: $('when').textContent});
 
 const NEXT = [
-  {id: 'beta', title: 'The long title of beta', name: 'Beta', place: 1, waiting_for: ['user', 'install'], after: [], next_step: 'Approve it'},
-  {id: 'gamma', title: 'Gamma', name: null, place: 2, waiting_for: ['campaign'], after: ['Beta', 'Alpha'], next_step: null},
-  {id: 'delta', title: 'Delta', name: null, place: null, waiting_for: [], after: [], next_step: 'Start it'},
-  {id: 'more', title: 'More', name: null, place: null, waiting_for: ['new word'], after: [], next_step: 'Wait'}];
+  {id: 'beta', title: 'The long title of beta', name: 'Beta', place: 1, waiting_for: ['user', 'install'], after: [], next_step: 'Approve it', readiness: 'approval'},
+  {id: 'gamma', title: 'Gamma', name: null, place: 2, waiting_for: ['campaign'], after: ['Beta', 'Alpha'], next_step: null, readiness: 'preparing'},
+  {id: 'delta', title: 'Delta', name: null, place: null, waiting_for: [], after: [], next_step: 'Start it', readiness: 'ready'},
+  {id: 'more', title: 'More', name: null, place: null, waiting_for: ['new word'], after: [], next_step: 'Wait', readiness: 'preparing'},
+  {id: 'plan', title: 'Plan', name: null, place: null, waiting_for: ['scripts'], after: [], next_step: 'Approve the plan', readiness: 'approval'}];
 /* The notes of the agent. Two of them are older than the page. */
 const noted = (notes = [{t: wall - 86400, agent: 'claude', text: 'The campaign starts.', phase: null}, {t: wall - 1200, agent: 'claude', text: 'It does not fit.', phase: 'a'}]) => ({...copy(live), notes});
 const agentRows = root => nodesIn(root, ['h3', 'li']).map(one => one.tag === 'h3' ? one.textContent.startsWith('Today') ? 'Today' : 'day' : one.children[1].children.map(c => c.textContent).join(' | '));
