@@ -1,0 +1,12 @@
+# Stage 1. Each engine gives the right results on this GPU, and then loads the model. Nothing here is a measurement.
+#: check | Does each build of Splash give the right results on the M4 Max?
+check base bash scripts/check-engine.sh base
+check paired bash scripts/check-engine.sh paired
+check floor bash scripts/check-engine.sh floor
+check both bash scripts/check-engine.sh both
+#: smoke | Does each build of Splash load the model?
+smoke base bash scripts/run-arm.sh base smoke 1
+smoke paired bash scripts/run-arm.sh paired smoke 1
+smoke floor bash scripts/run-arm.sh floor smoke 1
+smoke both bash scripts/run-arm.sh both smoke 1
+smoke profile python3 scripts/cycle_profile.py --smoke

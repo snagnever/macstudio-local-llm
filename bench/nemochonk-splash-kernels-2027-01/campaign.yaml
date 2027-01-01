@@ -1,0 +1,46 @@
+id: nemochonk-splash-kernels-2027-01
+short_title: 'NemoChonk-Nano: faster Splash code'
+title: 'NemoChonk-Nano base on Splash 1.9.3: two source changes for the M4 Max'
+status: proposed
+track: runtime
+topics:
+- speed
+- engine
+created: '2027-01-01'
+started: null
+finished: null
+plain_question: Do two changes to the code of Splash make NemoChonk-Nano write faster?
+about: 'One model, NemoChonk-Nano, quantized to about 3 bits (GSQ-RCO IQ3_XXS), on four builds of one engine, Splash 1.9.3: the original code, each of two changes alone, and both together. One change computes two parts of the model at the same time. The other checks fewer guessed words.'
+question: On the 40-core M4 Max, does Splash 1.9.3 with the experts computed beside the attention, or with unlikely draft rows left out (PR 1465), make NemoChonk-Nano base (GSQ-RCO IQ3_XXS, effort high) write at least 3% faster than the same source with no change?
+verdict: ''
+waiting_for:
+- user
+- scripts
+- campaign
+next_step: 'Approve or change the design and the execution in plan.md: four builds, the 3% limit, about 3 hours of rig and the place in the order'
+models:
+- nemochonk-nano-95b-a7b
+runtimes:
+- splash-1.9.3
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: bench/nemochonk-splash-kernels-2027-01
+  references:
+  - https://github.com/incoai/splash/issues/154
+  - https://github.com/incoai/splash/pull/346
+  - https://github.com/incoai/splash/pull/1453
+  - https://github.com/incoai/splash/pull/1465
+  - https://github.com/incoai/splash/pull/1616
+  - bench/nemochonk-speed-2026-12/plan.md
+depends_on:
+- nemochonk-speed-2026-12
+superseded_by: null
+parts: []
+notes: 'Replaces the backlog idea nemochonk-splash-kernels. The tool make tune-kernels no longer exists: Splash 1.3.1 removed it (PR 346). PR 1616 is out because it acts only on MXFP4, the format of the experts of the oQ4e pack: test it if NemoChonk-Nano keeps that pack. PR 1453 is out because its author measures no change with one request at a time.'

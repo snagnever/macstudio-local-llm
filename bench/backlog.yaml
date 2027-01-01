@@ -318,25 +318,6 @@ ideas:
   - tools/scripts/rig-panel/README.md
   - https://github.com/snagnever/macstudio-local-llm/tree/worktree-rig-panel-capacity
   notes: The code of 2026-12-26 is in the branch worktree-rig-panel-capacity (commit c8dff4f1) and was not merged. It uses the capacity router of llama-swap and adds the option --shared to the Qwen4 launcher, so slot 3/uc fits beside slot 0/o or 1/c. It ran only with small servers in place of the models, and it conflicts with main in AGENTS.md, serve-qwen4-35b.sh and the README of the panel. Measure first the wired memory of the pair, the speed of each model alone with the 48 GiB limit, and the speed of the two together.
-- id: nemochonk-splash-kernels
-  title: Splash kernels tuned for the M4 Max (tune-kernels) with NemoChonk-Nano
-  track: runtime
-  topics:
-  - speed
-  - engine
-  created: '2026-12-31'
-  question: Does a build of Splash with decode kernels chosen by measurement on the 40-core M4 Max make NemoChonk-Nano base (effort high) write faster than the released Splash, with the same text for the same seed?
-  models:
-  - nemochonk-nano-95b-a7b
-  runtimes:
-  - splash-1.9.3
-  references:
-  - https://github.com/incoai/splash/issues/154
-  - https://github.com/incoai/splash/pull/346
-  - https://github.com/incoai/splash/pull/1453
-  - https://github.com/incoai/splash/pull/1616
-  - bench/nemochonk-speed-2026-12/plan.md
-  notes: 'Requested by the user on 2026-12-31 as a possible next step of nemochonk-speed-2026-12. The tool make tune-kernels no longer exists: Splash 1.3.1 removed it (PR 346) and closed issue 154. The +20% of that issue was for Qwen3.8-27B on a 40-core M5 Max, and Splash 1.2.0 already has it, so it is not a gain to expect here. In 1.9.3 the constants are in runtime/ops/KernelCalibration.hpp, and dev/benchmarks/decode_profile.mm measures a decode cycle. Two parts: (1) test the open pull requests for the M4 Max, first 1453 (its author measures about 2% on Qwen3.8-27B with 3 or 4 requests at once, and no change with one) and 1616 (decode of FP4, the format of the experts of the oQ4e pack); (2) measure the kernel choices for the formats of the pack that won nemochonk-speed-2026-12 and change the row of the M4 Max. It needs a build from source: Xcode and the Metal Toolchain are not on the rig, so the build needs an approval of the user. Run the engine tests of Splash before any speed test.'
 - id: nemochonk-gsq-quality
   title: 'NemoChonk-Nano GSQ-RCO IQ3_XXS: quality before slot 0/o'
   track: model-eval

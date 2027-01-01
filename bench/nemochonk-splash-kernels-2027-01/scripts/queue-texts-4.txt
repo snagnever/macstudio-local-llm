@@ -1,0 +1,14 @@
+# Stage 3 when `paired` passed: each engine has each place of the order as evenly as 3 starts permit.
+#: texts | Writing speed in 8 types of text, 4 builds of Splash
+texts base-1 bash scripts/run-arm.sh base decode 1
+texts paired-1 bash scripts/run-arm.sh paired decode 1
+texts floor-1 bash scripts/run-arm.sh floor decode 1
+texts both-1 bash scripts/run-arm.sh both decode 1
+texts both-2 bash scripts/run-arm.sh both decode 2
+texts floor-2 bash scripts/run-arm.sh floor decode 2
+texts paired-2 bash scripts/run-arm.sh paired decode 2
+texts base-2 bash scripts/run-arm.sh base decode 2
+texts paired-3 bash scripts/run-arm.sh paired decode 3
+texts base-3 bash scripts/run-arm.sh base decode 3
+texts both-3 bash scripts/run-arm.sh both decode 3
+texts floor-3 bash scripts/run-arm.sh floor decode 3

@@ -1,0 +1,8 @@
+# Stage 3 when `paired` did not pass.
+#: texts | Writing speed in 8 types of text, 2 builds of Splash
+texts base-1 bash scripts/run-arm.sh base decode 1
+texts floor-1 bash scripts/run-arm.sh floor decode 1
+texts floor-2 bash scripts/run-arm.sh floor decode 2
+texts base-2 bash scripts/run-arm.sh base decode 2
+texts base-3 bash scripts/run-arm.sh base decode 3
+texts floor-3 bash scripts/run-arm.sh floor decode 3
