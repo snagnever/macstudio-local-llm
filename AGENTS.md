@@ -138,6 +138,9 @@ only when a path of `INPUTS` in `tools/ci/run_tests.py` changes: when a test the
 add the path. Every night, the CI runs every suite.
 To run every suite by hand, start the `tests` workflow on GitHub (`gh workflow run tests`).
 
+- **Run a whole suite only with `tools/ci/run_tests.py`.** It limits the large suites that run at the same time on the Mac.
+  Use `pytest` directly only for the test file that you are changing. This rule goes in the brief of each subagent too.
+
 ## Campaign lifecycle
 
 The status of a campaign lives in its `bench/<campaign>/campaign.yaml`.
