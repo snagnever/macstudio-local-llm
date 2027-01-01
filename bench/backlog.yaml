@@ -41,21 +41,26 @@ ideas:
   - docs/models/nemochonk-nano-95b-a7b.md
   notes: 'Requested by the user on 2026-12-25. NemoChonk slot 3/uc (uncensored concise, old number 3) is empty. Two packs fail the quality rule with the fixed graders, against 254 of 264 for the base (nch): Concise v2, uncensored (chh) gets 242, p 0.0075, and Derisked (cdk) gets 243, p 0.0074. The limit is 10 fewer right answers in the total and 6 per suite, and a loss fails only with exact McNemar p < 0.0125. Use the fixed graders (local-llm-bench-m4-32gb at 0b9b6fc) and the same rules of nemochonk-variants-2026-12, fixed before the run. Correction of 2026-12-29: two tests of LiveCodeBench 3025 break the statement, and bench2.py skips them now. The stored answer of cdk to that problem becomes right, so cdk gets 244 of 264, exactly 10 fewer than the base, with 12 lost and 2 won (p 0.0129): by the same rule it passes, at the edge of both limits. The closed campaign was not changed, and the user decides if cdk is a candidate again. chh does not change. Possible routes: cdk with a new decision, a new upstream pack, or the Heretic weights (hrc, 256 of 264, thinking 1.10 of the base) with a reduced-thinking adapter, only if such an adapter exists. First search on 2026-12-26, model cards only, nothing downloaded: malvavisc0/NemoChonk-Nano-95B-A7B-Preview-Derisked-v2 (fewer refusals; its thinking length was not checked) and SummonGovernance/Mistral-5-Nano-95B-A7B-abliterated-short-thinking-GGUF (about 80% less thinking at the maximum effort, from the card; GGUF only, and the card reports repeated thinking in long agent sessions).'
 - id: gemma4-e2b-neural-engine
-  title: Gemma 4 E2B on the Neural Engine, beside the daily driver
+  title: Small text models beside the daily driver, on the CPU or the Neural Engine
   track: runtime
   topics:
   - side-model
   created: '2026-12-26'
-  question: Does a tiny text model on the Neural Engine answer at a useful speed while the daily driver generates, with a decode loss of at most 5% on the driver?
+  question: Does a small text model on the CPU or the Neural Engine answer at a useful speed while the daily driver generates, with a decode loss of at most 5% on the driver?
   models:
   - gemma-4-e2b
+  - apple-foundation-model
   runtimes:
   - litert-lm
+  - apfel
   references:
   - https://developers.google.com/edge/litert/next/litert_lm_npu
   - https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm
+  - https://github.com/Arthur-Ficial/apfel
+  - https://research.macpaw.com/projects/neural-engine
   - https://github.com/Anemll/Anemll
-  notes: 'Requested by the user on 2026-12-26. LiteRT-LM needs macOS 27 and nightly packages, and the rig has 26.6.2, so the system update is a decision of its own: each driver needs a new test after it. The model card gives 54.8 tokens/s on the Neural Engine of an M4 Pro, against 160.2 on the GPU of an M4 Max. No measure beside a busy GPU was found. On macOS 26, ANEMLL runs Gemma 3 270M and 1B, but its only known HTTP server is a third-party project without a push since January 2026.'
+  - https://github.com/vakharwalad23/Anemone
+  notes: 'Requested by the user on 2026-12-26, with Gemma 4 E2B on the Neural Engine only. Widened on 2027-01-01 after a web and Reddit search; the id keeps the old name. Nothing was installed or measured on the rig, and the speeds are from the authors. The rig has macOS 26.7.5. Two options fit it. (1) Gemma 4 E2B on the CPU with LiteRT-LM 0.21.0: the package accepts macOS 12 or newer, and the model card gives 41.6 tokens/s with 4 threads on an M4 Max, against 160.2 on its GPU. (2) The model of Apple, about 3B, with apfel 1.20.0: it has an OpenAI-compatible server and needs macOS 26 with Apple Intelligence on. Its context is 4,096 tokens, no speed was found, and the test must confirm that it runs on the Neural Engine. After an update to macOS 27, LiteRT-LM also runs Gemma 4 E2B on the Neural Engine, with nightly packages: the model card gives 54.8 tokens/s on an M4 Pro. Anemone also needs macOS 27: Qwen3-8B at 46 tokens/s on an M3 Pro, with a drafter on the GPU. The system update is a decision of its own, because each driver needs a new test after it. ANEMLL runs Gemma 3 270M and 1B on macOS 26, but its only known HTTP server is a third-party project without a push since January 2026. Loss beside a busy GPU: MacPaw ran a 350M router beside a chat on an M4 Pro, and the chat lost less than 1% with the router on the Neural Engine and 20% with it on the GPU. No measure was found for a model on the CPU, which shares the memory bandwidth with the GPU.'
 - id: speech-neural-engine
   title: Speech to text on the Neural Engine, beside the daily driver
   track: runtime
