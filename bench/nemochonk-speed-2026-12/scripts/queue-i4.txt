@@ -1,0 +1,14 @@
+# Written by iterate.py.
+#: i4 | Iteration 4: pack GSQ-RCO IQ3_XXS, KV cache in BF16 against pack GSQ-RCO IQ3_XXS
+#: i4 gsq-speed-131072-i4s1 | pack GSQ-RCO IQ3_XXS: agent turn at 128K, start 1
+i4 gsq-speed-131072-i4s1 bash scripts/run-arm.sh gsq speed 131072 i4s1
+#: i4 gsq_kv16-speed-131072-i4s1 | pack GSQ-RCO IQ3_XXS, KV cache in BF16: agent turn at 128K, start 1
+i4 gsq_kv16-speed-131072-i4s1 bash scripts/run-arm.sh gsq_kv16 speed 131072 i4s1
+#: i4 gsq_kv16-speed-131072-i4s2 | pack GSQ-RCO IQ3_XXS, KV cache in BF16: agent turn at 128K, start 2
+i4 gsq_kv16-speed-131072-i4s2 bash scripts/run-arm.sh gsq_kv16 speed 131072 i4s2
+#: i4 gsq-speed-131072-i4s2 | pack GSQ-RCO IQ3_XXS: agent turn at 128K, start 2
+i4 gsq-speed-131072-i4s2 bash scripts/run-arm.sh gsq speed 131072 i4s2
+#: i4 gsq_kv16-decode-131072-i4s1 | pack GSQ-RCO IQ3_XXS, KV cache in BF16: 8 types of text, start 1
+i4 gsq_kv16-decode-131072-i4s1 bash scripts/run-arm.sh gsq_kv16 decode 131072 i4s1
+#: i4 gsq-decode-131072-i4s1 | pack GSQ-RCO IQ3_XXS: 8 types of text, start 1
+i4 gsq-decode-131072-i4s1 bash scripts/run-arm.sh gsq decode 131072 i4s1
