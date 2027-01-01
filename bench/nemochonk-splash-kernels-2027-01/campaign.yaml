@@ -1,30 +1,38 @@
 id: nemochonk-splash-kernels-2027-01
 short_title: 'NemoChonk-Nano: faster Splash code'
 title: 'NemoChonk-Nano base on Splash 1.9.3: two source changes for the M4 Max'
-status: running
+status: done
 track: runtime
 topics:
 - speed
 - engine
 created: '2027-01-01'
 started: '2027-01-01'
-finished: null
-compute_hours: 1.16
-tokens_out: 206554
-tokens_in: 16588836
+finished: '2027-01-01'
+compute_hours: 3.21
+tokens_out: 705799
+tokens_in: 56950686
 plain_question: Do two changes to the code of Splash make NemoChonk-Nano write faster?
 about: 'One model, NemoChonk-Nano, quantized to about 3 bits (GSQ-RCO IQ3_XXS), on four builds of one engine, Splash 1.9.3: the original code, each of two changes alone, and both together. One change computes two parts of the model at the same time. The other checks fewer guessed words.'
 plain_result:
-  answer: Neither change makes NemoChonk-Nano write faster on this Mac. Checking fewer guessed words gives the same speed, and computing two parts at the same time is slightly slower. The released Splash 1.9.3 stays.
+  answer: NemoChonk-Nano writes 5% faster on this Mac when Splash computes two parts of the model at the same time. Checking fewer guessed words gives no gain. The faster version is not in the released Splash 1.9.3.
   tests:
-  - name: Time of one writing step
-    what: 32K of context, 4 runs per side with 4 and with 8 rows. Less is better
+  - name: Writing speed, the test of the two other versions
+    what: code, prose and analysis, 32K and 128K of context, 5 starts per side. More is better
+    unit: tok/s
+    sides:
+      No change: 97.7
+      Two parts at the same time: 102.6
+      Both changes: 96.3
+    reads: likely real
+  - name: Time of one long writing step
+    what: 32K of context, 4 runs per side, with 4 and with 8 words checked per step. Less is better
     unit: ms
     sides:
       No change: 24.15
       Two parts at the same time: 24.52
     reads: likely real
-  - name: Writing speed over 8 types of text
+  - name: Writing speed, the test of fewer guessed words
     what: code, prose and analysis, 32K and 128K of context, 3 starts per side. More is better
     unit: tok/s
     sides:
@@ -33,7 +41,7 @@ plain_result:
     reads: within noise
   conditions: 'Model: NemoChonk-Nano, original weights, thinking effort high, quantized to GSQ-RCO IQ3_XXS, 37.0 GB. Engine: Splash 1.9.3, built from source with and without each change. One request at a time.'
 question: On the 40-core M4 Max, does Splash 1.9.3 with the experts computed beside the attention, or with unlikely draft rows left out (PR 1465), make NemoChonk-Nano base (GSQ-RCO IQ3_XXS, effort high) write at least 3% faster than the same source with no change?
-verdict: 'Keep the release: neither source change makes NemoChonk-Nano base (GSQ-RCO IQ3_XXS, effort high) write faster on Splash 1.9.3 on the 40-core M4 Max. PR 1465 writes 0.999x as fast as the same source with no change over 8 types of text (95% 0.984 to 1.016 over texts, 0.964 to 1.035 over starts, within noise), against a limit of 1.03x. The experts beside the attention take 1.015x the time per cycle (95% 1.000 to 1.030), against a limit of 0.98x, so that build and the one with both changes did not run the writing test.'
+verdict: 'Propose the build with the experts beside the attention, by stage 4: it makes NemoChonk-Nano base (GSQ-RCO IQ3_XXS, effort high) write 1.051x as fast as the same Splash 1.9.3 source with no change on the 40-core M4 Max (95% 1.041 to 1.060 over texts, 1.033 to 1.069 over starts, likely real), against a limit of 1.03x. The rule fixed before the run gives another verdict, keep the release: its filter took out that build and the one with both changes, because the time per cycle with 4 and 8 rows is 1.015x. The owner asked for stage 4 on 2027-01-01, after that result. PR 1465 gives 0.999x (within noise) and both changes together 0.986x (likely real).'
 waiting_for: []
 next_step: null
 models:
@@ -54,6 +62,26 @@ metrics:
   value: -0.1
   unit: '%'
   context: 'PR 1465 over the same source with no change, 8 types of text at 32K and 128K, 95% -1.6 to 1.6 over texts and -3.6 to 3.5 over starts, within noise'
+- name: decode
+  value: 97.7
+  unit: tok/s
+  context: 'NemoChonk base GSQ-RCO IQ3_XXS, effort high, Splash 1.9.3 built with no change, stage 4, 5 starts, mean over 8 types of text at 32K and 128K'
+- name: decode
+  value: 102.6
+  unit: tok/s
+  context: 'NemoChonk base GSQ-RCO IQ3_XXS, effort high, Splash 1.9.3 with the experts beside the attention, stage 4, 5 starts, mean over 8 types of text at 32K and 128K'
+- name: decode
+  value: 96.3
+  unit: tok/s
+  context: 'NemoChonk base GSQ-RCO IQ3_XXS, effort high, Splash 1.9.3 with both changes, stage 4, 5 starts, mean over 8 types of text at 32K and 128K'
+- name: decode change
+  value: 5.1
+  unit: '%'
+  context: 'experts beside the attention over the same source with no change, stage 4, 95% 4.1 to 6.0 over texts and 3.3 to 6.9 over starts, likely real'
+- name: decode change
+  value: -1.4
+  unit: '%'
+  context: 'both changes over the same source with no change, stage 4, 95% -2.5 to -0.4 over texts and -2.8 to -0.1 over starts, likely real'
 - name: cycle time ratio
   value: 1.015
   unit: x
@@ -83,4 +111,4 @@ depends_on:
 - nemochonk-speed-2026-12
 superseded_by: null
 parts: []
-notes: 'Replaces the backlog idea nemochonk-splash-kernels. The tool make tune-kernels no longer exists: Splash 1.3.1 removed it (PR 346). PR 1616 is out because it acts only on MXFP4, the format of the experts of the oQ4e pack: test it if NemoChonk-Nano keeps that pack. PR 1453 is out because its author measures no change with one request at a time. The idea had a second part, to measure the kernel choices of Splash and change the row of the M4 Max: it is not in this campaign. Result: no build is proposed. The experts beside the attention failed the gate of stage 2, so that build and the one with both changes did not run the writing test. The interval over the starts was about 3.5% wide on each side, against 1.2% in the plan. Stages 2 and 3 ran 12 hours after stage 1, because mediaanalysisd of macOS used the CPU; the user approved the restart, going on if it came back (results/cpu-load.jsonl). The four builds stay on the rig in ~/.local/opt/qwen38/splash-v1.9.3-<code>, about 1.6 GB: only the user decides to delete them.'
+notes: 'Replaces the backlog idea nemochonk-splash-kernels. The tool make tune-kernels no longer exists: Splash 1.3.1 removed it (PR 346). PR 1616 is out because it acts only on MXFP4, the format of the experts of the oQ4e pack: test it if NemoChonk-Nano keeps that pack. PR 1453 is out because its author measures no change with one request at a time. The idea had a second part, to measure the kernel choices of Splash and change the row of the M4 Max: it is not in this campaign. Two verdicts: the rule fixed before the run keeps the release, because its filter of stage 2 takes out the experts beside the attention and the build with both changes. The owner then asked, on 2027-01-01 and after that result, for the writing speed of these two builds (stage 4, the same limits, 5 starts per side), and the experts beside the attention pass. The filter measured only cycles of 4 and 8 rows; the table of costs of Splash shows the gain with 1 and 2 rows, which is the probable cause and is not proven. OPEN DECISION of the user: keep an own build of Splash for this pack, offer the change to the repository of Splash, or wait for a release that has it. No slot changes: the pack still needs the quality test nemochonk-gsq-quality, and slot 0/o runs on oMLX. The interval over the starts of stage 3 was about 3.5% wide on each side, against 1.2% in the plan; in stage 4 it was 1.8%, against 1.9%. Stages 2 and 3 ran 12 hours after stage 1, because mediaanalysisd of macOS used the CPU; the user approved the restart, going on if it came back (results/cpu-load.jsonl). The four builds stay on the rig in ~/.local/opt/qwen38/splash-v1.9.3-<code>, about 1.6 GB: only the user decides to delete them.'

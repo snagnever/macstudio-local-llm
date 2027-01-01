@@ -102,7 +102,7 @@ Lidos de novo em 31/12.
 Fora desta campanha. Cada um pede o seu cartão e a aprovação do usuário.
 
 - **Ajuste dos kernels para o M4 Max (`tune-kernels`)**, registrado a pedido do usuário em 31/12 na ideia `nemochonk-splash-kernels` do [backlog](../backlog.yaml).
-  - **Testado em 01/01 na [nemochonk-splash-kernels-2027-01](../nemochonk-splash-kernels-2027-01/results/summary.md), que substituiu essa ideia:** duas mudanças no código da 1.9.3 não deram ganho, e a versão oficial fica. A mudança da linha do M4 Max, descrita abaixo, não foi testada.
+  - **Testado em 01/01 na [nemochonk-splash-kernels-2027-01](../nemochonk-splash-kernels-2027-01/results/summary.md), que substituiu essa ideia:** de duas mudanças no código da 1.9.3, uma dá ganho. Com os experts ao lado da atenção, o modelo escreve 1,051× mais rápido (1,041 a 1,060). O filtro da regra original a tirou, e ela passou na etapa que o usuário pediu depois. Ela pede um motor próprio, e o usuário ainda não decidiu. A PR 1465 não dá ganho. A mudança da linha do M4 Max, descrita abaixo, não foi testada.
   - A ferramenta `make tune-kernels` saiu do Splash na 1.3.1 ([PR 346](https://github.com/incoai/splash/pull/346)). O ganho de 20% da [issue 154](https://github.com/incoai/splash/issues/154) era do Qwen3.8-27B em um M5 Max de 40 núcleos, e a 1.2.0 já o incluiu. Ele não é uma previsão para este rig.
   - Na 1.9.3, o equivalente é medir com `decode_profile` e mudar a linha do M4 Max em `KernelCalibration.hpp`. A [PR 1453](https://github.com/incoai/splash/pull/1453), aberta, já faz isso para o M4 Pro e Max: o autor mede cerca de 2% com 3 ou 4 pedidos simultâneos no Qwen3.8-27B, e nenhuma mudança com um só.
   - Pede uma compilação do Splash. O rig não tem o Xcode nem o Metal Toolchain.

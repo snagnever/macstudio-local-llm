@@ -179,6 +179,12 @@ A etapa 1 verifica o que o MacBook não prova: se os motores funcionam no rig, e
 
 **2027-01-01, 13:14 to 14:32: stages 2 and 3 ran, with no failed line.** A etapa 2 levou 16 minutos, com os 64 ciclos previstos. `paired` saiu (1,015× do tempo por ciclo), e a etapa 3 rodou com `base` e `floor`. O veredito é `keep the release`: [summary.md](results/summary.md). O driver voltou às 14:33.
 
+**2027-01-01, 16:11 to 18:46: stage 4 ran, with no failed line.** Os 15 starts rodaram das 16:14 às 18:45, em 2 h 35 min sem o driver. `paired` escreve 1,051× mais rápido (1,041 a 1,060 sobre textos; 1,033 a 1,069 sobre starts): `propose the build`. `both` fica em 0,986×: `no gain`.
+
+- **Por que o filtro da etapa 2 errou:** ele mediu só ciclos de 4 e 8 linhas. Na tabela de custos do Splash, a mudança ganha com 1 e 2 linhas. Uma próxima campanha com esse filtro deve medir também 1 e 2 linhas.
+- **Carga:** o `mediaanalysisd` atingiu o start 5 de `paired` e o start 7 de `base`. Sem os dois, a razão é 1,042 (1,026 a 1,058).
+- **Devolução:** o driver voltou às 18:46, na segunda tentativa. Na primeira, o launcher viu o texto `splash serve` na linha de comando da própria sessão e recusou iniciar.
+
 ## Tasks
 
 - [x] **1. MacBook:** compilar `both`, rodar os mesmos testes nele e gerar o arquivo `--chat-tokens`
@@ -186,4 +192,4 @@ A etapa 1 verifica o que o MacBook não prova: se os motores funcionam no rig, e
 - [x] **3. `campaign.py ready`** e a sessão no rig
 - [x] **4. Etapas 1, 2 e 3**
 - [x] **5. `results/summary.md`**, fechamento e `rig save`
-- [ ] **6. Etapa 4,** o resumo com os dois vereditos e o novo fechamento
+- [x] **6. Etapa 4,** o resumo com os dois vereditos e o novo fechamento
