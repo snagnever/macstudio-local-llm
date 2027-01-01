@@ -379,7 +379,7 @@ def test_one_question_with_its_answer(campaign):
     questions(campaign, name="b1")
     found = reader.question("alpha", "b1", 1)
     assert found["text"].startswith("What  is\n1?") and found["answer"] == "SECRET" and found["question"] == 1
-    assert set(found) == {"question", "text", "answer", "expected", "extracted", "reason", "error", "check"}
+    assert set(found) == {"question", "text", "answer", "expected", "extracted", "reason", "error", "thinking", "check"}
     assert reader.question("alpha", "b1", 3)["answer"] is None
     assert reader.question("alpha", "b1", 9) is reader.question("alpha", "x", 1) is reader.question("beta", "b1", 1) is None
 
@@ -1025,6 +1025,86 @@ def test_a_row_that_is_not_right_changes_nothing(campaign, row):
         f.write(json.dumps({"t": time.time(), "question": None, **row}) + "\n")
     live = reader.View().snapshot()["step"]["live"]
     assert live["question"] == 1 and live["thinking"] == "one" and live["read"] is None
+
+
+def spoken(campaign, *tries, **fields):
+    """A step that ended, with the text of some answers: (question, start, its rows)."""
+    campaign.step(files=TEXTS, run="b1", **{"started": 100.0, **fields})
+    for question, start, *rows in tries:
+        for seconds, kind, value in [(0, "start", None), *rows]:
+            say(campaign, start + seconds, kind, value, question)
+    campaign.state.end_step("b1", 0)
+
+
+def whole(text, seconds=5):
+    return (1, "read", [0, 20, 4]), (2, "read", [20, 20, 4]), (3, "think", text), (4, "answer", "No"), (seconds, "end", True)
+
+
+def test_a_recording_gives_the_text_of_its_answers_with_the_times(campaign):
+    spoken(campaign, (1, 110, *whole("one"), (6, "check", 3), (7, "verdict", {"correct": True})), (2, 120, (1, "think", "two"), (2, "end", False)))
+    questions(campaign, 1)
+    (campaign.dir / "logs/b1-answers/gpqa.jsonl").write_text("")
+    assert reader.replay("alpha", "b1")["step"]["texts"] is True
+    found = reader.texts("alpha", "b1", 115)
+    assert (found["from"], found["next"]) == (None, None)
+    first, second = found["tries"]
+    assert first.pop("text").startswith("What  is\n1?") and second["text"] is None
+    assert first == {"question": 1, "started": 110, "until": 115, "ended": True, "read": [[1, 0, 20, 4], [2, 20, 20, 4]], "rows": [[3, 0, "one"], [4, 1, "No"]]}
+    assert (second["started"], second["until"], second["ended"], second["rows"]) == (120, 122, False, [[1, 0, "two"]])
+
+
+def test_the_text_comes_in_parts_from_the_time_that_the_page_shows(campaign, monkeypatch):
+    spoken(campaign, *((n, 100 + 10 * n, *whole("x" * 60)) for n in range(1, 6)))
+    monkeypatch.setattr(reader, "TEXTS_KEEP", 100)
+    look = lambda t: (lambda d: (d["from"], [one["question"] for one in d["tries"]], d["next"]))(reader.texts("alpha", "b1", t))
+    assert look(0) == look(119.9) == (None, [1, 2], 130)
+    assert look(130) == (130, [3, 4], 150) and look(145) == (140, [4, 5], None) and look(9999) == (150, [5], None)
+
+
+def test_an_answer_with_no_end_did_not_come(campaign):
+    spoken(campaign, (1, 110, (1, "think", "one")), (2, 120, *whole("two")))
+    with (campaign.dir / TEXTS["text"]).open("a") as f:
+        f.write('{"t": 130, "question": 3, "kind": "sta')
+    tries = reader.texts("alpha", "b1", 0)["tries"]
+    assert [(one["ended"], one["until"]) for one in tries] == [(False, 111), (True, 125)]
+
+
+def test_the_text_of_an_earlier_try_is_not_in_the_recording(campaign):
+    spoken(campaign, (1, 50, *whole("old")), (1, 110, *whole("new")))
+    found = reader.texts("alpha", "b1", 0)
+    assert found["from"] is None and [one["rows"][0][2] for one in found["tries"]] == ["new"]
+
+
+@pytest.mark.parametrize("row", [{"kind": "think", "value": 5}, {"kind": "read", "value": "x"}, {"kind": "read", "value": [1, None, "a"]}, {"t": None, "kind": "start"},
+                                 {"question": None, "kind": "start"}, {"kind": "other", "value": "x"}, {"question": 9, "kind": "think", "value": "of another"}])
+def test_a_wrong_row_changes_nothing_in_a_recording(campaign, row):
+    campaign.step(files=TEXTS, started=100.0)
+    with (campaign.dir / TEXTS["text"]).open("w") as f:
+        rows = [{"kind": "start"}, row, {"kind": "think", "value": "one"}, {"kind": "end", "value": True}]
+        f.writelines(json.dumps({"t": 110, "question": 1, "value": None, **one}) + "\n" for one in rows)
+    (one,) = reader.texts("alpha", "b1", 0)["tries"]
+    assert (one["read"], one["rows"], one["ended"]) == ([], [[0, 0, "one"]], True)
+
+
+def test_a_recording_with_no_text(campaign):
+    campaign.step(run="b1")
+    campaign.state.end_step("b1", 0)
+    assert reader.replay("alpha", "b1")["step"]["texts"] is False and reader.texts("alpha", "b1", 0) is None
+    assert reader.texts("alpha", "x", 0) is reader.texts("beta", "b1", 0) is None
+
+
+def test_an_open_question_has_the_thinking_of_its_last_answer(campaign):
+    spoken(campaign, (1, 50, *whole("old")), (1, 110, *whole("new")), (2, 120, (1, "answer", "No"), (2, "end", True)), (1, 130, (1, "think", "cut")))
+    answers(campaign, 1, 2)
+    assert [reader.question("alpha", "b1", n)["thinking"] for n in (1, 2)] == ["new", None]
+
+
+def test_a_question_with_no_answer_reads_no_thinking(campaign, monkeypatch):
+    spoken(campaign, (1, 110, *whole("one")))
+    questions(campaign)
+    (campaign.dir / "logs/b1-answers/gpqa.jsonl").write_text("")
+    monkeypatch.setattr(reader, "starts_in", lambda *_: pytest.fail("it read the text"))
+    assert reader.question("alpha", "b1", 1)["thinking"] is None  # the live page asks for the question that the model reads now
 
 
 # The check of an answer

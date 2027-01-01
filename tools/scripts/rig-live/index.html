@@ -590,6 +590,8 @@ body.local .led{animation:none}
 .texts ul,.texts ol{margin:0 0 10px; padding-left:1.5em}
 .texts li{margin:0 0 3px}
 .texts .deep{margin-left:1.5em}
+.texts .thought{margin:14px 0} .question .thought>summary{display:list-item; list-style:inside disclosure-closed; padding:6px 0; font-size:.84rem; font-weight:500; color:var(--ink-2)} .question .thought[open]>summary{list-style-type:disclosure-open}
+.texts .thought pre{max-height:60vh; overflow-y:auto; margin:0; padding-right:12px; font:inherit; font-size:.9rem; line-height:1.55; color:var(--ink-2)}
 .texts .facts{color:var(--ink-2); font-size:.9rem; margin:0 0 10px}
 .texts .tools+.facts{margin-right:100px}
 .texts hr{border:0; border-top:1px solid var(--line); margin:14px 0}
@@ -836,11 +838,12 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   <button id="play">Pause</button>
   <div id="parts"><input id="seek" type="range" step="1" aria-label="Time in the recording"></div>
   <output id="clock"></output>
-  <span role="group" aria-label="Replay speed"><button data-x="10">10×</button> <button data-x="30">30×</button> <button data-x="120">120×</button></span>
+  <span role="group" aria-label="Replay speed"><button data-x="1">1×</button> <button data-x="10">10×</button> <button data-x="30">30×</button> <button data-x="120">120×</button></span>
 </div></div>
 <script src="/format.js"></script>
 <script src="/motion.js"></script>
 <script src="/talk.js"></script>
+<script src="/replay.js"></script>
 <script src="/pause.js"></script>
 <script src="/check.js"></script>
 <script src="/cost.js"></script>
@@ -982,7 +985,7 @@ function words(t, lanes) {
     const ended = Math.max(...step.requests.filter(r => r.end != null && r.end <= t).map(r => r.end));
     since = doing.length || n.wait || ended === -Infinity ? null : ended;
     if (talk.now) [title, since] = [verdict.title ?? asking(talk.now), null];
-  } else if (talk.now && situation.key !== 'no_data') [title, detail, since] = [verdict.title ?? asking(talk.now), '', null];
+  } else if (talk.now && situation?.key !== 'no_data') [title, detail, since] = [verdict.title ?? asking(talk.now), '', null];
   else if (clock.replay) [title, detail, since] = ['Recording of the step', 'This engine reports no live progress.', null];
   title = rest.title() ?? title;
   const parts = [];
@@ -1594,7 +1597,7 @@ function engineTitle(t) {
 
 /* The request of the question of the live text. The list has a request only when it is large, so before that the live text gives its reading. */
 function requestOf(live) {
-  const found = store.data.step.requests.find(r => r.start >= live.started - 1);
+  const found = store.data.step.requests.find(r => r.start >= live.started - 1 && !(r.start > live.until));  // until: only in a recording, which has the later requests too
   if (found || !live.read) return found;
   const [done, prompt, cached] = live.read;
   return {prompt, cached, start: live.started, end: null, phases: [[live.started, 'read']], points: [[live.started, done, 0]]};
@@ -1617,7 +1620,7 @@ function tokensOf(live) {
   };
   const exact = live.ended != null && size === live.chars[0] + live.chars[1], all = until(thought + wrote);
   if (counted.key !== key) Object.assign(counted, {key, all: 0});
-  counted.all = exact ? all : Math.max(counted.all, all);
+  counted.all = exact || clock.replay ? all : Math.max(counted.all, all);
   const thinking = wrote ? Math.min(counted.all, until(thought)) : counted.all;
   return {parts: [thinking, counted.all - thinking], all: counted.all, exact};
 }
@@ -1734,7 +1737,7 @@ function drawLanes(t, lanes) {
   for (let i = 0; i < Math.max(count, laneNodes.length); i++) laneNode(i).node.hidden = i >= count;
   const w = count ? laneNodes[0].c.clientWidth : 0, median = medianAt(t);
   Object.assign(most, {median, alone: talks, tokens: talks && live ? tokensOf(live) : null, rows: 4, columns: Math.max(1, Math.floor(w / DOT))});  // alone: the drawing has no title of its own
-  const longest = Math.max(200, median?.tokens ?? 0, ...(clock.replay ? requests.map(r => r.points.at(-1)[2]) : lanes.filter(Boolean).map(r => most.tokens?.all ?? at(r, t)[2])));
+  const longest = Math.max(200, median?.tokens ?? 0, ...(clock.replay ? [...requests.map(r => r.points.at(-1)[2]), ...(talks ? store.data.step.records.map(r => r.output ?? 0) : [])] : lanes.filter(Boolean).map(r => most.tokens?.all ?? at(r, t)[2])));
   most.dot = (clock.replay ? DOTS : LIVE_DOTS).find(n => longest <= most.rows * most.columns * n) ?? 10000;
   moveStrip(most.dot);
   const tokens = `${fmt(most.dot)} token${most.dot > 1 ? 's' : ''}`;
@@ -1948,8 +1951,15 @@ function showTexts(row) {
     el('h3', {}, 'Question'), ...(data.text ? texts(choice ? choice.stem : question) : [el('p', {class: 'facts'}, 'This test did not save the texts of its questions.')]),
     choice ? el('ul', {class: 'options'}, ...choice.options.map(option)) : null,
     ...(!answered ? row.now ? [el('p', {class: 'facts'}, 'The model is writing the answer. Its text comes when it ends.')] : []
-      : alone ? [] : [el('h3', {}, 'Answer'), ...(data.answer ? texts(data.answer) : [el('p', {class: 'facts'}, 'The answer has no text.')])]),
+      : [thinkingNode(row), ...alone ? [] : [el('h3', {}, 'Answer'), ...(data.answer ? texts(data.answer) : [el('p', {class: 'facts'}, 'The answer has no text.')])]]),
   ].filter(Boolean));
+}
+function thinkingNode(row) {  // it can be very long, so it is closed until a person asks for it
+  const {thinking} = row.data, tokens = row.result.thinking;
+  if (!thinking) return null;
+  const node = el('details', {class: 'thought', open: row.thinks ? '' : null}, el('summary', {}, `Thinking${tokens ? `, ${fmt(tokens)} tokens` : ''}`), el('pre', {}, thinking));
+  node.ontoggle = () => { row.thinks = node.open; };
+  return node;
 }
 function place(root, nodes) {  // to move a node takes the focus away
   if (nodes.length === root.children.length && nodes.every((node, i) => node === root.children[i])) return;
@@ -2113,8 +2123,9 @@ function draw(force) {
   drawn = {t, revision, count, seen, second, width: innerWidth, now: data.situation?.key};
 }
 function drawTalk(seconds) {
-  const {campaign, step, situation, live = step?.live} = store.data ?? {};
-  const goes = live && !clock.replay && !index && campaign?.current === step.id && ['measure', 'no_engine', 'no_data'].includes(situation?.key);
+  const {campaign, step, situation} = store.data ?? {};
+  if (clock.replay && step) step.live = replayed.at(campaign, step, clock.t);
+  const live = step?.live, goes = clock.replay ? live : live && !index && campaign?.current === step.id && ['measure', 'no_engine', 'no_data'].includes(situation?.key);
   talk.draw(goes ? live : null, [campaign?.id, step?.id], CODE.includes(step?.records.at(-1)?.test), seconds, performance.now() / 1000);
 }
 let before = performance.now();
@@ -2130,7 +2141,7 @@ function schedule() {  // without motion, one look in a second is enough
 
 /* Replay. */
 const speeds = [...document.querySelectorAll('[data-x]')];
-function setPlaying(on) { clock.playing = on; text($('play'), on ? 'Pause' : 'Play'); }
+function setPlaying(on) { if (on && talk.held) talk.toggle(); clock.playing = on; text($('play'), on ? 'Pause' : 'Play'); }
 function setSpeed(x) { clock.speed = x; for (const b of speeds) b.setAttribute('aria-pressed', +b.dataset.x === x); }
 /* The recordings of the phase on the page: the bar has a part for each one, and the next one starts when one ends. */
 const parts = {list: [], at: 0, before: 0, after: 0};  // before and after: the seconds of the other recordings
@@ -2158,7 +2169,7 @@ $('play').onclick = () => {
   if (parts.at) return follow(parts.list[0]);  // the phase again, from its start
   clock.t = clock.start; setPlaying(true);
 };
-$('seek').oninput = e => { clock.t = +e.target.value; draw(true); };
+$('seek').oninput = e => { if (talk.held) talk.toggle(); clock.t = +e.target.value; draw(true); };
 for (const b of speeds) b.onclick = () => setSpeed(+b.dataset.x);
 /* The request of a recording. The rig reads some seconds the first time that it opens one, and then it keeps what it read. */
 const AHEAD_S = 15, WORDS_MS = 150;  // the next recording comes this time before the end; a recording that opens faster than this shows no other words
@@ -2212,7 +2223,7 @@ async function startReplay(campaign, step, mine) {
   clock.end = Math.max(s.ended ?? -Infinity, ...(times.length ? [lastSample(s)] : []), clock.start + 1);
   clock.t = clock.start;
   $('seek').min = clock.start; $('seek').max = clock.end;
-  drawn = {}; thoughts.clear(); talk.reset(); verdict.reset();
+  drawn = {}; thoughts.clear(); talk.reset(); replayed.reset(); verdict.reset();
   found(); store.put(data); more();
   $('play').disabled = $('seek').disabled = false;
   setPlaying(true);
@@ -2231,7 +2242,7 @@ function go() {
   const starts = !visit++;  // the page just loaded, so it has nothing older to show
   source?.close(); source = null; calm();
   document.body.classList.remove('ended');
-  store.data = null; drawn = {}; thoughts.clear(); talk.reset(); verdict.reset();
+  store.data = null; drawn = {}; thoughts.clear(); talk.reset(); replayed.reset(); verdict.reset();
   const [, kind, rest] = location.hash.match(/^#(replay|campaign)=(.+)$/) ?? [], [campaign, step] = (rest ?? '').split('/').map(decodeURIComponent);
   named = kind ? campaign : null;
   clock.replay = kind === 'replay';
@@ -2365,7 +2376,7 @@ setInterval(listen, 5000);
 setInterval(count, 500);
 setInterval(look, LOOK_MS);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });
-$('talk-hold').onclick = talk.toggle; $('talk-open').onclick = talk.expand; $('talk-all').onclick = talk.whole;
+$('talk-hold').onclick = () => { talk.toggle(); if (clock.replay) setPlaying(!talk.held); }; $('talk-open').onclick = talk.expand; $('talk-all').onclick = talk.whole;
 $('talk-open').prepend(icon('down')); verdict.listen();
 for (const id of ['recordings-brief', 'pauses-brief', 'tech-brief', 'others-brief']) $(id).after(icon('down'));
 setSpeed(30); colors(); layout(); go(); schedule();

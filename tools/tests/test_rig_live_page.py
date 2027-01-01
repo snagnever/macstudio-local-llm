@@ -1086,6 +1086,47 @@ def test_the_live_text_reads_thinks_and_answers(page):
     assert (after["state"], after["thinking"], after["reply"], found["name"]) == ("Reading the question", "", True, "5. Problem 5")
 
 
+def test_a_recording_shows_its_text_at_each_time(page):
+    found = page("the_text_of_a_recording")
+    assert not found["errors"] and len(found["urls"]) == 2 and found["before"] and found["start"]
+    first, second = (float(url.split("&t=")[1]) for url in found["urls"])
+    assert found["urls"][0].startswith("/api/texts?campaign=alpha&step=b1&t=") and 98 < second - first <= 100  # the next part comes before its time
+    assert found["read"]["stages"] == [["on", "Read", "10 of 20 tokens"], ["later", "Thinking", ""], ["later", "Answer", ""]]
+    assert found["read"]["question"] == "<p>Is 1 odd?</p>" and found["read"]["title"] == "Reading question 1"
+    assert found["part"] == found["back"] == "one two "  # a word comes in whole, and the text goes back with the time
+    assert (found["think"]["thinking"], found["think"]["title"], found["think"]["class"]) == ("one two three four", "Thinking about question 1", "think")
+    assert found["lane"][3].endswith("tokens written")  # the request in the engine is too short for the list, and the record has its tokens
+    assert found["write"]["answer"] == "<p><strong>Yes</strong></p>" and found["write"]["class"] == "write"
+    assert found["done"]["stages"] == [["done", "Read", "20 tokens"], ["done", "Thinking", "28 tokens"], ["done", "Answer", "11 tokens"]]
+    assert found["failed"]["title"] == "Question 2 got no answer" and "did not load" in found["failed"]["question"]
+    assert found["waits"]["title"] == "Question 2 got no answer" and not found["waits"]["hidden"]
+    assert (found["next"]["title"], found["next"]["question"], found["name"], found["asked"]) == ("Thinking about question 3", "<p>Is 3 odd?</p>", "Question 3", 2)
+
+
+def test_a_recording_stops_while_a_person_reads_its_text(page):
+    found = page("a_recording_stops_while_a_person_reads")
+    assert not found["errors"] and found["held"][:3] == [False, "Follow again", "Play"] and found["held"][3] == "one two three four"
+    assert found["follows"][:3] == [True, "Pause to read", "Pause"] and found["moved"] == pytest.approx(1)
+    assert found["plays"] == [True, "Pause to read", "Pause"] and found["seeks"] == [False, "Pause to read", "Play", ""]
+
+
+def test_a_part_of_the_text_that_does_not_come_is_asked_again(page):
+    found = page("a_part_of_the_text_that_does_not_come")
+    assert not found["errors"] and found["first"] == [1, True] and found["then"] == [False, "one two three four"]
+    assert found["left"] and found["aborted"]  # the page is live again
+
+
+def test_a_recording_with_no_text_asks_for_none(page):
+    found = page("a_recording_with_no_text")
+    assert (found["asked"], found["hidden"], found["errors"]) == (0, True, [])
+
+
+def test_an_open_question_has_its_thinking(page):
+    found = page("the_thinking_of_a_question")
+    assert '<details class="thought"><summary>Thinking, 1,234 tokens</summary><pre>a &lt;b>c</pre></details><h3>Answer</h3>' in found["texts"]
+    assert found["closed"] is None and found["open"] == "" and not found["errors"]  # it stays open when the texts are drawn again
+
+
 def test_the_live_text_of_an_engine_with_no_progress(page):
     found = page("an_engine_with_no_progress_and_live_text")
     assert not found["errors"] and not found["engine"] and found["work"] and found["title"] == "Thinking about question 4"

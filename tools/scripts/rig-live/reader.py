@@ -24,7 +24,7 @@ from contextlib import nullcontext
 from pathlib import Path
 from functools import lru_cache
 from statistics import fmean, median
-from typing import Callable, ContextManager, Optional
+from typing import Callable, ContextManager, Iterator, Optional
 
 from catalog import CLOSED, WAITS, Catalog, result_of
 
@@ -41,6 +41,7 @@ LANES = 4
 LANE_MIN, LANE_ANSWER = 2000, 200  # tokens of the prompt, or of the answer. A smaller request is only counted
 NO_DATA_S = 15
 JUST_S = 180  # a step that ended this long before a pause is the one before it. The cooldown of older tools starts after the gap
+TEXTS_KEEP = 200000  # characters in one part of the text of a recording. The last answer of a part can go over it
 TEXT_KEEP = 20000  # characters of the live text that a browser gets when it comes late
 MAC_KEEP_S, MAC_READ = 610, 64_000  # the page draws ten minutes of the sensors. The first look reads this many bytes, not a file of days
 PLAN_MAX = 6  # the page draws each part of a step, so a longer plan is only counted
@@ -1480,7 +1481,7 @@ class Step:
         """`look` is called at each row. It raises Left when nobody waits for the step any more."""
         self.key, paths = self.key_of(campaign, step), files_of(campaign, step)
         if step.get("ended"):
-            paths.pop("text", None)  # the live text is only of the question of now, and its file is half of the work
+            paths.pop("text", None)  # its file is half of the work, and the page asks for its parts with texts()
         self.answers = "answers" in paths
         self.questions = [short(row) for row in questions_of(paths.pop("questions", None))]
         if self.answers:
@@ -1704,6 +1705,89 @@ def steps() -> list[dict]:
     return found
 
 
+# The text of a recording
+
+def starts_in(path: Path) -> list[tuple[float, int, float]]:
+    """(time, place in the file, question) of each answer. Only these lines are parsed, so a file of 20 MB takes some hundredths of a second."""
+    found, place = [], 0
+    try:
+        with path.open("rb") as f:
+            for line in f:
+                if b'"kind": "start"' in line and line.endswith(b"\n"):  # a text has its quotation marks as \\", so it cannot have this
+                    row = json.loads(line)
+                    if number(row.get("t")) is not None and number(row.get("question")) is not None:
+                        found.append((row["t"], place, row["question"]))
+                place += len(line)
+    except (OSError, ValueError):
+        pass
+    return found
+
+
+def answers_from(path: Path, place: int) -> Iterator[dict]:
+    """The answers from a place of starts_in(), one after the other: the rows of tools/bench/probe/live_text.py with the seconds from the
+    start of the answer. An answer with no end did not come."""
+    one, over = None, False
+    with path.open("rb") as f:
+        f.seek(place)
+        for line in f:
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(row, dict) or number(row.get("t")) is None or not line.endswith(b"\n"):
+                continue
+            kind, value, t = row.get("kind"), row.get("value"), row["t"]
+            if kind == "start" and number(row.get("question")) is not None:
+                if one:
+                    yield one
+                one, over = {"question": row["question"], "started": t, "until": t, "ended": False, "read": [], "rows": []}, False
+            elif not one or over or row.get("question") != one["question"]:  # after the end, the rows are of the check
+                continue
+            elif kind in ("think", "answer") and isinstance(value, str) and value:
+                one["rows"].append([round(t - one["started"], 3), 0 if kind == "think" else 1, value])
+                one["until"] = t
+            elif kind == "read" and isinstance(value, list) and len(value) == 3 and all(number(v) is not None for v in value):
+                one["read"].append([round(t - one["started"], 3), *value])
+            elif kind == "end":
+                one["until"], one["ended"], over = t, value is True, True
+    if one:
+        yield one
+
+
+def texts(campaign: Optional[str], step_id: Optional[str], t: float) -> Optional[dict]:
+    """A part of the text of a recording: the answer of the time `t` and the ones after it, until TEXTS_KEEP. The part is good from `from` until
+    `next`, and None is no limit. None when the step has no text."""
+    for folder, document in Registry().load():
+        step = next((s for s in document["steps"] if s["id"] == step_id), None)
+        if document.get("campaign") != campaign or step is None:
+            continue
+        paths, since = files_of(folder, step), (number(step.get("started")) or 0) - 1  # the file keeps the text of an earlier try
+        starts = [one for one in starts_in(paths["text"]) if one[0] >= since] if "text" in paths else []
+        if not starts:
+            return None
+        first = max(0, sum(one[0] <= t for one in starts) - 1)
+        asked = {row["question"]: row.get("text") for row in questions_of(paths.get("questions"))}
+        tries, size = [], 0
+        for one in answers_from(paths["text"], starts[first][1]):
+            tries.append({**one, "text": asked.get(one["question"])})
+            size += len(tries[-1]["text"] or "") + sum(len(row[2]) for row in one["rows"])
+            if size >= TEXTS_KEEP:
+                break
+        after = first + len(tries)
+        return {"from": starts[first][0] if first else None, "next": starts[after][0] if after < len(starts) else None, "tries": tries}
+    return None
+
+
+def thinking_in(path: Optional[Path], wanted: int) -> Optional[str]:
+    """The thinking of the last answer of a question that came to its end."""
+    for _, place, asked in reversed(starts_in(path) if path else []):
+        if asked == wanted:
+            one = next(answers_from(path, place))
+            if one["ended"]:
+                return "".join(value for _, part, value in one["rows"] if part == 0) or None
+    return None
+
+
 def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Optional[dict]:
     """The texts of one question of a quality test and of its answer, or None when the step does not have it."""
     for folder, document in Registry().load():
@@ -1721,6 +1805,7 @@ def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Op
             ("reason", "grade_reason"), ("error", "error"))}}
         texts = {name: None if value is None else str(value) for name, value in texts.items()}
         return {"question": wanted, **{name: no_paths(value) if value and name in ("reason", "error") else value for name, value in texts.items()},
+                "thinking": thinking_in(paths.get("text"), wanted) if row else None,
                 "check": check_of(row) if row and isinstance(row.get("grade_detail"), dict) else None}
     return None
 
@@ -1813,5 +1898,5 @@ def replay(campaign: Optional[str], step_id: Optional[str],
         return {"now": time.time(), "campaigns": [entry(d, registry.live(d), f) for f, d in found],
                 "finished": catalog.finished(),
                 "campaign": campaign_of(document, registry.live(document), folder), "situation": None, "mac": sensors_in(folder, step),
-                "step": {**named(document, step), **data}}
+                "step": {**named(document, step), **data, "texts": bool((text := files_of(folder, step).get("text")) and text.is_file())}}
     return None
