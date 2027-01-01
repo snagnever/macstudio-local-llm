@@ -91,10 +91,10 @@ LIST_LINKS = ("plans", "reports", "demos", "prs", "references")
 CAMPAIGN_KEYS = ("id", "short_title", "title", "status", "track", "topics", "created", "started", "finished",
                  "compute_hours", "tokens_out", "tokens_in", "plain_question", "about", "plain_result", "question", "verdict", "waiting_for",
                  "next_step", "models", "runtimes", "compares", "machine", "metrics",
-                 "links", "depends_on", "superseded_by", "parts", "notes")
+                 "links", "depends_on", "superseded_by", "parts", "old_tests", "notes")
 LINK_KEYS = ("plans", "summary", "reports", "demos", "prs", "branch", "references")
 BACKLOG_KEYS = ("id", "title", "status", "track", "topics", "created", "question", "models",
-                "runtimes", "references", "notes")
+                "runtimes", "references", "old_tests", "notes")
 
 
 @dataclass(frozen=True)

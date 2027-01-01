@@ -6,7 +6,8 @@ paths, not "see above".
 ```text
 You run the campaign bench/<id> on this Mac Studio, in this worktree, on the branch <branch>.
 
-READ FIRST: AGENTS.md ("Share the rig", "Official drivers"), bench/<id>/plan.md, tools/bench/README.md.
+READ FIRST: AGENTS.md ("Share the rig", "Official drivers"), bench/<id>/plan.md, tools/bench/README.md,
+docs/standard-benchmarks.md, docs/rig-tests.md.
 
 APPROVED BY THE USER on <date>: "<words of the user>". This covers <arms, downloads in GB, installs, hours without the driver>.
 NOT APPROVED: <push, a new slot, a second round, sudo, ...>. For these, stop and ask.
@@ -17,7 +18,8 @@ what was tested without the rig, and what was never tested>.
 ORDER
 1. rig status. If a campaign, a hold or another model than <slot> runs, stop and report.
 2. <downloads and installs, with revision and SHA-256>
-3. campaign.py ready <id>, then campaign.py status <id> running.
+3. Compare each test and limit of the plan and the queues with docs/standard-benchmarks.md and docs/rig-tests.md. If one differs with no
+   reason in the plan, stop and report: do not correct it alone. Then campaign.py ready <id>, and campaign.py status <id> running.
 4. rig hold <id>. <If speed is measured: ~/rig-drivers/embed-service.sh stop>
 5. Smoke: <command>. Go on only if <checks>.
 6. <each queue: command, content, expected time>

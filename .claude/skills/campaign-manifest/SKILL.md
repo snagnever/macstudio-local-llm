@@ -54,6 +54,9 @@ Required in every manifest: `id`, `title`, `status`, `track`, `topics`, `created
 - `tokens_out` and `tokens_in` are optional whole numbers: the tokens the models generated and
   read, as the result files record them. `runtime.py --write` sets them too.
 - Optional text: `question`, `verdict`, `notes`. Quote a value that contains a colon or starts with a number.
+- `old_tests` is optional, also for an idea: the reason to keep a test that another one
+  [replaced](../../../reports/README.md#when-a-test-replaces-another-one), or to name it. The build warns about such a test without a reason, until the
+  campaign starts. Example: `old_tests: {tool-sessions: 'The engine is new, and 20 equal sessions can show a rare failure'}`.
 - Optional lists: `models`, `runtimes`, `depends_on` (campaign ids), `metrics`, `parts`.
 - `models` has `qwen3.8-flash-next` for every Flash-Next campaign. Add `swift-1.5-flash-next` when an arm ran the Swift 1.5
   weights (AGENTS.md, "Model names"), and name the weights in `question` and `verdict`.
@@ -222,7 +225,7 @@ status. `campaign.py status` and `close` remove the campaign that no longer wait
 Do this for an older plan too: a rule can be newer than the plan.
 
 1. Compare the plan and the scripts with the present AGENTS.md ("Campaigns are self-contained", "Share the rig", "Long work on
-   the rig") and with `tools/bench/README.md`.
+   the rig") and with `tools/bench/README.md`. Compare each test and limit with `docs/standard-benchmarks.md` and `docs/rig-tests.md`.
 2. Run `campaign.py ready <id>` and fill what it lists. `PLAN` in `tools/campaigns/campaign.py` has the text of each section of a plan.
    The command reads only the files: it does not judge the design. `status <id> approved` shows the same list.
 

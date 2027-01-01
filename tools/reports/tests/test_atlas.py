@@ -23,6 +23,10 @@ def data(real):
     return copy.deepcopy(real[0])
 
 
+def replaced(d):
+    return next(t for t in d["rig"]["tests"] if t.get("replaced"))
+
+
 def today_tests(data):
     return [t for t in data["rig"]["tests"] if t.get("today")]
 
@@ -65,6 +69,10 @@ def test_every_link_inside_the_page_has_a_target():
     (lambda d: today_tests(d)[0]["today"].update(draw="castle"), "unknown drawing castle"),
     (lambda d: d["rig"]["page"]["today"]["groups"].append("Empty"), "no test in the group Empty"),
     (lambda d: today_tests(d)[0].update(state="dropped"), "is in the table of today with the state dropped"),
+    (lambda d: replaced(d)["replaced"].pop("since"), "replaced: no since"),
+    (lambda d: replaced(d)["replaced"].update(by="battery-264"), "replaced: battery-264 is not a standard test"),
+    (lambda d: replaced(d)["replaced"].update(words="(a"), "replaced: words: "),
+    (lambda d: replaced(d).update(state="standard"), "replaced: the state is standard"),
     (lambda d: d["rig"]["cited"][0].update(public=["no-such-test"]), "rig cited: no public benchmark"),
     (lambda d: d["cards"]["rows"][0]["scores"].update({"no-such-model": 1}), "unknown model no-such-model"),
 ])

@@ -1,4 +1,6 @@
 # The tests of this repository. Read by tools/reports/atlas.py. States: see STATES there.
+# replaced: the test that took its place (by), the day (since) and the words that name it in a plan (a regular expression). tools/campaigns/build.py warns
+#   when a campaign that waits, or an idea, has these words. Add it in the change that replaces a standard test.
 # today: the row of the test in the first table of the page. Its state comes from `state`. draw: a drawing of atlas_drawings.py.
 # room: our best percentage for the first chart. weights: a pack of catalog.weights in tools/reports/stacks.yaml. cited: a note quotes a published score, and nothing ran here.
 page:
@@ -398,6 +400,7 @@ tests:
     name: Tool-call sessions, 20 sessions
     state: regression
     used: October to December 2026
+    replaced: {by: tool-eval, since: '2026-12-29', words: '\b19 (of|de) (the )?20\b|\b20 (tool[- ](call )?)?(sessions|sess[oõ]es)\b|tool_loop'}
     line: '[tool-eval-bench](#rig-tool-eval) replaced it on 2026-12-29. It stays for a new engine, and for an agent that sends its own sampling.'
     public: []
     tests: 'A loop of 4 or 5 turns with tools: read a file, search, test, record the final values. One wrong turn fails the session.'
@@ -604,6 +607,7 @@ tests:
     name: Battery of 264 questions
     state: dropped
     used: October to December 2026
+    replaced: {by: lcb-hard, since: '2026-12-29', words: '\b(of|de) 264\b|\b264[- ](questions?|quest[oõ]es)\b'}
     line: GPQA 50, LiveCodeBench 50 and HumanEval 164 in one total. It chose every slot of December 2026, and the driver is at its ceiling.
     public:
       - gpqa-diamond
@@ -633,6 +637,7 @@ tests:
     name: LiveCodeBench, 50 mixed problems
     state: dropped
     used: May to December 2026
+    replaced: {by: lcb-hard, since: '2026-12-29', words: '\b(LiveCodeBench|LCB) 50\b|lcb-mixed-50'}
     line: The driver has 50 of 50. The 100 hard problems replaced it.
     public:
       - livecodebench
