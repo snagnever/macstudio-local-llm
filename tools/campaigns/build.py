@@ -21,6 +21,7 @@ sys.path.append(str(HERE.parent / "reports"))
 import page  # noqa: E402
 from index import build_index, dump_json, render_html  # noqa: E402
 from load import load_all, next_ids  # noqa: E402
+from readiness import read_all  # noqa: E402
 from technical import technical  # noqa: E402
 
 
@@ -38,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     if any(i.level == "error" for i in issues):
         return 1
 
-    index = build_index(campaigns, backlog, next_ids(root))
+    index = build_index(campaigns, backlog, next_ids(root), read_all(root, campaigns))
     template = (HERE / "template.html").read_text(encoding="utf-8")
     outputs = {
         root / "reports" / "campaigns.json": dump_json({**index, "technical": technical(root)}),  # for the live page only

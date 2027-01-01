@@ -149,6 +149,20 @@ approve or choose, because the page shows it under "Waiting for you". Use `user`
 answer. Change both fields when a step is done. The build warns when a campaign waits for `campaign` and every campaign in
 its `depends_on` is closed.
 
+### Readiness
+
+The build joins the status, `waiting_for` and the check of `campaign.py ready` in one value, `readiness`. Nobody writes it in a manifest. The tab "Next steps" of
+the tracker and the list "Next" of the live page show it. The rules are in `tools/campaigns/readiness.py`:
+
+| `readiness` | The campaign | The tracker | The live page |
+| --- | --- | --- | --- |
+| `approval` | is `proposed`, or has `user` in `waiting_for` | "Waiting for you" | "Needs a decision" and the other needs |
+| `preparing` | is `approved` or `blocked`, and the check finds something missing | "Approved, in preparation" | what it needs |
+| `ready` | is `approved`, and the check finds nothing | "Ready to start" | "Ready to start" |
+
+A `proposed` campaign waits for the yes of the user also when `user` is not in the list. Put `user` in the list and the approval in `next_step`, because
+the page shows that sentence. `missing` has what the check found. `ready` does not say that the rig is free.
+
 ## Data the tracker reads
 
 The page shows only what the manifest and the result files give it. A missing input leaves a blank.
@@ -157,7 +171,8 @@ The page shows only what the manifest and the result files give it. A missing in
 | --- | --- | --- |
 | `status`, `track`, `topics`, `models`, `runtimes` | manifest | Filters, the Kanban column, the timeline group |
 | `title`, `id`, `question`, `verdict`, `next_step`, `notes`, `topics`, `models`, `runtimes` | manifest | The text that the search box reads. Words match in any order. `id:<campaign id>` finds one campaign |
-| `waiting_for`, `next_step` | manifest | The list "Waiting for you", and the next step in the table, the detail panel and the Kanban card |
+| `status`, `waiting_for`, the plan, `scripts/` and the records of the weights | manifest and files | [Readiness](#readiness): the groups of "Next steps" and the list "Waiting for you" |
+| `waiting_for`, `next_step` | manifest | The next step in the table, the detail panel and the Kanban card |
 | `created`, `started`, `finished` | manifest | Period, calendar days, the timeline bar |
 | `verdict`, `question`, `notes` | manifest | Table and detail panel |
 | `metrics` | manifest | Headline numbers in the detail panel |

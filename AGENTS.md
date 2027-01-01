@@ -166,6 +166,8 @@ Keep it current in the same change as the work, at each of these steps:
   `one_off: true`. The build warns about any other name.
 - A campaign in `proposed`, `approved` or `blocked` says what it waits for in `waiting_for` and `next_step`. Use the value `user`
   when it needs an approval or a choice of the user: the tracker lists it under "Waiting for you".
+- **What is ready to start** is calculated, not written: `readiness` joins the status, `waiting_for` and the check of `campaign.py ready`. The tracker and
+  the live page show the same answer ([rules](.claude/skills/campaign-manifest/SKILL.md#readiness)). A `proposed` campaign always waits for the user.
 - Give each campaign a `short_title` of at most 40 characters. The live page of the rig shows it in place of the long title.
 - Give a campaign that runs on the rig a `plain_question` and an `about`: the live page starts with them, and a person with a link does not know the
   project. The rules are in [The words of a campaign](tools/scripts/rig-live/README.md#the-words-of-a-campaign). To close it, give its

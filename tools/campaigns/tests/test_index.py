@@ -4,7 +4,7 @@ from schema import normalize
 CAMPAIGN_KEYS = {"id", "short_title", "title", "status", "track", "topics", "plain_question", "about", "plain_result", "created", "started", "finished",
                  "question", "verdict", "models", "runtimes", "compares", "machine", "metrics", "parts",
                  "depends_on", "superseded_by", "notes", "source", "links", "days", "compute_hours",
-                 "tokens_out", "tokens_in", "waiting_for", "next_step"}
+                 "tokens_out", "tokens_in", "waiting_for", "next_step", "readiness", "missing"}
 REPO = "https://github.com/snagnever/macstudio-local-llm"
 BLOB = f"{REPO}/blob/main/bench/c1/"
 
@@ -31,6 +31,11 @@ def test_minimal_unknown_campaign_gets_all_defaults():
 def test_waiting_for_and_next_step_reach_the_page():
     c = build_index([camp(waiting_for=["user"], next_step="Choose the judge")], [])["campaigns"][0]
     assert (c["waiting_for"], c["next_step"]) == (["user"], "Choose the judge")
+
+
+def test_the_readiness_reaches_the_page():
+    found = build_index([camp(), camp("c2")], [], [], {"c1": {"readiness": "preparing", "missing": ["scripts/: no file"]}})["campaigns"]
+    assert {c["id"]: (c["readiness"], c["missing"]) for c in found} == {"c1": ("preparing", ["scripts/: no file"]), "c2": (None, [])}
 
 
 def test_links_are_resolved():

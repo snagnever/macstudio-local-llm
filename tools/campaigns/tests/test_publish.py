@@ -40,7 +40,8 @@ def test_the_workflow_builds_the_tracker_before_it_copies_reports():
 
 
 @pytest.mark.parametrize("path", ["bench/*/campaign.yaml", "bench/backlog.yaml", "tools/campaigns/**", "tools/reports/pages.yaml",
-                                  "tools/reports/page*", "tools/reports/covers.py"])
+                                  "tools/reports/page*", "tools/reports/covers.py", "bench/*/*.md", "bench/*/scripts/**",
+                                  "tools/scripts/rig-weights.tsv", "tools/scripts/rig-drivers/manifest.tsv"])
 def test_a_change_of_an_input_publishes_the_site(path):
     assert path in WORKFLOW[True]["push"]["paths"]  # YAML 1.1 reads the key `on` as True
 

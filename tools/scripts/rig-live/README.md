@@ -99,7 +99,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   campaign tracker.
 - **"All Benchmark Campaigns"**, at the end of that part, opens a list with three groups. "Now" has the campaign that runs and the ones that wait
   for their next test. "Next" has the campaigns that did not start: the number is the order of the list `next` in
-  [`bench/backlog.yaml`](../../../bench/backlog.yaml), and a campaign with a gray circle is not in that list. "Finished" has all the finished ones.
+  [`bench/backlog.yaml`](../../../bench/backlog.yaml), and a campaign with a gray circle is not in that list. At the right, "Ready to start" marks an approved campaign with nothing missing in its files.
+  The other rows say what the campaign needs ([how it is calculated](../../../.claude/skills/campaign-manifest/SKILL.md#readiness)). "Finished" has all the finished ones.
   "Watch 3 recordings" marks a campaign that has recordings, and a click opens it. When there is only one recording, the click plays it.
 - **The colors of the models** in the result are blue, pink, olive, violet and ochre, in the order of the queue. A model
   has the same color in the whole page, and its name is always beside it. After the fifth model, the bars are gray. When the sides of a `plain_result`
@@ -666,7 +667,7 @@ Every time is in epoch seconds.
 ```text
 snapshot  = {now, local, campaigns, next, campaign, notes, situation, mac, step}
 campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
-next      = null | [{id, title, name, place, waiting_for, after: [names], next_step}]   null: the list was never read
+next      = null | [{id, title, name, place, waiting_for, after: [names], next_step, readiness: null | "approval" | "preparing" | "ready"}]   null: the list was never read
 campaign  = {id, title, name, live, running, closed, regraded, energy_price: null | {usd_per_kwh, without_taxes}, pauses, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
 notes     = [{t, agent: null | name, text, phase: null | id}]   what the agent wrote with `rig note`, the oldest first. The last 200, at most 280 characters each
 usage     = [{test, unit: "question"|"task", common, all, models: [{model, step, effort, answers, cut, total_written, total_read, written, thinking, time_s,

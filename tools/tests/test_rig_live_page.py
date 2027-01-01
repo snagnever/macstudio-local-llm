@@ -593,7 +593,8 @@ def test_the_screen_with_all_the_campaigns(page):
     assert first["now"] == [["a", "row live", "#campaign=alpha", ["", "Short", "Splash 1.7.7 against 1.6.1", "Watch live"]],
                             ["a", "row", "#campaign=beta", ["", "Beta", "Is it fast?", "Waits for its next test"]]] and first["leave"] == "Back to live"
     assert first["next"] == ["The list of the next campaigns is not here yet."]
-    assert second["next"][0] == ["1", "Beta", "Approve it", "TrackerNeeds a decision, installation"] and second["next"][3][3] == "TrackerNot ready"
+    assert second["next"][0] == ["1", "Beta", "Approve it", "TrackerNeeds a decision, installation"]
+    assert [row[3] for row in second["next"][1:]] == ["TrackerAfter Beta and Alpha", "TrackerReady to start", "TrackerIn preparation", "TrackerNeeds a decision, scripts"]
     assert second["leave"] == "Back to the last campaign"
     assert second["now"][0][3] == ["No campaign runs."] and second["old"] == [["a", "row blank", TRACKER + "old", ["", "Name of old", "Is it old?", "1 December 2026No recording"]]]
 
