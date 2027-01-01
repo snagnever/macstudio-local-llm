@@ -1,0 +1,14 @@
+# Written by iterate.py.
+#: i3 | Iteration 3: draft v12, pack GSQ-RCO IQ3_XXS against pack GSQ-RCO IQ3_XXS
+#: i3 gsq-speed-131072-i3s1 | pack GSQ-RCO IQ3_XXS: agent turn at 128K, start 1
+i3 gsq-speed-131072-i3s1 bash scripts/run-arm.sh gsq speed 131072 i3s1
+#: i3 v12_gsq-speed-131072-i3s1 | draft v12, pack GSQ-RCO IQ3_XXS: agent turn at 128K, start 1
+i3 v12_gsq-speed-131072-i3s1 bash scripts/run-arm.sh v12_gsq speed 131072 i3s1
+#: i3 v12_gsq-speed-131072-i3s2 | draft v12, pack GSQ-RCO IQ3_XXS: agent turn at 128K, start 2
+i3 v12_gsq-speed-131072-i3s2 bash scripts/run-arm.sh v12_gsq speed 131072 i3s2
+#: i3 gsq-speed-131072-i3s2 | pack GSQ-RCO IQ3_XXS: agent turn at 128K, start 2
+i3 gsq-speed-131072-i3s2 bash scripts/run-arm.sh gsq speed 131072 i3s2
+#: i3 gsq-decode-131072-i3s1 | pack GSQ-RCO IQ3_XXS: 8 types of text, start 1
+i3 gsq-decode-131072-i3s1 bash scripts/run-arm.sh gsq decode 131072 i3s1
+#: i3 v12_gsq-decode-131072-i3s1 | draft v12, pack GSQ-RCO IQ3_XXS: 8 types of text, start 1
+i3 v12_gsq-decode-131072-i3s1 bash scripts/run-arm.sh v12_gsq decode 131072 i3s1

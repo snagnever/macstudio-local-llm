@@ -1,7 +1,7 @@
 {
-  "n": 2,
+  "n": 3,
   "best": "gsq",
-  "candidate": "v13_gsq",
-  "change": "v13",
-  "hours_at_start": 0.81
+  "candidate": "v12_gsq",
+  "change": "v12",
+  "hours_at_start": 1.44
 }
