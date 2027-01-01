@@ -133,7 +133,7 @@ pages:
 
   # ---- weights and memory
   flashnext-ngram-q8-results.html:
-    {frame: full, category: memory, composition: 1, seed: ngramq8, date: 2026-12-30,
+    {frame: full, category: memory, composition: 1, seed: ngramq8, date: 2026-12-31,
      title: "A more precise n-gram table costs Flash-Next Swift 1.5 only disk space",
      summary: "Splash reads the table from the SSD: 26 GB more disk, the same memory and speed, and a small gain. 5-bit experts take 28 GB more memory and write about 10% slower, for a tie on 264 questions."}
   flashnext-ngram-table-q8.html:
