@@ -35,7 +35,8 @@ the yes, because the user has not seen the arms, the rule or the time.
 
 For an older plan, do steps 1 to 3 again: versions, rules and baselines can be newer than the plan. When the plan records the yes of the
 user to this design and these steps change nothing in it, go to step 5. A newer rule of the repository that touches the plan is a change.
-Then send a short card: the question, the changes, the parts that they touch, the time and what needs a yes. Link the plan for the rest.
+Then send a short card: the question, the changes, the parts that they touch, the [table of the stages](#the-table-of-the-stages), the
+time and what needs a yes. Link the plan for the rest.
 
 While a card waits for its answer, nothing starts on the rig, also not a download that the user approved before.
 
@@ -60,12 +61,34 @@ A message in the chat, in the language of the user, with these parts in this ord
 | **Arms** | Table: model with its variant, pack, engine and version, effort, and "runs" or the link of the stored record |
 | **Baseline** | Each setting that differs between the arms and is not the object of the test |
 | **Settings** | Sampling, effort and engine flags, each with the source read today |
-| **Rule** | The limit, the noise beside it, and the next step for each result |
-| **Time** | Hours of rig, hours without the driver, and the record behind the estimate |
+| **Stages** | The [numbered table](#the-table-of-the-stages) of all the stages |
+| **Rule** | For each limit of the table: the reason, and the noise beside it with its record |
+| **Time** | Total hours of rig, hours without the driver, and the record behind the estimate |
 | **Out** | What the campaign does not measure |
 | **Needs your yes** | Downloads in GB, installs, `sudo`, commit, push |
 
 The last line is one question that names what the yes starts. Then end the turn.
+
+### The table of the stages
+
+**Every card of a campaign, a test or a benchmark has this table,** also the short card of an older plan and the card of a new stage.
+It lists all the stages in the order of the run, from the preparation to the last test, with one row for each stage:
+
+| # | Stage | What it does | What it finds out | Decision | Estimated time |
+|---|---|---|---|---|---|
+| 0 | Preparation | Writes the scripts, installs the engine, downloads the pack (GB) | — | **Goes on:** the hashes are right. **If not:** stops | Depends on the network |
+| 1 | Speed | Measures 32K and 128K | Is the speed useful for daily work? | **Goes on:** 20 tok/s or more at 128K. **If not:** closes the campaign | 2 h |
+| 2 | Quality | 25 very hard code problems | Does the model come near the driver? | **22 or more:** proposes the 100 problems. **20 or 21:** the user decides. **19 or less:** closes the campaign | 4 to 5 h |
+
+- The rows above are an example. Write the table in the language of the user, and translate the headers.
+- **What it finds out:** one question, which the limit in "Decision" answers. Only the preparation has "—". Another stage with no question of
+  its own is a candidate to remove.
+- **Decision:** the limit, and what happens after each result: goes on, stops and asks the user, or closes the campaign. The last stage has
+  the next step for each result.
+- **Estimated time:** each stage has its own time. When no record supports it, say that it is a guess. When the time is not known, say what
+  it depends on.
+- Keep the cells short. The noise and the reason of a limit go in "Rule".
+- When an answer of the user changes a stage, send the whole table again, not only the row that changed.
 
 ## Excuses
 
@@ -82,4 +105,4 @@ The last line is one question that names what the yes starts. Then end the turn.
 
 - **A limit does not change after the first result.** When the user changes it, the summary gives both verdicts: with the old limit and
   with the new one, and the date of the change.
-- A new stage or arm after the start gets its own card.
+- A new stage or arm after the start gets its own card, with the [table of the stages](#the-table-of-the-stages).
