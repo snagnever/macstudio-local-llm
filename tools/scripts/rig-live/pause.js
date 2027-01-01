@@ -37,7 +37,7 @@ const rest = (() => {
      temperature of the chip is a line that gets paler when it cools. They have no scale: the value is beside the end of each one. A row is [t, chip in C, W]. */
   const HIGH = 88, WATTS = 130, CHIP = [30, 100], COOL = 38, HOT = 72, ROOM = 74;  // in px, W, and C. HIGH is in index.html too. ROOM: the width of a value
   const upC = c => HIGH * Math.max(0, Math.min(1, (c - CHIP[0]) / (CHIP[1] - CHIP[0])));
-  const warm = c => `color-mix(in oklab,var(--heat) ${Math.round(100 * Math.max(0, Math.min(1, (c - COOL) / (HOT - COOL))))}%,var(--cool))`;
+  const warm = c => `color-mix(in oklab,var(--chip-hot) ${Math.round(100 * Math.max(0, Math.min(1, (c - COOL) / (HOT - COOL))))}%,var(--chip-cool))`;
   const valueTag = () => { const words = el('span'), sign = el('i'); return {node: make('span', 'value-of', sign, words), put(said, ink, place) { text(words, said); sign.style.background = ink; Object.assign(this.node.style, {left: 'auto', right: 'auto', ...place}); this.node.hidden = false; }}; };
   function traceOf(id, label) {
     const svg = svgNode(label), chip = valueTag(), watts = valueTag();

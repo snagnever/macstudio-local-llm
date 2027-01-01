@@ -673,10 +673,16 @@ def test_the_energy_of_a_pause(page):
     assert (power[0], chip[0]) == ("6 W", "44 °C") and power[1] == chip[1] != "auto"
     assert float(chip[3][:-2]) - float(power[3][:-2]) >= 18  # one does not cover the other
     for svg in (test["svg"], pause["svg"]):
-        assert "NaN" not in svg and "undefined" not in svg and "Infinity" not in svg and "var(--heat)" in svg
+        assert "NaN" not in svg and "undefined" not in svg and "Infinity" not in svg and "var(--chip-hot)" in svg
     assert 'class="limit"' in pause["svg"] and 'class="limit"' not in test["svg"]
     assert "the next test starts below 50 °C." in first["words"]
     assert found["next"]["same"] and "43 °C" in [t[0] for t in found["next"]["traces"][1]["tags"]]
+
+
+def test_the_colours_of_the_pause_do_not_reach_the_text_of_the_model():
+    roots = re.findall(r":root[^{]*\{([^}]*)\}", (TOOLS / "scripts/rig-live/index.html").read_text())
+    assert sum("--chip-cool:" in root for root in roots) == 2  # light and dark
+    assert not any(re.search(r"--cool\s*:", root) for root in roots)  # talk.js has its own value for a place that does not set --cool
 
 
 def test_a_pause_with_a_part_of_its_sensors(page):
