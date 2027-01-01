@@ -114,6 +114,7 @@ Feito no MacBook em 01/01, fora do rig:
 |---|---|---|
 | The design: arms, settings, rule and rig time | 2027-01-01 | "Aprovo tudo", em resposta ao cartão |
 | The execution: up to 5 builds on the MacBook and their copy to the rig (about 2 GB), up to 9 h without the driver and the embeddings, running before `embed-anerun`, `deepseek-1214-sushi` and `muse-glimmer`, a linked session on the rig, and commit, push and pull request in this repository | 2027-01-01 | as mesmas |
+| The start of the session on the rig, after `deepseek-1214-sushi`, which has priority. This replaces the order of the row above | 2027-01-01 | "pode, masconverse com a sessao deepseek que logo vai rodar la tbm, ela tem prioridade" |
 
 **Not approved:** `sudo`, a macOS update, a change of slot, a pull request or a comment in the repository of Splash, another candidate, a deletion on the rig, and more than 9 h.
 
