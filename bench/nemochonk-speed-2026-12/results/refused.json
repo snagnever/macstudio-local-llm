@@ -1,0 +1,11 @@
+{
+  "refused": [],
+  "smoke": [
+    "base: ok",
+    "v13: ok",
+    "v12: ok",
+    "gsq: ok",
+    "kv16: ok",
+    "st16: ok"
+  ]
+}

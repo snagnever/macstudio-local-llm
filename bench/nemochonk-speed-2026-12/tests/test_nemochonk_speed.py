@@ -9,6 +9,7 @@ import pytest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
+import complete_draft  # noqa: E402
 import iterate  # noqa: E402
 
 K32, K128 = iterate.K32, iterate.K128
@@ -43,7 +44,29 @@ def test_the_base_is_the_recorded_configuration_of_splash():
 @pytest.mark.parametrize("config,new", [("v13", "8375e95cf68cea0799bb400d3aa26ba2b9715842"), ("v12", "4afc550a34ad3ccc8af2ae3c1f937b8ce724abbf")])
 def test_a_draft_changes_only_the_draft(config, new):
     added, removed = changed(config)
-    assert len(added) == len(removed) == 1 and added[0].endswith(f"DFlash2-{config}/snapshots/{new}")
+    assert len(added) == len(removed) == 1 and added[0].endswith(f"nemochonk-speed-2026-12/NemoChonk-Nano-95B-A7B-DFlash2-{config}-{new}")
+
+
+@pytest.mark.parametrize("name", ["v13", "v12"])
+def test_a_completed_draft_keeps_every_field_of_the_author(tmp_path, name):
+    source = {f: f"tlwu {f}" for f in complete_draft.FIELDS}
+    author = {"hidden_size": 3072, "dflash_config": {"arch": "X"}}
+    for (repo, revision), config in ((complete_draft.SOURCE, {**source, "hidden_size": 1, "other": 1}), (complete_draft.DRAFTS[name], author)):
+        folder = complete_draft.snapshot(tmp_path / "hub", repo, revision)
+        folder.mkdir(parents=True)
+        (folder / "config.json").write_text(json.dumps(config))
+        (folder / "model.safetensors").write_text(repo)
+    for _ in (1, 2):  # a second run changes nothing
+        made = complete_draft.make(name, tmp_path / "hub", tmp_path / "out")
+    assert json.loads((made / "config.json").read_text()) == {**author, **source}
+    assert json.loads((folder / "config.json").read_text()) == author
+    assert (made / "model.safetensors").read_text() == complete_draft.DRAFTS[name][0]
+    assert server(name)[server(name).index("--draft-model") + 1].endswith(made.name)
+
+
+def test_a_field_of_the_author_is_never_replaced():
+    with pytest.raises(ValueError, match="attention_bias"):
+        complete_draft.completed({"attention_bias": True}, {f: 0 for f in complete_draft.FIELDS})
 
 
 def test_a_pack_a_format_and_a_version_change_only_themselves():

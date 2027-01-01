@@ -43,4 +43,4 @@ depends_on:
 - nemochonk-speed-2026-12
 superseded_by: null
 parts: []
-notes: 'Replaces the backlog idea nemochonk-splash-kernels. The tool make tune-kernels no longer exists: Splash 1.3.1 removed it (PR 346). PR 1616 is out because it acts only on MXFP4, the format of the experts of the oQ4e pack: test it if NemoChonk-Nano keeps that pack. PR 1453 is out because its author measures no change with one request at a time.'
+notes: 'Replaces the backlog idea nemochonk-splash-kernels. The tool make tune-kernels no longer exists: Splash 1.3.1 removed it (PR 346). PR 1616 is out because it acts only on MXFP4, the format of the experts of the oQ4e pack: test it if NemoChonk-Nano keeps that pack. PR 1453 is out because its author measures no change with one request at a time. The idea had a second part, to measure the kernel choices of Splash and change the row of the M4 Max: it is not in this campaign.'
