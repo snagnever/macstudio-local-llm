@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = ['format.js', 'motion.js', 'talk.js', 'pause.js', 'check.js', 'cost.js', 'speed.js', 'result.js', 'agent.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'motion.js', 'talk.js', 'replay.js', 'pause.js', 'check.js', 'cost.js', 'speed.js', 'result.js', 'agent.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -39,8 +39,8 @@ const env = {window: {}, localStorage, document, location, navigator, history, E
   getComputedStyle: () => ({getPropertyValue: name => name}), devicePixelRatio: 1, innerWidth: 1000, innerHeight: 800, scrollY: 0, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
 if (scenario.startsWith('first_view')) ({first_view_none: () => { delete kept.phases; }, first_view_old: () => { kept.phases = 'gone'; }, first_view_closed: () => { localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); }; }})[scenario]();
-const start = () => new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents, cost};`)(...Object.values(env));
-const {clock, store, draw, contents, cost} = start();
+const start = () => new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents, cost, setSpeed};`)(...Object.values(env));
+const {clock, store, draw, contents, cost, setSpeed} = start();
 function startAgain() {  // the browser opens the page again: only what it kept is still there
   frames = []; timers = [];
   for (const id of Object.keys(ids)) delete ids[id];
@@ -98,6 +98,20 @@ function speaking(fields = {}) {
 }
 const more = text => sources.at(-1).send('update', {step: {fields: {}, add: {}, requests: [], text}});
 const answerAsked = (text = 'Is 4 odd?') => asked.filter(a => a.url.startsWith('/api/question')).at(-1).answer({question: 4, text, answer: null});
+/* A recording with the text of three questions, which the service gives in two parts. It does not play. */
+const PARTS = t0 => {
+  const row = {text: 'Is 1 odd?', ended: true, read: [[1, 0, 20, 4], [2, 20, 20, 4]], rows: [[3, 0, 'one two '], [4, 0, 'three four'], [6, 1, '**Yes**']]};
+  return [{from: null, next: t0 + 100, tries: [{...row, question: 1, started: t0 + 10, until: t0 + 50}, {...row, question: 2, started: t0 + 60, until: t0 + 90, ended: false, text: null}]},
+    {from: t0 + 100, next: null, tries: [{...row, question: 3, started: t0 + 100, until: t0 + 150, text: 'Is 3 odd?'}]}];
+};
+async function playing(texts = true) {
+  const test = copy(replay), t0 = test.step.started, [first] = test.step.requests, parts = () => asked.filter(a => a.url.startsWith('/api/texts'));
+  Object.assign(test.step, {texts, records: [{kind: 'question', test: 'gpqa', question: 1, of: 3, t: t0 + 50, prompt: 20, output: 40, thinking: 30, correct: true, failed: false}],
+    requests: [{...copy(first), id: 7, lane: 0, prompt: 20, cached: 0, thinking: null, start: t0 + 200, end: t0 + 250, phases: [[t0 + 200, 'write']], points: [[t0 + 200, 20, 0], [t0 + 250, 20, 9]]}]});
+  await visit('#replay=alpha/b1');
+  asked.find(a => a.url.startsWith('/api/replay')).answer(test); await run(.25); clock.playing = false; await run(.25);
+  return {t0, parts, go: async s => { clock.t = t0 + s; await run(.5); }};
+}
 /* The three stages of the live text: the state (on, done, later or bad), the word and the number. Their marks are the ones of the drawing. */
 const signOf = node => node.children[0]?.class ?? '';
 const stages = () => ($('talk-hold').earlier ?? []).filter(s => !s.hidden).map(({class: kind, children: [, word, count]}) => [kind || 'done', word.textContent, count.textContent]);
@@ -334,6 +348,43 @@ const SCENARIOS = {
     sources[0].send('snapshot', data); await run(.5); recorded(...data.campaign.steps.map(s => s.id)); await run(1);
     const few = list(); $('older').onclick(); await run(1);
     return shown({few, every: list()});
+  },
+  async the_text_of_a_recording() {
+    const {t0, go, parts} = await playing(), out = {};
+    out.urls = parts().map(a => a.url); await go(5); out.before = said().hidden;
+    parts()[0].answer(PARTS(t0)[0]); await run(.5); out.urls.push(...parts().slice(1).map(a => a.url)); out.start = said().hidden;
+    await go(11.5); out.read = said();
+    await go(13.85); out.part = said().thinking; await go(15); out.think = said(); out.lane = lane(0);
+    await go(16); out.write = said(); await go(55); out.done = said(); await go(13.85); out.back = said().thinking;
+    await go(95); out.failed = said(); await go(105); out.waits = said();  // the next part did not come yet
+    parts()[1].answer(PARTS(t0)[1]); await run(.5); out.next = said(); out.name = $('talk-name').textContent; out.asked = parts().length;
+    return shown(out);
+  },
+  async a_recording_stops_while_a_person_reads() {
+    const {t0, go, parts} = await playing(), out = {}, look = () => [clock.playing, $('talk-hold').textContent, $('play').textContent, said().thinking];
+    parts()[0].answer(PARTS(t0)[0]); await go(14); setSpeed(1); $('play').onclick(); await run(.25);
+    $('talk-hold').onclick(); await run(1); out.held = look(); const t = clock.t;
+    $('talk-hold').onclick(); await run(1); out.follows = look(); out.moved = clock.t - t;
+    $('talk-hold').onclick(); await run(.25); $('play').onclick(); await run(.25); out.plays = look().slice(0, 3);
+    $('talk-hold').onclick(); await run(.25); $('seek').oninput({target: {value: String(t0 + 12)}}); await run(.25); out.seeks = look();
+    return shown(out);
+  },
+  async a_part_of_the_text_that_does_not_come() {
+    const {t0, go, parts} = await playing();
+    await go(15); parts()[0].fail(500); await run(1); const first = [parts().length, said().hidden];
+    await run(6); parts()[1].answer(PARTS(t0)[0]); await run(.5); const then = [said().hidden, said().thinking];
+    await visit(''); sources.at(-1).send('snapshot', live); await run(1);
+    return shown({first, then, left: said().hidden, aborted: parts().at(-1).signal.aborted});
+  },
+  async a_recording_with_no_text() { const {parts, go} = await playing(false); await go(15); return shown({asked: parts().length, hidden: said().hidden}); },
+  async the_thinking_of_a_question() {
+    sources[0].send('snapshot', quality()); await run(1);
+    const open = async (row, data) => { row.open = true; row.ontoggle(); asked.at(-1).answer({text: 'Is it odd?', expected: null, extracted: null, reason: null, error: null, ...data}); await run(.5); };
+    const row = $('questions').children.find(one => one.children[0].children[0].textContent === '1'), body = () => row.children.at(-1).children, thought = () => body().find(one => one.class === 'thought');
+    store.data.step.records[0].thinking = 1234;
+    await open(row, {answer: 'Yes', thinking: 'a <b>c'}); const out = {texts: opened(row), closed: thought().open ?? null};
+    thought().open = true; thought().ontoggle(); button(row).onclick(); out.open = thought().open;
+    return shown(out);
   },
   async the_live_text() {
     sources[0].send('snapshot', speaking()); await run(.5); answerAsked(); await run(.5);
@@ -1276,6 +1327,8 @@ const SCENARIOS = {
       words: box.textContent, full: withClass(box, 'line-of')[1].children[0].style.width, signs: withClass($('route'), 'far').map(f => f.textContent), where: withClass($('route'), 'pause-sign').length};
     const node = box.children[0]; await run(30); sources[0].send('alive', {}); await run(30);
     const later = {count: says('clock-of')[0], same: node === box.children[0]};
+    const {since} = data.situation.pause, until = s => ({...data, situation: {...data.situation, until: since + s, pause: {...data.situation.pause, until: since + s}}}), sized = {};
+    for (const s of [120, 240]) { const one = until(s); one.now = since + 30; sources[0].send('snapshot', one); await run(1); sized[s] = says('is-now')[0]; }  // the first pause of a queue can be as short as the one between two tests
     data.situation = {...data.situation, title: 'Too warm', until: null, pause: {...data.situation.pause, late: true}};
     data.mac = [[wall + 60, 50.5, 0, 1, 3]];
     sources[0].send('snapshot', data); await run(1);
@@ -1283,7 +1336,7 @@ const SCENARIOS = {
     sources[0].send('update', {mac: null}); await run(1);
     const unknown = says('clock-of')[0];
     sources[0].send('snapshot', live); await run(1);
-    return shown({test, first, later, late, unknown, after: hidden()});
+    return shown({test, first, later, sized, late, unknown, after: hidden()});
   },
   async the_energy_of_a_pause() {  // the power and the temperature, above the bar of the test that ended and above the bar of the pause
     const box = $('pause'), traces = () => withClass(box, 'trace-of'), tags = node => withClass(node, 'value-of').filter(n => !n.hidden).map(n => [n.textContent, n.style.left, n.style.right, n.style.bottom]);
