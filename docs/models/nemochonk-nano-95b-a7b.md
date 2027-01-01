@@ -170,6 +170,8 @@ text only. Both packs use the draft `tlwu/NemoChonk-Nano-95B-A7B-DFlash2` @ `9ab
 - **Splash 1.9.3 refuses the two drafts as published,** because their `config.json` has no `attention_bias`. They load with the fields that `complete_draft.py` of the campaign adds.
 - **Against Flash-Next Swift 1.5 on Splash 1.9.2 (effort `xhigh`, recorded):** the agent turn of the GSQ-RCO pack takes 0.961 times as long at 128K (0.902 to 1.024, within noise) and
   0.915 times at 32K (0.877 to 0.955, likely real).
+- **Two changes in the source of Splash 1.9.3 gave no gain with the GSQ-RCO pack** ([summary](../../bench/nemochonk-splash-kernels-2027-01/results/summary.md), 2027-01-01). Leaving out unlikely draft tokens ([PR 1465](https://github.com/incoai/splash/pull/1465))
+  writes 0.999 times as fast over 8 types of text (0.984 to 1.016, within noise). Computing the experts beside the attention takes 1.015 times as long per cycle (1.000 to 1.030, likely real). The released version stays.
 
 ## Limits
 

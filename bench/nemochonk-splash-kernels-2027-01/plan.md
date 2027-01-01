@@ -161,10 +161,12 @@ A etapa 1 verifica o que o MacBook não prova: se os motores funcionam no rig, e
 
 **2027-01-01, 13:11: stages 2 and 3 start, after the approval above.** O `mediaanalysisd` está parado. [`cpu-load.sh`](scripts/cpu-load.sh) grava o uso de CPU dele e do processo mais ocupado em `results/cpu-load.jsonl`, a cada 20 s.
 
+**2027-01-01, 13:14 to 14:32: stages 2 and 3 ran, with no failed line.** A etapa 2 levou 16 minutos, com os 64 ciclos previstos. `paired` saiu (1,015× do tempo por ciclo), e a etapa 3 rodou com `base` e `floor`. O veredito é `keep the release`: [summary.md](results/summary.md). O driver voltou às 14:33.
+
 ## Tasks
 
 - [x] **1. MacBook:** compilar `both`, rodar os mesmos testes nele e gerar o arquivo `--chat-tokens`
 - [x] **2. Scripts:** `run-arm.sh`, o script do `decode-profile`, as filas e `decide.py`, com testes, sem o rig
 - [x] **3. `campaign.py ready`** e a sessão no rig
-- [ ] **4. Etapas 1, 2 e 3**
-- [ ] **5. `results/summary.md`**, fechamento e `rig save`
+- [x] **4. Etapas 1, 2 e 3**
+- [x] **5. `results/summary.md`**, fechamento e `rig save`
