@@ -1,0 +1,8 @@
+# The first start of each configuration, at 32K. Nothing here is a measurement. Then run iterate.py smoke.
+#: smoke | Does Splash load each candidate?
+smoke base bash scripts/run-arm.sh base speed 32768 i0s1
+smoke v13 bash scripts/run-arm.sh v13 speed 32768 i0s1
+smoke v12 bash scripts/run-arm.sh v12 speed 32768 i0s1
+smoke gsq bash scripts/run-arm.sh gsq speed 32768 i0s1
+smoke kv16 bash scripts/run-arm.sh kv16 speed 32768 i0s1
+smoke st16 bash scripts/run-arm.sh st16 speed 32768 i0s1

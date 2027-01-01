@@ -15,7 +15,10 @@
 > **Splash 1.9.3 (2026-12-30):** the agent turn of the base takes 0.825 × the time of oMLX 0.8.9 at 128K. The slot stays on oMLX until a
 > quality test: [Splash against oMLX](#splash-193-against-omlx-089-2026-12-30).
 >
-> Last updated: 2026-12-30
+> **Fastest setup on Splash 1.9.3 (2027-01-01):** the pack GSQ-RCO IQ3_XXS takes 0.890 × the agent turn time of the oQ4e pack at 128K, and 38.9 GB in memory.
+> It needs a quality test before slot 0/o uses it: [Search for the fastest setup](#search-for-the-fastest-setup-on-splash-193-2027-01-01).
+>
+> Last updated: 2027-01-01
 
 ## Variant on this rig
 
@@ -24,7 +27,7 @@
 | Base model | [mistralai/NemoChonk-Nano-95B-A7B-Preview](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview): 95B total, 7B active, `model_type` `mistral_large5` |
 | License | Mistral 5 Ecosystem Open Weight License (`license: other` on Hugging Face). Read the license before any use outside this rig |
 | Pack | [`mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`](https://huggingface.co/mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp), revision `a4c320e9bbdc8185075ba58cf82cf51c6d71ca73` (requantized on 2026-12-22, [jundot/omlx#6837](https://github.com/jundot/omlx/pull/6837)) |
-| Size of the weights | 58.4 GB on disk. 55.6 GB in memory after loading (oMLX 0.8.8, text only, median of 3 starts); 55.8 GB on oMLX 0.8.9 and 55.0 GB on Splash 1.9.3. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory). |
+| Size of the weights | 58.4 GB on disk. 55.6 GB in memory after loading (oMLX 0.8.8, text only, median of 3 starts); 55.8 GB on oMLX 0.8.9 and 55.0 GB on Splash 1.9.3. The pack GSQ-RCO IQ3_XXS, which no slot uses, has 37.0 GB on disk and 38.9 GB in memory on Splash 1.9.3. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory). |
 | Runtime | oMLX 0.8.8 in `~/.local/opt/qwen38/omlx-v0.8.8`, port 8000 (8588 for slot 2/u), one request at a time |
 | Server flags | `--headless --no-hf-cache --max-concurrent-requests 1 --memory-guard balanced --paged-ssd-cache-max-size 100GB` |
 | Model settings | `mtp_enabled: true`, `skip_vision_encoder: true`, `max_context_window: 262144`, `temperature 1.0`, `top_p 1.0`, `min_p 0.005`. The campaigns also used `force_sampling: true`, which ignores the sampling of a request. The launcher does not since 2026-12-25 |
@@ -145,6 +148,33 @@ Campaign: [`bench/nemochonk-stress-2026-12/results/summary.md`](../../bench/nemo
   with a rule that the user approved.
 - The slots and their engine did not change. That is a decision of the user.
 
+## Search for the fastest setup on Splash 1.9.3 (2027-01-01)
+
+Campaign: [`bench/nemochonk-speed-2026-12/results/summary.md`](../../bench/nemochonk-speed-2026-12/results/summary.md). Base weights, effort `high`, context 262144,
+text only. Both packs use the draft `tlwu/NemoChonk-Nano-95B-A7B-DFlash2` @ `9ab9d4a`. The new pack is
+[`ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF`](https://huggingface.co/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF) @ `e914438`, GGUF `IQ3_XXS`.
+
+| Measure | Pack oQ4e | Pack GSQ-RCO IQ3_XXS | Ratio (95% interval) | Reading |
+|---|---:|---:|---|---|
+| Agent turn at 32K | 5.52 s | 4.85 s | 0.877 (0.837 to 0.918) | likely real |
+| Agent turn at 128K | 5.84 s | 5.16 s | 0.890 (0.833 to 0.950) | likely real |
+| Warm decode at 128K | 108.3 tok/s | 126.4 tok/s | 1.155 (1.060 to 1.259) | likely real |
+| Cold first token at 128K | 107.6 s | 107.8 s | 1.002 (1.001 to 1.002) | likely real |
+| Decode over 8 types of text, 32K | 87.3 tok/s | 101.1 tok/s | 1.158 (1.137 to 1.177) | likely real |
+| Decode over 8 types of text, 128K | 84.0 tok/s | 95.2 tok/s | 1.133 (1.102 to 1.165) | likely real |
+| Size on disk / in memory after loading | 58.4 / 55.0 GB | 37.0 / 38.9 GB | | |
+| Peak wired memory | 59.7 GB | 43.6 GB | | noise not compared |
+
+- **Verdict of the rule: `propose for the slot`, after a quality test** (idea `nemochonk-gsq-quality` in [`bench/backlog.yaml`](../../bench/backlog.yaml)). No record of this rig has the quality of this pack.
+- **No gain with the GSQ-RCO pack:** the drafts `andginja/NemoChonk-Nano-95B-A7B-DFlash2-v13` @ `8375e95` and `-v12` @ `4afc550`, and `--kv-format bf16`. Each one is within noise.
+- **Splash 1.9.3 refuses the two drafts as published,** because their `config.json` has no `attention_bias`. They load with the fields that `complete_draft.py` of the campaign adds.
+- **Against Flash-Next Swift 1.5 on Splash 1.9.2 (effort `xhigh`, recorded):** the agent turn of the GSQ-RCO pack takes 0.961 times as long at 128K (0.902 to 1.024, within noise) and
+  0.915 times at 32K (0.877 to 0.955, likely real).
+- **One change in the source of Splash 1.9.3 makes the GSQ-RCO pack write 1.051 times as fast** ([summary](../../bench/nemochonk-splash-kernels-2027-01/results/summary.md), 2027-01-01, effort `high`, 8 types of text, 5 starts per side).
+  Computing the experts beside the attention gives 102.6 tok/s against 97.7 tok/s (1.041 to 1.060 over texts, 1.033 to 1.069 over starts, likely real). It needs an own build of Splash, and the user did not decide on it. By the rule fixed before the
+  run, a filter on cycles of 4 and 8 rows takes this build out: there it takes 1.015 times as long per cycle. The writing test ran because the owner asked for it after that result.
+  Leaving out unlikely draft tokens ([PR 1465](https://github.com/incoai/splash/pull/1465)) gives 0.999 times the speed (0.984 to 1.016, within noise). The two changes together give 0.986 times (0.975 to 0.996, likely real).
+
 ## Limits
 
 - The driver numbers come from another day and another runtime.
@@ -152,7 +182,7 @@ Campaign: [`bench/nemochonk-stress-2026-12/results/summary.md`](../../bench/nemo
 - Two smoke items have only indirect evidence: forced server sampling and effort `max`.
 - `nch` has no long-context measure, and no speed measure on oMLX 0.8.8. Its six Claude Code sessions (28 to 53 s each) are in the variants campaign.
 - Do not leave oMLX 0.8.8 running idle ([jundot/omlx#6895](https://github.com/jundot/omlx/issues/6895)).
-- The numbers come from oMLX, except the ones of [Splash against oMLX](#splash-193-against-omlx-089-2026-12-30) and of the
-  [hard tests](#hard-tests-on-splash-193-2026-12-3031). Long context is not measured on Splash.
+- The numbers come from oMLX, except the ones of [Splash against oMLX](#splash-193-against-omlx-089-2026-12-30), of the
+  [hard tests](#hard-tests-on-splash-193-2026-12-3031) and of the [search for the fastest setup](#search-for-the-fastest-setup-on-splash-193-2027-01-01). Long context is not measured on Splash.
 - The [Splash model guide](https://github.com/incoai/splash/blob/1.9.3/docs/models.md#mistral-5-nano) lists the pack of slot 0/o for
   Macs with 96 GB or more, and says that its authors did not run it on that size.

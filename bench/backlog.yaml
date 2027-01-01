@@ -159,7 +159,7 @@ ideas:
   - bench/nemochonk-splash193-2026-12/results/summary.md
   - docs/rig-tests.md
   - docs/standard-benchmarks.md
-  notes: 'The speed rule of nemochonk-splash193-2026-12 passed: agent turn 0.825x at 128K. Splash writes the prompt with its own template and keeps the KV cache in int8, so the scores of oMLX do not count for it. Result of 2026-12-31 (nemochonk-stress-2026-12): HumanEval on Splash 1.9.3 gives 160 of 164, against 161 on oMLX 0.8.8, 2 problems only on Splash and 3 only on oMLX, not enough data to show a loss; tool-eval-bench on Splash gives 191 of 204; the template gives the same tokens as mistral_common. What is left: the oMLX arm of tool-eval-bench, and the decision of the user about the engine of the slot. First plan: run HumanEval and tool-eval-bench. HumanEval has a recorded base on oMLX 0.8.8, effort high: 161 of 164 with the fixed graders (nemochonk-omlx-2026-12). tool-eval-bench has no recorded result of NemoChonk, so the oMLX arm must run too. Decide with the user if the gain is worth it: over 8 types of text the decode gain is within noise (1.041x at 128K), and the turn is then about 0.91x. The engine and the draft are on the rig. A change of the engine of the slot also needs a launcher, the panel and the other slots.'
+  notes: 'The speed rule of nemochonk-splash193-2026-12 passed: agent turn 0.825x at 128K. Splash writes the prompt with its own template and keeps the KV cache in int8, so the scores of oMLX do not count for it. Result of 2026-12-31 (nemochonk-stress-2026-12): HumanEval on Splash 1.9.3 gives 160 of 164, against 161 on oMLX 0.8.8, 2 problems only on Splash and 3 only on oMLX, not enough data to show a loss; tool-eval-bench on Splash gives 191 of 204; the template gives the same tokens as mistral_common. What is left: the oMLX arm of tool-eval-bench, and the decision of the user about the engine of the slot. First plan: run HumanEval and tool-eval-bench. HumanEval has a recorded base on oMLX 0.8.8, effort high: 161 of 164 with the fixed graders (nemochonk-omlx-2026-12). tool-eval-bench has no recorded result of NemoChonk, so the oMLX arm must run too. Decide with the user if the gain is worth it: over 8 types of text the decode gain is within noise (1.041x at 128K), and the turn is then about 0.91x. The engine and the draft are on the rig. A change of the engine of the slot also needs a launcher, the panel and the other slots. Result of 2027-01-01 (nemochonk-speed-2026-12): the pack GSQ-RCO IQ3_XXS is faster than oQ4e on Splash 1.9.3, agent turn 0.890x at 128K, so decide this item together with the idea nemochonk-gsq-quality.'
 - id: macmon-cost
   title: Cost of macmon during a test of speed
   track: runtime
@@ -241,25 +241,6 @@ ideas:
   - bench/nemochonk-stress-2026-12/results/summary.md
   - reports/nemochonk-hard-tests-2026-12.html
   notes: 'Swift 1.5 gives 286 wrong answers of 600, and it describes 29 of 30 invented command-line options as real. The published scores of the full test have only the base, and it also makes up more than NemoChonk-Nano and Qwen4 there. The base is not on the rig: the test needs a download, with a row in rig-weights.tsv. Use the scripts, the judge and the 60 own questions of nemochonk-stress-2026-12; a second campaign needs them in tools/. Time of Swift 1.5 for the 660 questions: 3.9 hours. The base thinks more, so its time is not known.'
-- id: nemochonk-speed
-  title: What makes NemoChonk-Nano base faster on the rig
-  track: runtime
-  topics:
-  - speed
-  - engine
-  created: '2026-12-31'
-  question: Which change of engine, draft, quantization or setting makes NemoChonk-Nano base (effort high) at least as fast as Flash-Next Swift 1.5 in an agent turn at 128K, with the same right answers?
-  models:
-  - nemochonk-nano-95b-a7b
-  - swift-1.5-flash-next
-  runtimes:
-  - splash-1.9.3
-  - omlx-0.8.9
-  references:
-  - bench/nemochonk-splash193-2026-12/results/summary.md
-  - bench/nemochonk-stress-2026-12/results/summary.md
-  - reports/nemochonk-hard-tests-2026-12.html
-  notes: 'Requested by the user on 2026-12-31, after the hard tests. Start: an agent turn at 128K takes 5.92 s on Splash 1.9.3 and 7.16 s on oMLX 0.8.9, against 5.47 s for Swift 1.5 on Splash 1.9.2 (ratio 1.096, 95% interval 1.038 to 1.156). The missing part is the writing speed, 106.5 against 121.2 tok/s: the first token of a new 128K prompt already takes 0.81 times the time of Swift 1.5. The decode depends on the text: over 8 types of text, Splash is within noise of oMLX. No option was chosen yet. Look first at the draft and its settings, a newer engine and other packs, and at the open issues of the engines. A change of pack needs a quality test.'
 - id: qwen4-kvark-22
   title: Kvark Sparkle 2.2 against 2.1 for slot 1/c of Qwen4
   track: model-eval
@@ -320,6 +301,26 @@ ideas:
   - tools/scripts/rig-panel/README.md
   - https://github.com/snagnever/macstudio-local-llm/tree/worktree-rig-panel-capacity
   notes: The code of 2026-12-26 is in the branch worktree-rig-panel-capacity (commit c8dff4f1) and was not merged. It uses the capacity router of llama-swap and adds the option --shared to the Qwen4 launcher, so slot 3/uc fits beside slot 0/o or 1/c. It ran only with small servers in place of the models, and it conflicts with main in AGENTS.md, serve-qwen4-35b.sh and the README of the panel. Measure first the wired memory of the pair, the speed of each model alone with the 48 GiB limit, and the speed of the two together.
+- id: nemochonk-gsq-quality
+  title: 'NemoChonk-Nano GSQ-RCO IQ3_XXS: quality before slot 0/o'
+  track: model-eval
+  topics:
+  - quality
+  - quantization
+  - agents
+  created: '2026-12-31'
+  question: Does NemoChonk-Nano base in the GSQ-RCO IQ3_XXS pack (37 GB) keep the right answers, the tool calls and the finished agent tasks of the oQ4e pack (58 GB), both on Splash with effort high?
+  models:
+  - nemochonk-nano-95b-a7b
+  runtimes:
+  - splash-1.9.3
+  references:
+  - bench/nemochonk-speed-2026-12/results/summary.md
+  - bench/nemochonk-stress-2026-12/results/summary.md
+  - docs/rig-tests.md
+  - docs/standard-benchmarks.md
+  - https://huggingface.co/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF
+  notes: 'The rule of nemochonk-speed-2026-12 asks for a quality test before slot 0/o uses the pack. The user agreed on 2026-12-31 to HumanEval, tool-eval-bench and agent tasks. The speed rule passed: agent turn 0.890x of oQ4e at 128K, 8 types of text 1.133x, 38.9 GB in memory against 55.0 GB. Agent tasks are in the plan because the smaller packs of the maker lose there and not in questions: on DeepSWE 1.1, 70.8 for the original, 69.0 for IQ3_XXS and 57.5 for IQ2_XXS, one run each. The author reports 99.8% of the base over five benchmarks, and nobody checked it on this rig. The oQ4e side has recorded results on Splash 1.9.3 (nemochonk-stress-2026-12): HumanEval 160 of 164, tool-eval-bench 191 of 204, lcb-hard-100 96 of 100, lcb-hard-125 118 of 125. Check that the draft, the sampling and the graders are equal before a comparison. Candidate for the agent tasks: the agent matrix (56 tasks, about 1.2 hours for each pack), whose script must first move to tools/. lcb-hard-100 is the standard test of a new quantization. Terminal-Bench 2.1 takes more than a day for each pack, so only the user can ask for it. The pack and the draft are on the rig. If quality fails, the oQ4e pack stays, and the drafts v13 and v12 have no speed measure with it at 128K. The design card, with the rule and the time, still needs the approval of the user.'
 - id: quant-loss-new-text
   title: Loss of each quantization on text published after the training, in bits per byte
   track: cross-model

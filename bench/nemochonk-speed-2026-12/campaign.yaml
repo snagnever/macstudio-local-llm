@@ -1,0 +1,127 @@
+id: nemochonk-speed-2026-12
+short_title: 'NemoChonk-Nano: a faster setup'
+title: 'NemoChonk-Nano base on Splash 1.9.3: iterative search for the fastest configuration'
+status: done
+track: runtime
+topics:
+- speed
+- engine
+created: '2026-12-31'
+started: '2026-12-31'
+finished: '2027-01-01'
+compute_hours: 2.76
+tokens_out: 474089
+tokens_in: 44715048
+plain_question: Which setup makes NemoChonk-Nano write faster on Splash?
+about: 'One model, NemoChonk-Nano, on one engine, Splash 1.9.3. Each round changes one thing: the small draft model that guesses the next words, the quantization of the weights, or the format of the memory of the conversation. The faster setup goes to the next round.'
+plain_result:
+  answer: NemoChonk-Nano writes about 13% faster on Splash 1.9.3 with the smaller GSQ-RCO pack of its weights, and an agent turn takes 11% less time. The quality of its answers with that pack is not measured yet. Two new draft models gave no gain.
+  tests:
+  - {name: Agent turn, what: '128K of context, 3 starts per pack. Less is better', unit: s, sides: {oQ4e pack: 5.84, GSQ-RCO pack: 5.16}, reads: likely real}
+  - {name: First token, what: 'reads a new prompt of 128K. Less is better', unit: s, sides: {oQ4e pack: 107.6, GSQ-RCO pack: 107.8}, reads: likely real}
+  - {name: Writing speed in the agent turn, what: '128K of context. More is better', unit: tok/s, sides: {oQ4e pack: 108.3, GSQ-RCO pack: 126.4}, reads: likely real}
+  - {name: Writing speed over 8 types of text, what: 'code, prose and analysis, 128K of context. More is better', unit: tok/s, sides: {oQ4e pack: 84.0, GSQ-RCO pack: 95.2}, reads: likely real}
+  conditions: 'Model: NemoChonk-Nano, original weights, thinking effort high, on Splash 1.9.3 with the same draft model. The packs are two quantizations: oQ4e, 58.4 GB, and GSQ-RCO IQ3_XXS, 37.0 GB. One request at a time.'
+question: Which configuration of Splash makes NemoChonk-Nano base (effort high) the fastest on the rig, and does it reach the agent turn of Flash-Next Swift 1.5 at 128K?
+verdict: 'Propose the pack GSQ-RCO IQ3_XXS for slot 0/o, after a quality test: on Splash 1.9.3 with effort high, NemoChonk-Nano base in this pack takes 0.890x the agent turn time of the oQ4e pack at 128K (95% 0.833 to 0.950) and 0.877x at 32K, against a limit of 0.95x. Over 8 types of text at 128K it writes 1.133x as fast (95% 1.102 to 1.165). It takes 38.9 GB in memory against 55.0 GB. The drafts v13 and v12 and the BF16 KV cache gave no gain on top of it. The turn at 128K is within noise of Flash-Next Swift 1.5 on Splash 1.9.2, effort xhigh (0.961x, 95% 0.902 to 1.024).'
+waiting_for: []
+next_step: null
+models:
+- nemochonk-nano-95b-a7b
+- qwen3.8-flash-next
+- swift-1.5-flash-next
+runtimes:
+- splash-1.9.3
+machine: rig
+metrics:
+- name: T_turn ratio
+  value: 0.89
+  unit: x
+  context: 'NemoChonk base GSQ-RCO IQ3_XXS, effort high, over the oQ4e pack, 128K, Splash 1.9.3, 95% 0.833 to 0.950'
+- name: T_turn ratio
+  value: 0.877
+  unit: x
+  context: 'NemoChonk base GSQ-RCO IQ3_XXS, effort high, over the oQ4e pack, 32K, Splash 1.9.3, 95% 0.837 to 0.918'
+- name: T_turn ratio
+  value: 0.961
+  unit: x
+  context: 'NemoChonk base GSQ-RCO IQ3_XXS (Splash 1.9.3, effort high) over Flash-Next Swift 1.5 (Splash 1.9.2, effort xhigh, recorded), 128K, 95% 0.902 to 1.024, within noise'
+- name: T_turn
+  value: 5.84
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 128K, Splash 1.9.3'
+- name: T_turn
+  value: 5.16
+  unit: s
+  context: 'NemoChonk base GSQ-RCO IQ3_XXS, effort high, 128K, Splash 1.9.3'
+- name: T_turn
+  value: 5.52
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 32K, Splash 1.9.3'
+- name: T_turn
+  value: 4.85
+  unit: s
+  context: 'NemoChonk base GSQ-RCO IQ3_XXS, effort high, 32K, Splash 1.9.3'
+- name: decode
+  value: 108.3
+  unit: tok/s
+  context: 'NemoChonk base oQ4e, effort high, 128K, Splash 1.9.3, warm, agent turn'
+- name: decode
+  value: 126.4
+  unit: tok/s
+  context: 'NemoChonk base GSQ-RCO IQ3_XXS, effort high, 128K, Splash 1.9.3, warm, agent turn'
+- name: decode
+  value: 84.0
+  unit: tok/s
+  context: 'NemoChonk base oQ4e, effort high, 128K, Splash 1.9.3, mean over 8 types of text'
+- name: decode
+  value: 95.2
+  unit: tok/s
+  context: 'NemoChonk base GSQ-RCO IQ3_XXS, effort high, 128K, Splash 1.9.3, mean over 8 types of text'
+- name: decode
+  value: 87.3
+  unit: tok/s
+  context: 'NemoChonk base oQ4e, effort high, 32K, Splash 1.9.3, mean over 8 types of text'
+- name: decode
+  value: 101.1
+  unit: tok/s
+  context: 'NemoChonk base GSQ-RCO IQ3_XXS, effort high, 32K, Splash 1.9.3, mean over 8 types of text'
+- name: cold TTFT
+  value: 107.6
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 128K, Splash 1.9.3'
+- name: cold TTFT
+  value: 107.8
+  unit: s
+  context: 'NemoChonk base GSQ-RCO IQ3_XXS, effort high, 128K, Splash 1.9.3'
+- name: peak wired memory
+  value: 59.7
+  unit: GB
+  context: 'NemoChonk base oQ4e, effort high, up to 128K, Splash 1.9.3'
+- name: peak wired memory
+  value: 43.6
+  unit: GB
+  context: 'NemoChonk base GSQ-RCO IQ3_XXS, effort high, up to 128K, Splash 1.9.3'
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports: []
+  demos: []
+  prs: [286]
+  branch: bench/nemochonk-speed-2026-12
+  references:
+  - docs/models/nemochonk-nano-95b-a7b.md
+  - bench/nemochonk-splash193-2026-12/results/summary.md
+  - bench/nemochonk-stress-2026-12/results/summary.md
+  - reports/nemochonk-hard-tests-2026-12.html
+  - bench/splash192-quick-2026-12/results/summary.md
+  - https://github.com/incoai/splash/releases/tag/1.9.3
+  - https://huggingface.co/andginja/NemoChonk-Nano-95B-A7B-DFlash2-v13
+  - https://huggingface.co/andginja/NemoChonk-Nano-95B-A7B-DFlash2-v12
+  - https://huggingface.co/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF
+  - https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'Requested by the user on 2026-12-31, with a maximum of iterations or time: 8 iterations, 8 hours of rig, or 3 iterations in a row with no gain. The user approved the design and the execution on 2026-12-31. The Flash-Next numbers are recorded ones (splash192-quick-2026-12) and do not run again. A change of the pack or of the state format needs a quality test before a slot uses it. Result: 4 iterations in 2.7 hours, then 3 in a row with no gain, and a confirmation with 16 new starts. Open items: the quality test of the GSQ-RCO pack before a change of slot 0/o (idea nemochonk-gsq-quality in the backlog), and the change of the engine of the slot, which is another decision of the user. Not measured: the state in BF16, which passed the smoke only; the drafts v13 and v12 and the BF16 KV cache with the oQ4e pack. Splash refused the drafts v13 and v12 as published, because their config.json has no attention_bias. They ran with 11 absent fields completed from the tlwu draft (scripts/complete_draft.py), and their author did not confirm the values. The two smoke lines of those drafts ran again after that correction; no other line failed.'

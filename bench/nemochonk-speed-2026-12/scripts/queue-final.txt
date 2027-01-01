@@ -1,0 +1,34 @@
+# Written by iterate.py.
+#: final | Confirmation: pack GSQ-RCO IQ3_XXS against the base configuration
+#: final base-speed-131072-f1 | base configuration: agent turn at 128K, start 1
+final base-speed-131072-f1 bash scripts/run-arm.sh base speed 131072 f1
+#: final gsq-speed-131072-f1 | pack GSQ-RCO IQ3_XXS: agent turn at 128K, start 1
+final gsq-speed-131072-f1 bash scripts/run-arm.sh gsq speed 131072 f1
+#: final gsq-speed-131072-f2 | pack GSQ-RCO IQ3_XXS: agent turn at 128K, start 2
+final gsq-speed-131072-f2 bash scripts/run-arm.sh gsq speed 131072 f2
+#: final base-speed-131072-f2 | base configuration: agent turn at 128K, start 2
+final base-speed-131072-f2 bash scripts/run-arm.sh base speed 131072 f2
+#: final base-speed-131072-f3 | base configuration: agent turn at 128K, start 3
+final base-speed-131072-f3 bash scripts/run-arm.sh base speed 131072 f3
+#: final gsq-speed-131072-f3 | pack GSQ-RCO IQ3_XXS: agent turn at 128K, start 3
+final gsq-speed-131072-f3 bash scripts/run-arm.sh gsq speed 131072 f3
+#: final base-decode-131072-f1 | base configuration: 8 types of text, start 1
+final base-decode-131072-f1 bash scripts/run-arm.sh base decode 131072 f1
+#: final gsq-decode-131072-f1 | pack GSQ-RCO IQ3_XXS: 8 types of text, start 1
+final gsq-decode-131072-f1 bash scripts/run-arm.sh gsq decode 131072 f1
+#: final gsq-decode-131072-f2 | pack GSQ-RCO IQ3_XXS: 8 types of text, start 2
+final gsq-decode-131072-f2 bash scripts/run-arm.sh gsq decode 131072 f2
+#: final base-decode-131072-f2 | base configuration: 8 types of text, start 2
+final base-decode-131072-f2 bash scripts/run-arm.sh base decode 131072 f2
+#: final base-speed-32768-f1 | base configuration: agent turn at 32K, start 1
+final base-speed-32768-f1 bash scripts/run-arm.sh base speed 32768 f1
+#: final gsq-speed-32768-f1 | pack GSQ-RCO IQ3_XXS: agent turn at 32K, start 1
+final gsq-speed-32768-f1 bash scripts/run-arm.sh gsq speed 32768 f1
+#: final gsq-speed-32768-f2 | pack GSQ-RCO IQ3_XXS: agent turn at 32K, start 2
+final gsq-speed-32768-f2 bash scripts/run-arm.sh gsq speed 32768 f2
+#: final base-speed-32768-f2 | base configuration: agent turn at 32K, start 2
+final base-speed-32768-f2 bash scripts/run-arm.sh base speed 32768 f2
+#: final base-speed-32768-f3 | base configuration: agent turn at 32K, start 3
+final base-speed-32768-f3 bash scripts/run-arm.sh base speed 32768 f3
+#: final gsq-speed-32768-f3 | pack GSQ-RCO IQ3_XXS: agent turn at 32K, start 3
+final gsq-speed-32768-f3 bash scripts/run-arm.sh gsq speed 32768 f3

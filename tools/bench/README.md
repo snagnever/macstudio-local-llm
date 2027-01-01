@@ -23,6 +23,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`tool_eval_compare.py`](tool_eval_compare.py) | compare a candidate with a base in tool-eval-bench: did the tool calls get worse? ([rule](../../docs/standard-benchmarks.md#tool-eval-bench-the-standard-test-of-tool-calls)) |
 | [`energy.py`](energy.py) | the energy of an answer, from the rows of the sensors ([use](#the-energy-of-each-answer)). `with_server.py` uses it |
 | [`stats.py`](stats.py) | compare two arms: McNemar test, ratio with its 95% interval, turn time (`T_turno`) |
+| [`speed.py`](speed.py) | functions for the rule of a speed campaign: is a start valid, the speed ratio over the 8 types of text, and the tokens and the time of each draft cycle on Splash |
 | [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp or oMLX beside the others |
 | `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py`, `probe/chat_client.py` | parts of the probes; do not run them |
 | `probe/live_text.py` | ask for a streamed answer and write its text to a file while it comes, and then the steps of its check ([use](#the-live-text-of-the-answers)) |

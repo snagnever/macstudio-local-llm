@@ -1,0 +1,71 @@
+diff --git a/dev/tests/engine/model_execution_plan_test.cpp b/dev/tests/engine/model_execution_plan_test.cpp
+index 588ad184..0747788c 100644
+--- a/dev/tests/engine/model_execution_plan_test.cpp
++++ b/dev/tests/engine/model_execution_plan_test.cpp
+@@ -1155,17 +1155,12 @@ void checkPrefillAttentionHistory() {
+   require(splitsAfter(65'536) > splitsAfter(0), "a chunk's attention plan does not follow its history");
+ }
+ 
+-// Experts run beside the mixer in a target of several streams, on GPUs with matrix hardware.
++// Experts run beside the mixer in a target of several streams.
+ void checkPairedExperts() {
+-  const auto pairs = [](uint32_t streams, uint32_t family) {
+-    model::QwenTargetGeometry target;
+-    target.residualStreams = streams;
+-    DeviceCapabilities device;
+-    device.appleGpuFamily = family;
+-    return target.pairsExperts(ops::ExecutionPlans(device, ops::Int8Activations::On));
+-  };
+-  require(pairs(4, 10) && pairs(4, 11), "experts do not run beside the mixer");
+-  require(!pairs(4, 9) && !pairs(0, 10), "experts run beside a mixer that needs them, or on Apple9");
++  model::QwenTargetGeometry target;
++  require(!target.pairsExperts(), "experts run beside a mixer that needs them");
++  target.residualStreams = 4;
++  require(target.pairsExperts(), "experts do not run beside the mixer");
+ }
+ 
+ int main() {
+diff --git a/runtime/model/NemoChonkTarget.cpp b/runtime/model/NemoChonkTarget.cpp
+index a7ce08a9..0cf85d12 100644
+--- a/runtime/model/NemoChonkTarget.cpp
++++ b/runtime/model/NemoChonkTarget.cpp
+@@ -39,7 +39,7 @@ NemoChonkTarget::NemoChonkTarget(const NemoChonkWeights &weights, const QwenTarg
+                                  uint32_t prefillChunks)
+     : QwenTarget(weights, geometry, backend, operators), weights_(weights),
+       steps_(geometry_, backend, prefillChunks, weights.streamedTable ? weights.streamedTable->table().rowBytes : 0),
+-      readout_(streamFactors(weights.headRead)), pairsExperts_(geometry_.pairsExperts(operators)) {
++      readout_(streamFactors(weights.headRead)), pairsExperts_(geometry_.pairsExperts()) {
+   static_assert(NemoChonkLayout{}.relativeAttention().empty(),
+                 "the layout states the attention its target's layers run");
+   requireLayers(weights_.layers.size(),
+diff --git a/runtime/model/QwenTarget.hpp b/runtime/model/QwenTarget.hpp
+index eb051b67..6606c66c 100644
+--- a/runtime/model/QwenTarget.hpp
++++ b/runtime/model/QwenTarget.hpp
+@@ -159,11 +159,8 @@ struct QwenTargetGeometry final : QwenTargetDimensions {
+     if (found == layers.end()) return std::nullopt;
+     return static_cast<uint32_t>(found - layers.begin());
+   }
+-  // Whether a writing step runs a layer's experts beside its mixer, as they read the streams from before it. Measured
+-  // on GPUs with matrix hardware alone.
+-  [[nodiscard]] bool pairsExperts(const ops::ExecutionPlans &operators) const noexcept {
+-    return residualStreams && operators.calibration().matmulLanes == ops::MatmulLanes::Quads;
+-  }
++  // Whether a writing step runs a layer's experts beside its mixer, as they read the streams from before it.
++  [[nodiscard]] constexpr bool pairsExperts() const noexcept { return residualStreams != 0; }
+   // The mixers of a target of several streams write to a branch in its own scratch instead.
+   [[nodiscard]] constexpr bool mixersAddToHidden() const noexcept { return !hyperConnections && !residualStreams; }
+   [[nodiscard]] constexpr ops::GdnShape gdnShape() const noexcept {
+diff --git a/runtime/model/RuntimeArenas.cpp b/runtime/model/RuntimeArenas.cpp
+index 6b29aa57..5051ef1f 100644
+--- a/runtime/model/RuntimeArenas.cpp
++++ b/runtime/model/RuntimeArenas.cpp
+@@ -96,7 +96,7 @@ TargetRows decodeTargetRows(const RuntimeGeometry &geometry, const ops::Executio
+                    .stepSplits = target.kvLayout.reads == kv::Reads::EveryPage &&
+                                  std::visit([](const auto &layout) { return layout.relativeAttention().empty(); },
+                                             geometry.layout),
+-                   .expertsApart = target.pairsExperts(operators)};
++                   .expertsApart = target.pairsExperts()};
+   if (target.ffnKind == QwenFfnKind::SparseMoe)
+     shape.moe = operators.moeWorkspace(target.moeShape(), target.moeRouterFormat, target.stepRows(),
+                                      ops::StepKind::Decode);
