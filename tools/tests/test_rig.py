@@ -720,3 +720,113 @@ def test_without_the_main_checkout_the_command_uses_its_own_copy(rig, tmp_path, 
     monkeypatch.setenv("RIG_REPO", str(tmp_path / "absent"))
     assert rig.main(["load", "qwen4-concise"]) == 0
     assert rig.fake.calls == ["load qwen4-concise"]
+
+
+# rig note
+
+SIGNS = ("CLAUDECODE", "CODEX_THREAD_ID", "QWEN_CODE", "OPENCODE")
+
+
+@pytest.fixture
+def noted(rig, tmp_path, monkeypatch):
+    """A campaign that holds the rig and has a run index. No agent runs the tests, also when one does."""
+    for sign in SIGNS:
+        monkeypatch.delenv(sign, raising=False)
+    rig.write_hold("alpha")
+    queue = Queue(rig, tmp_path, "alpha")
+    queue.file = queue.index.campaign / "logs/notes.jsonl"
+    queue.rows = lambda: [json.loads(line) for line in queue.file.read_text().splitlines()]
+    return queue
+
+
+def test_a_note_goes_to_the_campaign_that_holds_the_rig(rig, noted, capsys):
+    noted.index.apply(lambda d: d["steps"][0].update(phase="p1"))
+    before = time.time()
+    assert rig.main(["note", "--agent", "claude", "  Both engines\n load the model. "]) == 0
+    assert rig.main(["note", "--agent", "codex", "Não cabe: 128k."]) == 0
+    first, second = noted.rows()
+    assert before <= first.pop("t") <= time.time()
+    assert first == {"agent": "claude", "text": "Both engines load the model.", "phase": "p1"}
+    assert (second["agent"], second["text"]) == ("codex", "Não cabe: 128k.")
+    assert "alpha" in capsys.readouterr().out and rig.fake.calls == []
+
+
+@pytest.mark.parametrize("sign, agent", [*zip(SIGNS, ("claude", "codex", "qwen", "opencode"))])
+def test_the_program_that_runs_the_command_signs_the_note(rig, noted, monkeypatch, sign, agent):
+    monkeypatch.setenv(sign, "1")
+    assert rig.main(["note", "The tests start."]) == 0
+    assert noted.rows()[0]["agent"] == agent
+
+
+@pytest.mark.parametrize("signs", [(), ("CLAUDECODE", "CODEX_THREAD_ID")])
+def test_with_no_agent_or_with_two_the_command_asks_for_the_name(rig, noted, monkeypatch, capsys, signs):
+    """An agent that another one started has the variables of both, so neither is sure."""
+    for sign in signs:
+        monkeypatch.setenv(sign, "1")
+    assert rig.main(["note", "The tests start."]) == 64
+    assert "--agent" in capsys.readouterr().err and not noted.file.exists()
+    assert rig.main(["note", "--agent", "codex", "The tests start."]) == 0
+    assert noted.rows()[0]["agent"] == "codex"
+
+
+@pytest.mark.parametrize("name, agent", [("Claude Code", "claude"), ("qwen-code", "qwen"), ("OpenCode", "opencode"), ("Hermes", "Hermes")])
+def test_the_name_of_a_known_agent_has_one_form(rig, noted, name, agent):
+    assert rig.main(["note", "--agent", name, "The tests start."]) == 0
+    assert noted.rows()[0]["agent"] == agent
+
+
+@pytest.mark.parametrize("command", [["note", "--agent", "claude", " \n "], ["note", "--agent", "claude", "x" * 281],
+                                     ["note", "--agent", "", "Text."], ["note", "--agent", "x" * 25, "Text."], ["note", "--agent", "a\nb", "Text."]])
+def test_a_note_that_the_page_cannot_show_is_refused(rig, noted, command):
+    assert rig.main(command) == 64
+    assert not noted.file.exists()
+
+
+def test_a_note_with_280_characters_is_not_cut(rig, noted):
+    assert rig.main(["note", "--agent", "claude", "x" * 280]) == 0
+    assert noted.rows()[0]["text"] == "x" * 280
+
+
+def test_a_note_before_the_first_queue_says_when_to_send_it(rig, noted, capsys):
+    assert rig.main(["note", "--agent", "claude", "--campaign", "beta", "The tests start."]) == 75
+    assert "beta" in (said := capsys.readouterr().err) and "first queue" in said
+
+
+def test_a_note_needs_a_campaign(rig, noted, capsys):
+    rig.HOLD_FILE.unlink()
+    assert rig.main(["note", "--agent", "claude", "It runs without a hold."]) == 0      # its queue is the only one
+    noted.index.end_runner("done")
+    assert rig.main(["note", "--agent", "claude", "Who reads this?"]) == 75
+    assert "--campaign" in capsys.readouterr().err
+    assert rig.main(["note", "--agent", "claude", "--campaign", "alpha", "All the tests are done."]) == 0
+    assert len(noted.rows()) == 2
+
+
+def test_a_note_to_a_worktree_that_is_gone_is_refused(rig, noted, capsys):
+    noted.index.campaign.joinpath("logs").rename(noted.index.campaign / "moved")
+    assert rig.main(["note", "--agent", "claude", "The tests start."]) == 69
+    assert "alpha" in capsys.readouterr().err
+
+
+def test_from_another_machine_the_note_keeps_its_agent(rig, noted, tmp_path, monkeypatch):
+    """SSH does not send the variables of the agent."""
+    sent = []
+    monkeypatch.setenv("CLAUDECODE", "1")
+    monkeypatch.setattr(rig, "KEY_FILE", tmp_path / "absent")
+    monkeypatch.setattr(rig.sys.stdin, "isatty", lambda: False, raising=False)
+    monkeypatch.setattr(rig.subprocess, "call", lambda command: sent.append(command[-1]) or 0)
+    monkeypatch.setenv("RIG_REPO", "main")
+    assert rig.main(["note", "It's ready."]) == 0
+    assert rig.shlex.split(sent[0]) == ["python3", "main/tools/scripts/rig.py", "note", "--agent=claude", "It's ready."]
+    monkeypatch.delenv("CLAUDECODE")
+    assert rig.main(["note", "No agent."]) == 64 and len(sent) == 1
+
+
+def test_a_note_has_the_phase_of_the_test_that_runs_or_of_the_last_one(rig, noted):
+    def steps(current):
+        noted.index.apply(lambda d: d.update(current=current, steps=[
+            {**d["steps"][0], "id": "again", "phase": "p1", "ended": 20.0 if not current else None},
+            {**d["steps"][0], "id": "old", "phase": "p2", "ended": 10.0}]))
+        assert rig.main(["note", "--agent", "claude", "A note."]) == 0
+        return noted.rows()[-1]["phase"]
+    assert [steps("again"), steps(None)] == ["p1", "p1"]

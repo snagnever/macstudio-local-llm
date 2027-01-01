@@ -19,6 +19,9 @@ class Node {
   after(...nodes) { (this.later ??= []).push(...put(nodes)); }  // the nodes that came after this one
   addEventListener() {}
   matches() { return false; }
+  remove() { if (this.parent) this.parent.children = this.parent.children.filter(one => one !== this); this.parent = null; this.gone = true; }
+  contains(node) { return node === this || this.children.some(one => one instanceof Node && one.contains(node)); }
+  focus() {}
   getBoundingClientRect() { return {top: this.top ?? 0, left: this.left ?? 0, right: this.right ?? 0, bottom: this.bottom ?? 0, width: 0, height: 0}; }
   scrollIntoView() { this.seen = (this.seen ?? 0) + 1; }
   getContext() { return brush; }

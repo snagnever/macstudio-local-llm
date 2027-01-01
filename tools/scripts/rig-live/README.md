@@ -26,7 +26,7 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **The contents** are at the left on a screen of 1,100 px or more. On a smaller one, the button "Contents" in the corner opens them. Each line
   has its value of now, such as "Question 61 of 100", and the part on the screen is marked. A click also opens a closed part.
 - **The order of the page:** what the model does now, the charts, the phases, the result, the questions, the measurements, the recordings, the
-  pauses for a person, the technical details and the other campaigns. The last four are closed until a click opens them. The phases come after the charts because the band
+  notes of the agent, the pauses for a person, the technical details and the other campaigns. The last five are closed until a click opens them. The phases come after the charts because the band
   already has the phase of now. When the campaign ends, the phases and then the result are first. A recording keeps the order of a live test. `arrange()`
   in `index.html` has these rules.
 - **A pause between two tests** has a part of its own, in place of the test that ended: what just finished, a countdown, and what comes next. The queue
@@ -41,6 +41,17 @@ opened there shows a warning and does not animate, but the browser still draws i
   the answer or the test. During the pause the band says "Paused", the phase has the sign of a pause, and the test that waits is not a failed test.
   "Pauses for a Person" lists all of them, with the time of the request, the start and how long each one took. It is in the recordings too. A queue with tools from
   before 2026-12-31 shows the request and the pause, and has no list.
+- **The agent that runs the campaign** has a pill at the bottom of the screen, with its logo and its name. It shows the notes that the agent writes with
+  [`rig note`](../../../docs/rig-operations.md#the-notes-of-the-agent). With no note, there is no pill.
+  - **A new note** comes in about 1 second. The pill calls, opens and shows the words one by one. It closes after 20 s, and it stays open while the pointer or the
+    keyboard is on it. When two notes come together, it shows only the last one, and the history has both.
+  - **A click** opens the last note, and "History" opens all of them. "Notes from Claude", a closed part of the page, has the same list.
+  - **With no activity** the pill closes to the logo: after 8 s, or at once when the last note is older than 10 minutes.
+  - **The page knows the agent only by its notes.** It does not say that the agent works now: the time is the time of the last note.
+  - **After the end of the campaign and in a recording** there is no pill. The list stays on the page, with all the notes of the campaign.
+  - **The name is the program that the agent runs in,** not its model. Claude, Codex, Qwen and OpenCode have a logo. Another name has a robot. To add an agent, add
+    its variable to `AGENTS` in `rig.py`, and its logo and its name to `agent.js`. The logos are trademarks of their companies, only to say who writes.
+  - **A visitor with a link reads the notes too.**
 - **The three charts** are what matters most for a model: the reading speed, the writing speed and the memory in use. They do not depend on the sensors.
 - **"The Mac now"** is a row of low gray lines below them, with the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests) for the last
   10 minutes: the temperature of the chip, the power of the GPU and the use of the GPU. They have no scale: the value is
@@ -583,6 +594,7 @@ speed.
 | `cost.js` | the words and the marks of a cost, and its two charts. `result.js` puts them in their places |
 | `speed.js` | shows the speed tests in the result: the bars, the numbers of each start and the earlier phases. `result.js` puts them in their place |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
+| `agent.js` | shows the agent that runs the campaign: the pill, the note that comes in and the list of its notes |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
 | `atkinson-next.woff2` | Atkinson Hyperlegible Next, all weights: the words of the page. 48 KB. SHA-256 `6462d06f6f73d6fa7cef0e0a1cfef88c4028bdb67676723bf475c3465581ba76` |
@@ -620,12 +632,12 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/motion.js`, `/talk.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/result.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/talk.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/result.js`, `/agent.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |
-| `/api/state?campaign=<id>` | `{now, campaigns, campaign}`: the state of the campaign now, for a page that shows a recording |
+| `/api/state?campaign=<id>` | `{now, campaigns, campaign, notes}`: the state of the campaign now, for a page that shows a recording |
 | `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step. 503: other recordings are being read |
 | `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error, check}`: the texts of one question of a quality test. The page asks for them when a person opens the question. `check` is null when the record has no `grade_detail` |
 | `/api/sensors?campaign=<id>&step=<id>` | the rows of `mac` from the start of the step, also while it runs. 404: the step has none |
@@ -635,10 +647,11 @@ On port 4004, a request without a good key gets 403. `/?key=<key>` with a good k
 Every time is in epoch seconds.
 
 ```text
-snapshot  = {now, local, campaigns, next, campaign, situation, mac, step}
+snapshot  = {now, local, campaigns, next, campaign, notes, situation, mac, step}
 campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
 next      = null | [{id, title, name, place, waiting_for, after: [names], next_step}]   null: the list was never read
 campaign  = {id, title, name, live, running, closed, regraded, energy_price: null | {usd_per_kwh, without_taxes}, pauses, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
+notes     = [{t, agent: null | name, text, phase: null | id}]   what the agent wrote with `rig note`, the oldest first. The last 200, at most 280 characters each
 usage     = [{test, unit: "question"|"task", common, all, models: [{model, step, effort, answers, cut, total_written, total_read, written, thinking, time_s,
              tps, right, of, rounds: [{right, of}], again: null | {only: [first, second], of, p, reads}, points: [[tokens, seconds, right, Wh, US$]],
              api, total_api, price: null | {provider, as_of, name, mark: null|"similar"|"base", at_most}, split: {api, energy: null | [right, wrong]},
@@ -672,7 +685,7 @@ record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, outpu
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
           | {kind: "question", t, session, test, question, of, prompt, cached, output, thinking, time_s, write_tps, correct, cut, empty, failed}
           | {kind: "case", t, session, test, case, prompt, cached, output, time_s, turns, correct, partial, failed}     a scenario of tool-eval-bench
-update    = {now, campaigns?, next?, campaign?, situation?, mac?, mac_add?: [new rows], step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
+update    = {now, campaigns?, next?, campaign?, notes?, situation?, mac?, mac_add?: [new rows], step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
 ```
 
 - `answers` of a step that ended is counted once, and the service keeps it. For the step that runs, it is counted again when the file changes.

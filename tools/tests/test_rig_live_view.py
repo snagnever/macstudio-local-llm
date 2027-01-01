@@ -287,7 +287,7 @@ def test_the_snapshot_of_the_real_step(campaign):
     campaign.state.part("b1", "s1", plan=["cold"], done=3)
     campaign.state.part("b1", "s2", plan=["cold"], done=4)
     data = reader.View().snapshot()
-    assert set(data) == {"now", "campaigns", "next", "finished", "campaign", "situation", "mac", "step"}
+    assert set(data) == {"now", "campaigns", "next", "finished", "campaign", "notes", "situation", "mac", "step"}
     assert data["campaigns"] == [{"id": "alpha", "title": "Splash 1.7.7 against 1.6.1", "name": None, "question": None, "about": None, "live": True,
                                   "running": True, "closed": False, "updated": campaign.document()["updated"]}]
     assert data["campaign"]["current"] == "b1" and data["campaign"]["phases"][1] == {"id": "b", "title": "b"}
@@ -581,7 +581,7 @@ def test_the_state_of_a_campaign_reads_no_step(campaign, monkeypatch):
     campaign.step().real()
     monkeypatch.setattr(reader, "opened", lambda *_: pytest.fail("it read a step"))
     data = reader.campaign_state("alpha")
-    assert set(data) == {"now", "campaigns", "campaign"}
+    assert set(data) == {"now", "campaigns", "campaign", "notes"}
     assert data["campaign"]["live"] is True and data["campaign"]["current"] == "b1" and data["campaigns"][0]["live"] is True
     assert reader.campaign_state("x") is None and reader.campaign_state(None) is None
 
@@ -1624,3 +1624,65 @@ def test_a_campaign_with_no_worktree_and_no_copy_is_not_shown(campaign):
     shutil.rmtree(campaign.dir)
     shutil.rmtree(reader.state.recordings())
     assert reader.Registry().load() == [] and reader.replay("alpha", "b1") is None
+
+
+# The notes of the agent
+
+def note(campaign, text, t=None, **fields):
+    with (campaign.dir / "logs/notes.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"t": t or time.time(), "agent": "claude", "text": text, "phase": "a", **fields}, ensure_ascii=False) + "\n")
+
+
+def test_a_note_comes_in_the_next_look_and_only_then(campaign):
+    campaign.step()
+    view = reader.View()
+    assert view.snapshot()["notes"] == []
+    note(campaign, "Não cabe: 128k.", t=10.0)
+    kind, change = view.poll()
+    assert (kind, change["notes"]) == ("update", [{"t": 10.0, "agent": "claude", "text": "Não cabe: 128k.", "phase": "a"}])
+    assert "notes" not in (view.poll() or (None, {}))[1]
+    note(campaign, "It runs again.", t=20.0)
+    assert [n["text"] for n in view.poll()[1]["notes"]] == ["Não cabe: 128k.", "It runs again."]
+    assert [n["t"] for n in view.snapshot()["notes"]] == [10.0, 20.0]
+
+
+def test_a_note_shows_no_folder_and_a_broken_one_is_left_out(campaign):
+    campaign.step()
+    note(campaign, "The log is /Users/someone/work/a.log now. " + "x" * 400)
+    for broken in ({"text": None}, {"text": " "}, {"t": "now"}, {"t": float("inf")}):
+        note(campaign, **{"text": "Broken.", **broken})
+    note(campaign, "No agent.", agent=None, phase=7)
+    first, last = reader.View().snapshot()["notes"]
+    assert first["text"].startswith("The log is a.log now.") and len(first["text"]) == reader.NOTE_MAX
+    assert (last["agent"], last["phase"]) == (None, None)
+
+
+def test_the_notes_change_with_the_campaign_and_a_recording_has_them(campaign, tmp_path):
+    campaign.finished("b0", 100)
+    note(campaign, "The note of alpha.")
+    beta = Campaign(tmp_path, "beta")
+    beta.finished("b0", 100)
+    assert [n["text"] for n in reader.View("alpha").snapshot()["notes"]] == ["The note of alpha."]
+    assert reader.View("beta").snapshot()["notes"] == [] == reader.campaign_state("beta")["notes"]
+    assert [n["text"] for n in reader.campaign_state("alpha")["notes"]] == ["The note of alpha."]
+    recordings.save(campaign.dir)
+    shutil.rmtree(campaign.dir)
+    assert [n["text"] for n in reader.View("alpha").snapshot()["notes"]] == ["The note of alpha."]
+
+
+def test_a_view_that_follows_the_live_campaign_takes_its_notes(campaign, tmp_path):
+    campaign.step()
+    note(campaign, "The note of alpha.")
+    view = reader.View()
+    campaign.state.end_runner("done")
+    Campaign(tmp_path, "beta").step()
+    kind, data = view.poll()
+    assert kind == "snapshot" and data["campaign"]["id"] == "beta" and data["notes"] == []
+
+
+def test_the_page_gets_the_last_notes_of_a_long_campaign(campaign):
+    campaign.step()
+    for i in range(reader.NOTES_KEEP + 5):
+        note(campaign, f"Note {i}.", t=float(i + 1))
+    found = reader.View().snapshot()["notes"]
+    assert len(found) == reader.NOTES_KEEP and found[-1]["text"] == f"Note {reader.NOTES_KEEP + 4}."

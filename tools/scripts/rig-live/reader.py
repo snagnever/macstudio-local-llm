@@ -46,6 +46,7 @@ MAC_KEEP_S, MAC_READ = 900, 64_000  # the page draws ten minutes of the sensors,
 USED_ROWS, USED_AGAIN_S = 120, 30  # the chart of the test before a pause has at most these points. With no sensors yet, look again after this time
 PLAN_MAX = 6  # the page draws each part of a step, so a longer plan is only counted
 MIN_TOKENS = 32  # fewer tokens in an interval give no speed
+NOTE_MAX, NOTES_KEEP = 280, 200  # characters of a note of the agent (rig note refuses a longer one), and the notes that the page gets
 REASON_MAX = 300  # characters of each text in the reason of a wrong answer
 WRONG = {"output": ("test", "input", "expected", "got", "many"), "error": ("test", "input", "expected", "error"), "timeout": ("test", "input", "expected"),
          "choice": ("expected", "got"), "value": ("expected", "got"), "missing": ("what",), "cut": ()}  # the fields of each kind
@@ -504,11 +505,11 @@ def no_paths(text: str) -> str:
     return re.sub(r"""(?<![\w./:])/(?:[^\s"':,/]+/)+([^\s"':,/]*)""", r"\1", text)
 
 
-def cut(value: object) -> Optional[str]:
+def cut(value: object, most: int = REASON_MAX) -> Optional[str]:
     """A short text, or None when the value is not a text."""
     if not isinstance(value, str):
         return None
-    return value if len(value) <= REASON_MAX else value[:REASON_MAX - 1] + "…"
+    return value if len(value) <= most else value[:most - 1] + "…"
 
 
 def clean(value: object) -> Optional[str]:
@@ -1620,6 +1621,26 @@ def opened(folder: Path, step: dict, look: Callable[[], object] = lambda: None) 
     return one
 
 
+class Notes:
+    """What the agent of a campaign wrote for the page, the oldest first. `rig note` adds the lines."""
+
+    def __init__(self, folder: Path):
+        self.folder, self.tail, self.rows = folder, Tail(folder / state.NOTES, self.note), []
+
+    @staticmethod
+    def note(row: dict) -> Optional[dict]:
+        text = cut(no_paths(row["text"]), NOTE_MAX) if isinstance(row.get("text"), str) else None
+        if number(row.get("t")) is None or not text or not text.strip():
+            return None
+        return {"t": row["t"], "agent": cut(row.get("agent"), 24), "text": text, "phase": cut(row.get("phase"))}
+
+    def read(self) -> list[dict]:
+        again, new = self.tail.read()
+        if again or new:
+            self.rows = sorted([*([] if again else self.rows), *filter(None, new)], key=lambda row: row["t"])[-NOTES_KEEP:]
+        return self.rows
+
+
 class View:
     """What one browser sees. Without a campaign, it follows the live one. The caller locks: this class has no lock."""
 
@@ -1628,6 +1649,7 @@ class View:
         self.registry = Registry()
         self.step: Optional[Step] = None
         self.mac: Optional[Mac] = None
+        self.notes: Optional[Notes] = None
         self.used: tuple = (None, None, 0.0)  # the step before the pause of now, what it used, and when to look again
         self.simple: dict = {}  # the parts that go as a whole when they change
         self.fields: Optional[dict] = None
@@ -1659,7 +1681,10 @@ class View:
         if other:
             self.mac = Mac(path) if path else None
         again, new_rows = self.mac.read() if self.mac and not other else (False, [])
-        simple = {"campaigns": [entry(d, live[d.get("campaign")], f) for f, d in found], "next": following(found, live),
+        if (self.notes and self.notes.folder) != folder:
+            self.notes = Notes(folder) if folder else None
+        simple = {"notes": self.notes.read() if self.notes else [],
+                  "campaigns": [entry(d, live[d.get("campaign")], f) for f, d in found], "next": following(found, live),
                   "finished": catalog.finished(),
                   "campaign": campaign_of(document, live[self.shown], folder) if document else None}
         running = self.step and document.get("current") == step["id"]
@@ -1766,7 +1791,7 @@ def campaign_state(campaign: Optional[str]) -> Optional[dict]:
     if campaign is None or document is None:
         return None
     return {"now": time.time(), "campaigns": [entry(d, registry.live(d), f) for f, d in found],
-            "campaign": campaign_of(document, registry.live(document), folder)}
+            "campaign": campaign_of(document, registry.live(document), folder), "notes": Notes(folder).read()}
 
 
 VERSION = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()  # another reader can find other things in the same files
@@ -1846,5 +1871,6 @@ def replay(campaign: Optional[str], step_id: Optional[str],
         return {"now": time.time(), "campaigns": [entry(d, registry.live(d), f) for f, d in found],
                 "finished": catalog.finished(),
                 "campaign": campaign_of(document, registry.live(document), folder), "situation": None, "mac": sensors_in(folder, step),
+                "notes": Notes(folder).read(),
                 "step": {**named(document, step), **data}}
     return None
