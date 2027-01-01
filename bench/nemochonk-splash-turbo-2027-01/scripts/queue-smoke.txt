@@ -1,0 +1,25 @@
+# Stage 1, second part. The first start of a build measures the cost of its rows and the share of the Neural Engine, and later
+# starts reuse both. So run it only with no other load on the rig, with --idle-min 0 --gap-s 10.
+#: smoke | Does each build of Splash load each pack and answer?
+#: smoke gsq-paired | GSQ-RCO IQ3_XXS, experts beside the attention: one turn at 32K
+smoke gsq-paired bash scripts/run-arm.sh gsq-paired smoke 1
+#: smoke gsq-p1706 | GSQ-RCO IQ3_XXS, PR 1706, faster IQ3_S kernel: one turn at 32K
+smoke gsq-p1706 bash scripts/run-arm.sh gsq-p1706 smoke 1
+#: smoke gsq-paired-st16 | GSQ-RCO IQ3_XXS, experts beside the attention, state in BF16: one turn at 32K
+smoke gsq-paired-st16 bash scripts/run-arm.sh gsq-paired-st16 smoke 1
+#: smoke gsq-turbo | GSQ-RCO IQ3_XXS, Splash-turbo, Neural Engine: one turn at 32K
+smoke gsq-turbo bash scripts/run-arm.sh gsq-turbo smoke 1
+#: smoke gsq-all | GSQ-RCO IQ3_XXS, Splash-turbo and the two PRs: one turn at 32K
+smoke gsq-all bash scripts/run-arm.sh gsq-all smoke 1
+#: smoke oq-base | oQ4e, Splash 1.9.3, no change: one turn at 32K
+smoke oq-base bash scripts/run-arm.sh oq-base smoke 1
+#: smoke oq-paired | oQ4e, experts beside the attention: one turn at 32K
+smoke oq-paired bash scripts/run-arm.sh oq-paired smoke 1
+#: smoke oq-p1699 | oQ4e, PR 1699, zeros of the MXFP4 experts skipped: one turn at 32K
+smoke oq-p1699 bash scripts/run-arm.sh oq-p1699 smoke 1
+#: smoke oq-turbo | oQ4e, Splash-turbo, Neural Engine: one turn at 32K
+smoke oq-turbo bash scripts/run-arm.sh oq-turbo smoke 1
+#: smoke oq-all | oQ4e, Splash-turbo and the two PRs: one turn at 32K
+smoke oq-all bash scripts/run-arm.sh oq-all smoke 1
+smoke gsq-cycles python3 scripts/cycles.py gsq smoke
+smoke oq-cycles python3 scripts/cycles.py oq smoke

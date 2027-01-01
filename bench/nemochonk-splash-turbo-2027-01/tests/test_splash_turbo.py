@@ -52,13 +52,13 @@ def read_queue(path):
     return read(path).lines
 
 
-@pytest.mark.parametrize("name,lines", [("correct", 20), ("cycles", 8), ("reading", 16)])
+@pytest.mark.parametrize("name,lines", [("correct", 8), ("smoke", 12), ("cycles", 8), ("reading", 16)])
 def test_the_queues_are_valid(name, lines):
     assert len(read_queue(SCRIPTS / f"queue-{name}.txt")) == lines
 
 
 def test_the_queues_have_the_runs_that_the_rule_reads():
-    text = (SCRIPTS / "queue-correct.txt").read_text() + (SCRIPTS / "queue-reading.txt").read_text()
+    text = (SCRIPTS / "queue-correct.txt").read_text() + (SCRIPTS / "queue-smoke.txt").read_text() + (SCRIPTS / "queue-reading.txt").read_text()
     for name in decide.SMOKES:
         assert f"run-arm.sh {name} smoke 1\n" in text
     for pack in arms.PACKS:

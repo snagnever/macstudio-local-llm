@@ -52,7 +52,7 @@ Lidos em 01/01.
 
 | Step | Content | Queue | Rig time |
 |---|---|---|---|
-| 1. Correção | os testes do código nos quatro builds novos; um turno a 32K em 10 braços; a distância entre as previsões (`predictions.py`) | `queue-correct.txt` | 50 min |
+| 1. Correção | os testes do código nos quatro builds novos; um turno a 32K em 10 braços; a distância entre as previsões (`predictions.py`) | `queue-correct.txt` (testes do código e previsões), `queue-smoke.txt` (o turno a 32K) | 50 min |
 | 2. Tempo por ciclo | `decode-profile` a 32K, com 1, 2, 4 e 8 linhas fixas, 4 execuções por braço, intercaladas | `queue-cycles.txt` | 1 h 45 |
 | 3. Leitura | `turbo` contra `paired`: primeiro token a frio e turno, a 32K e a 128K, 2 starts por lado | `queue-reading.txt` | 1 h |
 | 4. Final | a referência contra a combinação das que passaram: 8 tipos de texto com 5 starts por lado, e o turno a 128K com 3 starts por lado | `queue-final.txt`, escrita por `decide.py queue` | 4 h 30 |
@@ -120,6 +120,8 @@ Feito no MacBook em 01/01, fora do rig:
 
 ## Execution
 
+- **Order with `deepseek-1214-sushi`:** ela tem prioridade. `queue-correct.txt` pode rodar durante o download dela, se o usuário confirmar. Todo o resto espera o `rig release` dela.
+
 - **Who runs it:** uma [sessão do app do Claude na conexão SSH `macstudio`](../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent), no worktree `~/LocalProjects/macstudio-local-llm-splash-turbo`.
 - **Engines on the rig:** `~/.local/opt/qwen38/splash-v1.9.3-<código>`, copiados por [`deploy_splash.sh`](../../tools/bench/deploy_splash.sh). `base` e `paired` já estão lá. A versão oficial não muda.
 - **Before the first queue:** `rig hold nemochonk-splash-turbo-2027-01` e `~/rig-drivers/embed-service.sh stop`.
@@ -135,6 +137,12 @@ Feito no MacBook em 01/01, fora do rig:
 
   ```bash
   python3 tools/bench/run_queue.py --campaign bench/nemochonk-splash-turbo-2027-01 --idle-min 0 --gap-s 10 bench/nemochonk-splash-turbo-2027-01/scripts/queue-correct.txt
+  ```
+
+  A fila do smoke roda só sem outra carga no rig, porque o primeiro start de cada build grava medidas que os outros reutilizam:
+
+  ```bash
+  python3 tools/bench/run_queue.py --campaign bench/nemochonk-splash-turbo-2027-01 --idle-min 0 --gap-s 10 bench/nemochonk-splash-turbo-2027-01/scripts/queue-smoke.txt
   ```
 
   ```bash
