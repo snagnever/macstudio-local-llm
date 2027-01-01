@@ -67,6 +67,19 @@ def test_llama_finds_the_server_in_any_folder(install):
     assert (install.root / "llama-b1/x.dylib").exists()
 
 
+def test_sushi_keeps_its_library_beside_the_program(install):
+    sha = archive(install.assets / "sushi-bin-macos-arm64.tar.gz", {"any/sushi": PROGRAM, "any/lib/sushi.metallib": "x"})
+    r = install("sushi", "v2.0.0", digest=f"sha256:{sha}")
+    assert r.returncode == 0 and "engine 1.0" in r.stdout, r.stderr
+    assert (install.root / "sushi-v2.0.0/lib/sushi.metallib").exists()
+
+
+def test_sushi_without_its_library_installs_nothing(install):
+    sha = archive(install.assets / "sushi-bin-macos-arm64.tar.gz", {"any/sushi": PROGRAM})
+    assert install("sushi", "v2.0.0", digest=sha).returncode == 66
+    assert not (install.root / "sushi-v2.0.0").exists()
+
+
 @pytest.mark.parametrize("digest,code", [("sha256:" + "0" * 64, 65), ("null", 65)])
 def test_a_wrong_or_missing_hash_installs_nothing(install, digest, code):
     archive(install.assets / "mlx-serve-bin-macos-arm64.tar.gz", {"mlx/mlx-serve": PROGRAM})

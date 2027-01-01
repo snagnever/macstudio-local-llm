@@ -1,0 +1,19 @@
+# Then: decide.py speed. It names the arm of the next queues.
+#: s128 | Agent turn at 128K, 2 starts per setting
+#: s128 exact-1 | exact experts: agent turn at 128K, start 1
+#: s128 bias-1 | cache bias 0.35: agent turn at 128K, start 1
+#: s128 bias-2 | cache bias 0.35: agent turn at 128K, start 2
+#: s128 exact-2 | exact experts: agent turn at 128K, start 2
+s128 exact-1 bash scripts/run-arm.sh exact speed-131072-1
+s128 bias-1 bash scripts/run-arm.sh bias speed-131072-1
+s128 bias-2 bash scripts/run-arm.sh bias speed-131072-2
+s128 exact-2 bash scripts/run-arm.sh exact speed-131072-2
+#: s32 | Agent turn at 32K, 2 starts per setting
+#: s32 exact-1 | exact experts: agent turn at 32K, start 1
+#: s32 bias-1 | cache bias 0.35: agent turn at 32K, start 1
+#: s32 bias-2 | cache bias 0.35: agent turn at 32K, start 2
+#: s32 exact-2 | exact experts: agent turn at 32K, start 2
+s32 exact-1 bash scripts/run-arm.sh exact speed-32768-1
+s32 bias-1 bash scripts/run-arm.sh bias speed-32768-1
+s32 bias-2 bash scripts/run-arm.sh bias speed-32768-2
+s32 exact-2 bash scripts/run-arm.sh exact speed-32768-2

@@ -1,0 +1,6 @@
+# Only when decide.py speed names this arm. Then: decide.py tools. Exit 3 asks for queue-3b-tools-exact.txt.
+#: tools | Tool calls
+#: tools eval-1 | DeepSeek, exact experts: 112 scenarios, round 1
+#: tools loop | DeepSeek, exact experts: 20 sessions
+tools eval-1 bash scripts/run-arm.sh exact tool-eval-1
+tools loop bash scripts/run-arm.sh exact tool-loop

@@ -24,7 +24,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`energy.py`](energy.py) | the energy of an answer, from the rows of the sensors ([use](#the-energy-of-each-answer)). `with_server.py` uses it |
 | [`stats.py`](stats.py) | compare two arms: McNemar test, ratio with its 95% interval, turn time (`T_turno`) |
 | [`speed.py`](speed.py) | functions for the rule of a speed campaign: is a start valid, the speed ratio over the 8 types of text, and the tokens and the time of each draft cycle on Splash |
-| [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp or oMLX beside the others |
+| [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp, oMLX or Sushi beside the others |
 | `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py`, `probe/chat_client.py` | parts of the probes; do not run them |
 | `probe/live_text.py` | ask for a streamed answer and write its text to a file while it comes, and then the steps of its check ([use](#the-live-text-of-the-answers)) |
 
@@ -319,7 +319,7 @@ python3 tools/bench/index_past.py --campaign bench/<campaign> --titles titles.tx
   |---|---:|---:|---:|
   | No model, no work | 5.4 W | 0.05 W | 5.35 W |
   | Flash-Next Swift 1.5 (slot 1/c) writes | 118.7 W | 42.0 W | 76.8 W |
-- `install_engine.sh` has no recipe for Sushi, MTPLX or mlx-dspark. Add one with the first campaign that needs it.
+- `install_engine.sh` has no recipe for MTPLX or mlx-dspark. Add one with the first campaign that needs it.
 
 ## Older campaigns
 

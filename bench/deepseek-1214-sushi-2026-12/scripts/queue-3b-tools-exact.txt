@@ -1,0 +1,4 @@
+# Only when decide.py tools ends with exit 3. Then: decide.py tools again.
+#: tools2 | Tool calls, round 2
+#: tools2 eval-2 | DeepSeek, exact experts: 112 scenarios, round 2
+tools2 eval-2 bash scripts/run-arm.sh exact tool-eval-2

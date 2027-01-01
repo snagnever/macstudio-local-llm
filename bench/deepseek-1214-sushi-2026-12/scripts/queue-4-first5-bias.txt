@@ -1,0 +1,4 @@
+# Only when decide.py tools passes. Then: decide.py first5.
+#: first5 | Very hard code, the first 5 problems
+#: first5 bias | DeepSeek, cache bias 0.35
+first5 bias bash scripts/run-arm.sh bias lcb-first5

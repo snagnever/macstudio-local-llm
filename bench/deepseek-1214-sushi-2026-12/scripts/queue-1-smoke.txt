@@ -1,0 +1,4 @@
+# Then: decide.py smoke
+#: smoke | Does the model load and answer?
+#: smoke exact | DeepSeek, exact experts: short prompt and tool calls
+smoke exact bash scripts/run-arm.sh exact smoke
