@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><!-- page-head:start (tools/reports/page.py) -->
+<link rel="icon" href="favicon.ico">
+<link rel="icon" href="assets/studio-prompt/favicon-prompt.svg" type="image/svg+xml" sizes="any">
+<title>Kvark 2.1 answers in half the time, with 4 fewer right answers in 264</title>
+<meta name="description" content="Three Qwen4-35B-A3B fine-tunes that think less, on the same 264 questions. ThinkingCap saves as many tokens as Kvark 2.1 and loses 12 right answers. Swift saves 5% of the tokens.">
+<meta property="og:title" content="Kvark 2.1 answers in half the time, with 4 fewer right answers in 264">
+<meta property="og:description" content="Three Qwen4-35B-A3B fine-tunes that think less, on the same 264 questions. ThinkingCap saves as many tokens as Kvark 2.1 and loses 12 right answers. Swift saves 5% of the tokens.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/qwen4-less-thinking-2026-12.html">
+<meta property="og:image" content="https://snagnever.github.io/macstudio-local-llm/assets/cards/qwen4-less-thinking-2026-12.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>.pg-top{box-sizing:border-box;margin:calc(-1*var(--pg-out,0px)) calc(-1*var(--pg-out,0px)) var(--pg-out,0px);padding:0;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left;font:500 15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0}
+.pg-top .pg-wrap{box-sizing:border-box;display:flex;align-items:center;gap:20px;max-width:1180px;min-height:56px;margin:0 auto;padding:0 max(3vw,20px)}
+.pg-top a{color:inherit;font-size:15px}
+.pg-top .pg-home{display:flex;align-items:center;gap:10px;margin:0 auto 0 0;font-weight:620;text-decoration:none}
+.pg-top .pg-home svg{display:block;flex:none;width:26px;height:26px}
+.pg-top a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+@media(max-width:700px){.pg-top .pg-all{display:none}}
+@font-face{font-family:"Schibsted Grotesk";font-weight:400 700;font-display:swap;src:url(assets/fonts/schibsted-grotesk.woff2) format("woff2")}
+@font-face{font-family:"Report Serif";font-weight:400 700;font-display:swap;src:url(assets/fonts/report-serif.woff2) format("woff2")}
+:root{color-scheme:light dark;--sans:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--title:var(--sans);--serif:"Report Serif",Georgia,serif;
+--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
+--ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
+--base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f5fbf,#76a7e9);
+--good:light-dark(#12694f,#5cc9a3);--bad:light-dark(#8f1838,#ff9db0);--warn:light-dark(#7d4a04,#dc9a34);
+--good-bg:light-dark(#d5e8de,#123026);--bad-bg:light-dark(#f8dce1,#3a1620);--warn-bg:light-dark(#f4e5bf,#35270e);
+--s1:light-dark(#1c7a68,#4fc3a9);--s2:light-dark(#1f5fbf,#4d8fe8);--s3:light-dark(#c2451f,#ec7348);
+--c1:light-dark(#2f97d0,#85d0f5);--c2:light-dark(#c98a00,#f0b93a);--c3:light-dark(#6a3391,#a874d6);--c4:light-dark(#d1487f,#f78ab4);
+--c5:light-dark(#a92c8a,#dd74c4);--c6:light-dark(#1f8f9c,#5cc3cc);--c7:light-dark(#4c8f2f,#8fd06a);--c8:light-dark(#1f5fbf,#4d8fe8);
+--c0:light-dark(#57554e,#b9b7ad)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+html{-webkit-text-size-adjust:100%}
+@media(prefers-reduced-motion:no-preference){html.smooth{scroll-behavior:smooth}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.pg-wrap{max-width:1180px;margin:0 auto;padding:0 max(3vw,20px)}
+.pg-top{font-family:var(--sans)}
+.pg-top .pg-all{color:var(--ink-2)}
+.pg-theme{font:inherit;font-size:14px;color:var(--ink-2);background:none;border:1px solid var(--border);border-radius:7px;padding:5px 11px;cursor:pointer}
+html:not(.js) .pg-theme{display:none}
+.pg-cover svg{display:block;width:100%;height:clamp(230px,35vw,460px)}
+.pg-head{position:relative;margin-top:-150px}
+.pg-plate{background:var(--plane);padding:30px 36px 0;margin-left:-36px;max-width:856px;min-height:152px}
+.pg-plate h1{font:700 clamp(30px,4.4vw,50px)/1.08 var(--title);letter-spacing:-.025em;margin:0;max-width:20em;text-wrap:balance;color:var(--title-ink,var(--ink))}
+.pg-meta{margin:14px 0 0;font-size:14px;color:var(--ink-2)}
+.pg-meta b{font-weight:620;color:var(--ink)}
+@media(max-width:700px){.pg-head{margin-top:-60px}.pg-plate{padding:22px 20px 0;margin:0 24px 0 -20px;min-height:62px}}
+
+.pg-body{position:relative;margin-top:36px;padding-bottom:64px}
+.pg-toc a{display:block;color:var(--ink-2);text-decoration:none;font-size:14px;line-height:1.35}
+.pg-toc a:hover,.pg-toc a[aria-current]{color:var(--ink)}
+.pg-toc a[aria-current]{font-weight:620}
+.pg-now,.pg-toc:not(.tabs) .pg-tabs{display:none}
+main [id]{scroll-margin-top:28px}
+@media(min-width:1040px){
+.pg-body.has-toc{display:grid;grid-template-columns:196px minmax(0,1fr);gap:56px}
+.pg-toc{position:sticky;top:28px;align-self:start;max-height:calc(100vh - 56px);overflow-y:auto}
+.pg-list{display:grid;gap:2px}
+.pg-toc a{padding:5px 0 5px 14px;border-left:2px solid var(--border)}
+.pg-toc a[aria-current]{border-left-color:var(--accent)}
+}
+@media(max-width:1039.98px){
+.pg-toc{margin-bottom:30px;border-bottom:1px solid var(--border)}
+.pg-toc a{font-size:16px;padding:11px 14px;border-left:3px solid transparent}
+.pg-toc a[aria-current]{border-left-color:var(--accent);background:var(--surface-2)}
+.js .pg-toc{--edge:calc(50% - 50vw);position:sticky;top:0;z-index:5;border:0}
+.js .pg-toc::before{content:"";position:absolute;z-index:-1;inset:0;border-bottom:1px solid var(--border);background:var(--plane)}
+.js .pg-toc.stuck::before{inset-inline:var(--edge);box-shadow:0 4px 14px light-dark(rgba(0,0,0,.14),rgba(0,0,0,.6))}
+.js .pg-toc::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--done,.1)*100%);background:var(--accent)}
+.js .pg-toc.stuck::after{left:var(--edge);width:calc(var(--done,.1)*100vw)}
+.js .pg-now{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0;border:0;background:none;color:var(--ink);font:600 15px/1.3 var(--sans);text-align:left;cursor:pointer}
+.pg-now b{font-weight:620;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-now small{margin-left:auto;font-size:13px;font-weight:400;color:var(--ink-2);white-space:nowrap}
+.pg-now i{flex:none;width:8px;height:8px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.open .pg-now i{transform:rotate(225deg) translate(-2px,-2px)}
+.stuck .pg-now:focus-visible{outline-offset:-3px}
+.js .pg-list{display:none;position:absolute;inset-inline:var(--edge);top:100%;padding:6px max(3vw,20px) 10px;max-height:70vh;overflow-y:auto;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 14px 30px rgba(0,0,0,.18)}
+.js .pg-toc.open .pg-list{display:block}
+.js .pg-toc.tabs{display:flex;justify-content:space-between;gap:24px}
+.js .pg-toc.tabs::after{display:none}
+.pg-tabs{display:flex;gap:24px}
+.pg-tabs a,.js .tabs .pg-now{flex:none;width:auto;display:flex;align-items:center;min-height:48px;padding:3px 0 0;border:0;border-bottom:3px solid transparent;font-size:15px;font-weight:600;line-height:1.3;white-space:nowrap;color:var(--ink-2)}
+.pg-tabs a[aria-current]{font-weight:600;background:none}
+.pg-tabs a[aria-current],.js .tabs .pg-now.here{color:var(--ink);border-bottom-color:var(--accent)}
+.js .tabs .pg-now[hidden],.tabs .pg-now small{display:none}
+.tabs .pg-now b{font-weight:600}
+.stuck .pg-tabs a:focus-visible{outline-offset:-3px}
+.js .tabs .pg-list{left:auto;right:0;min-width:240px;padding:6px 0;border:1px solid var(--border);border-top:0;border-radius:0 0 10px 10px}
+.js main [id]{scroll-margin-top:62px}
+}
+
+main h2{font-family:var(--title);font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:32em}
+main h3{font-size:17px;line-height:1.3;margin:0 0 8px}
+main p{margin:0 0 12px;max-width:68ch}
+:where(main)>.lead,:where(main,main section:not(#model-stack),main section>div:not([class]))>:is(p,ul,ol):not([class],[id]){font-family:var(--serif);font-size:18px}
+main a{color:var(--accent)}
+main code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+main section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
+main ul{margin:0;padding-left:20px}
+main li{margin-bottom:8px;max-width:68ch}
+main footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;color:var(--ink-2)}
+.nb{white-space:nowrap}
+main .small{font-size:14px;color:var(--ink-2)}
+main table{border-collapse:collapse;width:100%;font-size:15px}
+main th,main td{text-align:left;padding:9px 10px;border-top:1px solid var(--border);vertical-align:top}
+main thead th{border-top:0;font-size:14px;color:var(--ink-2);font-weight:600}
+main .num td:not(:first-child),main .num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+main td small,main th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400;margin-top:2px}
+main .key{background:var(--surface-2)}
+.scroll{overflow-x:auto}
+.scroll+p,.scroll+.scroll,.panel+p,.two+p,.two+.scroll{margin-top:16px}
+table.wide{min-width:620px}
+main details{margin-top:12px;font-size:14px}
+main summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
+.panel h3+p{margin-top:-4px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.note{margin:0 0 24px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:10px}
+.note li{font-size:15px}
+.mark{display:inline-block;font-weight:650;font-size:14px;border-radius:5px;padding:1px 8px;white-space:nowrap}
+.pass{color:var(--good);background:var(--good-bg)}
+.fail{color:var(--bad);background:var(--bad-bg)}
+.mark.open{color:var(--warn);background:var(--warn-bg)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i,i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.s1{--c:var(--s1)}
+.s2{--c:var(--s2)}
+.s3{--c:var(--s3)}
+.c0{--c:var(--c0)}
+.c1{--c:var(--c1)}
+.c2{--c:var(--c2)}
+.c3{--c:var(--c3)}
+.c4{--c:var(--c4)}
+.c5{--c:var(--c5)}
+.c6{--c:var(--c6)}
+.c7{--c:var(--c7)}
+.c8{--c:var(--c8)}
+i.md{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);margin-right:7px;vertical-align:-1px}
+.bar .tr i.again,i.md.again{background:color-mix(in srgb,var(--c) 42%,var(--surface))}
+main .sum td:nth-child(2),main .sum thead th:nth-child(2){background:color-mix(in srgb,var(--ground,var(--plane)) 75%,var(--plane))}
+main .sum thead th{padding-top:12px}
+.sb,div.bar{display:grid;grid-template-columns:var(--lab,8.5em) minmax(0,1fr) var(--val,10em);gap:12px;align-items:center;padding:8px 0;font-size:15px}
+.sb{border-top:1px solid var(--grid)}
+.sb:first-child{border-top:0}
+div.bar{--lab:11em;--val:6.5em;padding:5px 0}
+.sb .tr,.bar .tr{display:flex;gap:2px;height:20px;border-left:1px solid var(--base)}
+.sb .tr i,.bar .tr i{display:block;height:100%;min-width:1px;background:var(--c)}
+.sb .tr i:last-child,.bar .tr i:last-child{border-radius:0 4px 4px 0}
+.sb .tr i:hover,.bar:hover .tr i{filter:brightness(1.12)}
+.sb b,.bar b{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+.sb small{display:block;color:var(--ink-2);font-size:13px}
+.dp{display:grid;grid-template-columns:13em minmax(0,1fr) 7em;gap:12px;align-items:center;padding:6px 0;font-size:15px}
+.bar span small,.dp span small{display:block;color:var(--ink-2);font-size:13px;line-height:1.3}
+.dp b{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+.dp .t{position:relative;height:20px;margin:0 8px;border-bottom:1px solid var(--grid)}
+.dp .t i{position:absolute;top:4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--c);border:1px solid var(--surface);opacity:.85}
+.dp .t u{position:absolute;top:0;width:2px;height:20px;margin-left:-1px;background:var(--ink)}
+.dp.axis .t{border:0;height:16px}
+.axis small{position:absolute;color:var(--ink-2);font-size:13px;white-space:nowrap;transform:translateX(-50%)}
+.axis small:first-child{transform:none}
+.axis small:last-child{transform:translateX(-90%)}
+main .cap{margin:12px 0 0}
+.grp{font-weight:600;font-size:14px;color:var(--ink-2);margin:12px 0 2px}
+.grp:first-child{margin-top:0}
+main svg{display:block;width:100%;height:auto;overflow:visible}
+main svg text{font:13px var(--sans);fill:var(--ink-2)}
+main svg text.v{fill:var(--ink);font-weight:600}
+main svg .g{stroke:var(--grid);stroke-width:1}
+main svg .ax{stroke:var(--base);stroke-width:1}
+main svg .bar{fill:var(--c)}
+main svg .dot{fill:var(--c);stroke:var(--surface);stroke-width:1.5}
+main svg .med{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+main svg .h{paint-order:stroke;stroke:var(--surface);stroke-width:5px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--plane);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;max-width:260px;display:none}
+main .model-effort{margin-block:0 24px;font-size:14px;color:var(--ink-2)}
+main .model-effort code{font:inherit}
+#model-stack{max-width:none}
+@media(max-width:700px){
+.two{grid-template-columns:1fr}
+main table{font-size:14px}
+main th,main td{padding:8px 6px}
+.panel{padding:14px 12px}
+.mark{white-space:normal}
+.sb,div.bar{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+.sb .tr,.bar .tr{grid-column:1/-1;grid-row:2}
+.sb .v,.bar b{text-align:right}
+.dp{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+.dp .t{grid-column:1/-1;grid-row:2}
+.dp.axis{display:block}
+.axis span,.axis b{display:none}
+}
+:root{--title-ink:light-dark(#8a2b10,#ffb596);--ground:light-dark(#f7e7dc,#27140d)}</style>
+<script>document.documentElement.classList.add("js");try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<!-- page-head:end -->
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body><!-- page-top:start (tools/reports/page.py) -->
+<div class="pg-top"><div class="pg-wrap"><a class="pg-home" href="index.html"><svg viewBox="5 17 118 118" aria-hidden="true"><path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/><path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>Mac Studio Local LLM</a><a class="pg-all" href="index.html">All reports</a><button class="pg-theme" type="button">Dark theme</button></div></div>
+<div class="pg-cover" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" preserveAspectRatio="xMidYMid slice"><path d="M0 0H1200V630H0z" style="fill:light-dark(#f7e7dc,#27140d)"/><g fill="none"><path d="M1.7812 9.2647H1200M1.7812 27.794H1200M1.7812 46.324H1200M1.7812 64.853H1200M1.7812 83.382H1200M1.7812 101.91H1200M1.7812 120.44H1200M1.7812 138.97H1200M1.7812 157.5H1200M1.7812 176.03H1200M1.7812 194.56H1200M1.7812 213.09H1200M1.7812 231.62H1200M1.7812 250.15H1200M1.7812 268.68H1200M1.7812 287.21H1200M1.7812 305.74H1200M1.7812 324.26H1200M1.7812 342.79H1200M1.7812 361.32H1200M1.7812 379.85H1200M1.7812 398.38H1200M1.7812 416.91H1200M1.7812 435.44H1200M1.7812 453.97H1200M1.7812 472.5H1200M1.7812 491.03H1200M1.7812 509.56H1200M1.7812 528.09H1200M1.7812 546.62H1200M1.7812 565.15H1200M1.7812 583.68H1200M1.7812 602.21H1200M1.7812 620.74H1200" stroke-width="1.6" stroke-dasharray="5.8125 3.5625" style="stroke:light-dark(#c2451f,#ec7348)"/><g transform="scale(0.1875)" stroke-width="31"><path d="M25 0m0 1816v24m0 65v45m0 40v71m0 21v86m0 15v82m0 27v61m0 50v37m0 72v17m50-807v14m0 76v32m0 55v56m0 31v79m0 16v87m0 18v75m0 36v51m0 59v28m0 79v12m50-807v20m0 69v41m0 45v66m0 24v84m0 14v85m0 24v66m0 44v42m0 68v20m50-806v12m0 78v28m0 60v51m0 36v75m0 17v87m0 16v79m0 32v56m0 54v32m0 76v14m50-806v17m0 72v37m0 49v62m0 27v82m0 15v86m0 21v70m0 41v45m0 65v23m50-716v25m0 63v47m0 39v72m0 20v86m0 15v81m0 29v60m0 51v36m0 72v16m50-806v15m0 75v34m0 52v58m0 30v80m0 16v87m0 18v73m0 38v49m0 62v26m0 80v11m50-807v22m0 66v44m0 42v69m0 22v85m0 15v83m0 25v63m0 48v39m0 71v18m50-807v14m0 76v31m0 56v55m0 32v78m0 17v87m0 17v76m0 35v52m0 59v28m0 79v12m50-807v20m0 68v42m0 45v66m0 23v85m0 14v84m0 24v66m0 45v41m0 69v20m50-807v12m0 78v29m0 59v52m0 35v76m0 17v87m0 16v78m0 33v54m0 56v31m0 77v13m50-806v19m0 69v39m0 48v64m0 25v83m0 15v85m0 22v68m0 44v43m0 66v22m50-716v27m0 60v50m0 37v74m0 18v87m0 16v79m0 31v57m0 54v33m0 74v15m50-717v37m0 49v62m0 27v82m0 15v86m0 20v70m0 42v45m0 65v23m50-628v47m0 39v72m0 20v86m0 15v81m0 28v60m0 52v35m0 73v16m50-717v35m0 52v59m0 28v81m0 15v87m0 19v73m0 38v48m0 62v26m50-628v44m0 42v70m0 21v86m0 14v83m0 27v62m0 48v38m0 71v18m50-630v56m0 32v79m0 15v87m0 18v75m0 36v51m0 59v28m0 79v12m50-632v67m0 23v85m0 14v84m0 24v66m0 45v41m0 68v20m50-542v76m0 18v87m0 16v78m0 32v55m0 56v31m0 76v14m50-542v83m0 14v86m0 21v70m0 42v44m0 65v23m50-450v86m0 16v81m0 28v60m0 51v35m0 74v16m50-447v87m0 18v74m0 37v49m0 61v27m0 80v11m50-806v21m0 67v42m0 44v67m0 23v85m50-444v12m0 79v28m0 59v51m0 36v75m0 18v87m50-447v17m0 72v36m0 51v60m0 28v82m0 14v86m50-449v22m0 66v43m0 43v69m0 22v85m0 15v83m50-542v12m0 79v29m0 58v52m0 35v76m0 17v87m0 16v78m50-541v16m0 73v36m0 51v60m0 28v81m0 16v86m0 19v72m50-540v21m0 67v42m0 44v67m0 23v85m0 15v84m0 24v65m50-631v11m0 80v26m0 62v49m0 37v74m0 18v87m0 16v80m0 29v58m50-628v14m0 75v32m0 55v56m0 31v79m0 16v87m0 18v75m0 36v51m0 59v28m50-714v18m0 70v38m0 49v62m0 26v83m0 15v86m0 21v70m0 41v45m0 65v23m50-714v21m0 67v42m0 44v68m0 23v85m0 14v84m0 24v65m0 46v40m0 70v19m50-714v25m0 63v47m0 39v72m0 20v86m0 15v81m0 29v59m0 52v35m0 73v16m50-804v12m0 78v29m0 58v52m0 35v76m0 17v87m0 17v78m0 33v54m0 56v31m0 77v13m50-804v14m0 75v33m0 54v57m0 31v79m0 15v87m0 18v75m0 37v50m0 60v27m0 80v11m50-805v17m0 73v36m0 50v60m0 28v82m0 15v86m0 20v72m0 40v46m0 63v24m50-712v18m0 70v39m0 48v63m0 26v83m0 15v85m0 21v69m0 43v43m0 66v22m50-712v20m0 68v41m0 45v66m0 24v84m0 15v84m0 24v66m0 45v42m0 67v20m50-712v21m0 68v42m0 43v68m0 23v85m0 14v84m0 25v64m0 47v40m0 69v19m50-712v22m0 66v44m0 42v69m0 21v86m0 14v83m0 26v63m0 49v38m0 70v18m50-712v23m0 65v45m0 41v70m0 21v86m0 15v82m0 27v62m0 49v37m0 71v18m50-712v23m0 65v45m0 41v70m0 21v86m0 15v82m0 27v62m0 49v37m0 72v17m50-712v23m0 65v45m0 41v70m0 21v86m0 15v82m0 27v62m0 49v37m0 72v17m50-712v23m0 66v44m0 42v69m0 21v86m0 14v83m0 26v63m0 49v38m0 70v18m50-711v22m0 66v43m0 43v68m0 23v85m0 14v83m0 26v64m0 47v39m0 70v19m50-711v20m0 68v42m0 44v66m0 24v85m0 14v84m0 24v66m0 45v41m0 68v20m50-711v19m0 70v39m0 47v64m0 26v83m0 15v85m0 22v68m0 43v43m0 66v22m50-711v17m0 72v37m0 50v61m0 27v82m0 15v86m0 20v71m0 41v46m0 63v24m50-711v15m0 75v33m0 53v58m0 30v80m0 15v87m0 19v74m0 37v49m0 61v27m0 80v11m50-803v13m0 78v30m0 57v53m0 34v77m0 16v87m0 17v77m0 34v54m0 56v30m0 78v13m50-803v11m0 81v26m0 61v49m0 38v73m0 18v87m0 16v80m0 30v58m0 52v34m0 75v15m50-710v22m0 66v43m0 43v69m0 22v85m0 14v83m0 26v63m0 48v39m0 70v18m50-709v18m0 70v39m0 47v64m0 25v83m0 15v85m0 22v69m0 43v43m0 66v22m50-710v15m0 75v33m0 54v57m0 30v80m0 15v87m0 19v74m0 37v49m0 61v27m0 80v11m50-802v12m0 78v28m0 60v51m0 35v75m0 18v87m0 16v79m0 31v56m0 55v32m0 76v14m50-710v22m0 67v43m0 43v69m0 21v85m0 15v83m0 26v63m0 48v39m0 70v18m50-709v17m0 72v37m0 49v62m0 27v82m0 15v86m0 20v70m0 42v45m0 65v23m50-710v13m0 77v30m0 57v54m0 33v77m0 17v87m0 17v77m0 34v53m0 57v30m0 77v13m50-710v24m0 65v45m0 40v71m0 21v86m0 14v82m0 27v62m0 50v37m0 71v17m50-709v18m0 71v38m0 49v62m0 26v83m0 14v86m0 21v70m0 42v44m0 65v23m50-709v13m0 77v30m0 57v53m0 34v77m0 17v87m0 17v77m0 33v54m0 57v30m0 77v13m50-709v22m0 66v44m0 42v69m0 22v85m0 15v83m0 26v63m0 47v39m0 71v18m50-709v16m0 73v35m0 52v60m0 28v81m0 15v86m0 20v72m0 39v47m0 63v25m50-710v11m0 80v27m0 61v49m0 37v74m0 19v87m0 15v80m0 30v57m0 54v33m0 75v15m50-709v19m0 70v40m0 46v65m0 24v84m0 15v85m0 22v68m0 44v42m0 67v21m50-709v13m0 77v31m0 56v54m0 33v78m0 17v87m0 17v76m0 34v53m0 58v29m0 78v12m50-708v22m0 66v43m0 43v69m0 22v85m0 14v83m0 26v63m0 48v39m0 70v18m50-708v15m0 74v34m0 53v58m0 30v80m0 15v87m0 19v73m0 38v49m0 61v26m0 81v11m50-710v25m0 63v47m0 39v72m0 20v86m0 15v81m0 29v60m0 50v36m0 73v16m50-708v17m0 72v37m0 50v61m0 27v82m0 15v86m0 20v71m0 41v45m0 64v24m50-709v11m0 80v27m0 60v50m0 37v74m0 18v87m0 16v80m0 30v57m0 54v33m0 75v15m50-709v19m0 70v39m0 47v64m0 25v83m0 15v85m0 22v68m0 44v43m0 66v22m50-709v12m0 79v29m0 58v52m0 35v76m0 17v87m0 16v78m0 33v54m0 57v31m0 76v13m50-708v20m0 68v42m0 45v66m0 24v84m0 14v84m0 24v66m0 46v41m0 68v20m50-709v14m0 76v31m0 56v55m0 33v78m0 16v87m0 17v76m0 35v52m0 58v29m50-618v22m0 66v43m0 43v69m0 22v85m0 15v83m0 25v64m0 47v39m50-620v15m0 75v33m0 54v58m0 29v80m0 16v87m0 18v74m0 37v49m50-530v24m0 64v46m0 40v71m0 20v86m0 15v82m0 27v61m0 51v36m50-620v17m0 73v36m0 50v61m0 27v82m0 15v86m0 20v71m0 41v46m50-622v11m0 81v26m0 61v49m0 37v74m0 19v87m0 15v80m0 30v58m50-533v19m0 70v39m0 47v64m0 26v83m0 14v85m0 23v68m50-535v13m0 77v30m0 58v53m0 34v77m0 16v87m0 17v77m50-444v21m0 67v42m0 44v68m0 22v85m0 15v84m50-445v15m0 74v34m0 53v58m0 30v80m0 15v87m50-352v25m0 62v48m0 38v73m0 20v86m50 13v85m0 22v69m0 43v43m0 66v22m50-351v87m0 17v77m0 34v53m0 58v29m0 77v13m50-444v86m0 14v82m0 27v62m0 50v37m0 71v17m50-444v82m0 14v86m0 21v70m0 42v45m0 64v23m50-445v77m0 17v87m0 17v77m0 34v53m0 57v30m0 77v13m50-536v71m0 20v86m0 15v82m0 28v61m0 49v37m0 72v17m50-534v64m0 25v83m0 15v85m0 22v69m0 42v43m0 67v22m50-534v57m0 31v79m0 16v87m0 17v75m0 37v50m0 60v27m0 80v11m50-711v27m0 61v50m0 36v74m0 19v87m0 15v80m0 30v57m0 54v33m0 75v15m50-710v22m0 66v44m0 42v69m0 22v85m0 14v83m0 26v63m0 48v39m0 70v18m50-709v18m0 70v39m0 47v64m0 26v83m0 15v85m0 21v69m0 43v43m0 66v22m50-710v15m0 75v34m0 52v58m0 30v80m0 15v87m0 19v73m0 39v48m0 61v26m0 81v11m50-803v13m0 78v30m0 56v54m0 34v77m0 16v87m0 17v77m0 34v53m0 57v30m0 78v13m50-803v11m0 80v27m0 61v49m0 37v74m0 18v87m0 16v80m0 30v57m0 54v33m0 75v15m50-711v24m0 63v46m0 41v71m0 20v86m0 15v82m0 27v61m0 50v36m0 73v17m50-711v22m0 66v43m0 43v68m0 23v85m0 14v83m0 26v64m0 47v39m0 70v19m50-711v20m0 68v41m0 45v66m0 24v84m0 15v84m0 24v66m0 44v42m0 68v20m50-711v19m0 70v39m0 47v64m0 25v83m0 15v85m0 23v68m0 43v43m0 66v22m50-711v18m0 70v38m0 49v63m0 25v83m0 15v86m0 21v69m0 42v44m0 66v23m50-712v17m0 72v37m0 49v62m0 27v82m0 15v86m0 21v70m0 41v45m0 65v23m50-712v17m0 72v37m0 49v62m0 27v82m0 15v86m0 21v70m0 41v45m0 65v23m50-712v17m0 72v37m0 49v62m0 27v82m0 15v86m0 21v70m0 41v45m0 65v23m50-712v18m0 70v38m0 49v63m0 25v83m0 15v86m0 21v69m0 42v44m0 66v23m50-713v19m0 69v40m0 47v64m0 25v84m0 14v85m0 23v68m0 43v42m0 67v22m50-712v20m0 67v42m0 45v66m0 24v84m0 15v84m0 24v66m0 45v41m0 68v20m50-712v22m0 66v43m0 43v69m0 22v85m0 14v83m0 26v64m0 47v39m0 70v18m50-712v24m0 63v46m0 41v71m0 20v86m0 15v82m0 27v61m0 50v36m0 73v17m50-805v11m0 80v27m0 60v50m0 37v74m0 18v87m0 16v79m0 31v57m0 54v33m0 75v15m50-805v13m0 77v31m0 56v54m0 33v78m0 16v87m0 18v76m0 34v53m0 58v29m0 78v12m50-804v16m0 73v35m0 52v59m0 29v81m0 15v86m0 19v73m0 39v48m0 62v25m50-714v19m0 70v40m0 46v64m0 25v84m0 15v85m0 22v68m0 44v42m0 66v22m50-714v23m0 66v44m0 41v70m0 21v86m0 14v83m0 26v63m0 49v38m0 70v18m50-805v12m0 79v28m0 59v51m0 36v75m0 18v87m0 15v79m0 32v56m0 55v32m0 75v14m50-805v15m0 75v33m0 54v57m0 30v80m0 16v87m0 18v74m0 37v49m0 61v27m0 80v11m50-806v19m0 70v40m0 46v65m0 24v84m0 15v85m0 22v68m0 44v42m0 67v21m50-714v24m0 64v46m0 40v71m0 20v86m0 15v82m0 28v60m0 51v36m0 72v17m50-805v13m0 76v31m0 56v55m0 33v78m0 16v87m0 17v76m0 35v52m0 58v29m0 79v12m50-806v18m0 71v38m0 48v63m0 26v83m0 14v86m0 22v69m0 42v44m0 66v22m50-715v24m0 64v46m0 40v71m0 21v86m0 14v82m0 28v61m0 50v36m0 72v17m50-806v14m0 77v31m0 55v55m0 33v78m0 16v87m0 17v76m0 35v52m0 59v28m0 79v12m50-806v19m0 69v40m0 46v65m0 25v84m0 14v85m0 22v68m0 44v42m0 68v21" style="stroke:light-dark(#c2451f,#ec7348)"/><path d="M25 0m0 433v23m0 66v44m0 42v69m0 21v86m0 14v83m0 26v63m0 49v38m0 70v18m50-712v23m0 65v45m0 41v70m0 21v86m0 15v82m0 27v62m0 49v37m0 72v17m50-712v23m0 65v45m0 41v70m0 21v86m0 15v82m0 27v62m0 49v37m0 72v17m50-712v23m0 65v45m0 41v70m0 21v86m0 15v82m0 27v62m0 49v37m0 72v17m50-712v23m0 66v44m0 42v69m0 21v86m0 14v83m0 26v63m0 49v38m0 70v18m50-711v21m0 68v42m0 43v68m0 23v85m0 14v84m0 25v64m0 47v40m0 69v19m50-711v20m0 68v41m0 45v66m0 24v84m0 15v84m0 24v66m0 45v42m0 67v20m50-710v18m0 70v39m0 47v64m0 26v83m0 15v85m0 21v69m0 43v43m0 66v22m50-711v17m0 73v36m0 50v60m0 28v82m0 15v86m0 20v71m0 41v46m0 63v24m50-711v15m0 75v33m0 54v57m0 31v79m0 15v87m0 18v75m0 37v50m0 60v27m0 80v11m50-802v12m0 78v29m0 58v52m0 35v76m0 17v87m0 17v78m0 33v54m0 56v31m0 77v13m50-711v25m0 62v48m0 39v73m0 19v86m0 15v81m0 29v59m0 52v35m0 73v16m50-710v21m0 67v42m0 44v68m0 23v85m0 14v84m0 25v64m0 46v40m0 70v19m50-710v18m0 70v38m0 49v62m0 26v83m0 15v86m0 21v70m0 41v44m0 66v23m50-710v14m0 75v32m0 55v56m0 31v79m0 16v87m0 18v75m0 36v51m0 59v28m50-711v11m0 80v27m0 61v49m0 37v74m0 18v87m0 16v80m0 29v58m50-533v21m0 67v42m0 44v68m0 22v85m0 15v84m0 24v65m50-535v16m0 73v36m0 51v60m0 28v81m0 16v86m0 19v72m50-536v12m0 79v29m0 58v52m0 35v76m0 17v87m0 16v78m50-445v22m0 66v44m0 42v69m0 22v86m0 14v83m50-445v17m0 72v36m0 50v61m0 28v82m0 14v86m50-444v12m0 79v28m0 59v51m0 36v76m0 17v87m50-350v21m0 67v42m0 44v67m0 23v85m50 13v87m0 18v74m0 37v49m0 62v26m0 80v11m50-444v86m0 16v81m0 28v59m0 52v35m0 74v16m50-445v83m0 14v86m0 21v69m0 43v44m0 65v23m50-445v76m0 18v87m0 16v78m0 32v55m0 56v31m0 77v13m50-534v67m0 23v85m0 14v84m0 24v65m0 46v41m0 68v20m50-532v56m0 32v79m0 15v87m0 18v75m0 36v51m0 59v28m0 79v12m50-621v45m0 41v70m0 21v86m0 15v82m0 27v62m0 48v38m0 71v18m50-619v35m0 52v59m0 28v81m0 16v86m0 19v73m0 38v48m0 63v25m50-531v48m0 38v73m0 20v86m0 15v81m0 29v59m0 52v35m0 73v16m50-619v37m0 49v62m0 27v82m0 15v86m0 20v70m0 42v45m0 65v23m50-618v27m0 60v50m0 36v75m0 18v87m0 16v79m0 31v57m0 54v33m0 75v14m50-708v19m0 69v40m0 47v64m0 25v84m0 14v85m0 22v68m0 44v42m0 67v21m50-708v13m0 77v29m0 58v53m0 34v77m0 17v87m0 16v78m0 33v54m0 57v30m0 77v13m50-709v21m0 68v42m0 44v67m0 23v85m0 14v84m0 24v66m0 45v41m0 69v20m50-709v14m0 76v31m0 56v55m0 32v78m0 17v87m0 17v76m0 35v51m0 60v28m0 79v12m50-710v23m0 66v44m0 42v69m0 21v86m0 15v83m0 25v63m0 49v38m0 71v18m50-709v15m0 75v34m0 52v58m0 30v80m0 16v87m0 18v73m0 39v48m0 62v26m0 80v11m50-710v25m0 63v47m0 39v72m0 20v86m0 15v81m0 29v60m0 51v35m0 73v16m50-708v17m0 72v37m0 49v62m0 27v82m0 15v86m0 21v70m0 41v45m0 65v23m50-709v12m0 78v28m0 60v51m0 36v75m0 17v87m0 16v79m0 32v56m0 54v32m0 76v14m50-709v20m0 69v41m0 45v66m0 24v84m0 15v84m0 24v66m0 44v42m0 68v20m50-709v14m0 76v32m0 55v56m0 31v79m0 16v87m0 18v75m0 36v51m0 59v28m0 79v12m50-710v24m0 64v46m0 40v71m0 21v86m0 15v82m0 27v61m0 50v37m0 72v17m50-709v17m0 72v37m0 49v62m0 27v82m0 15v86m0 20v70m0 42v45m0 64v23m50-709v12m0 79v29m0 58v52m0 35v76m0 17v87m0 16v78m0 33v54m0 56v31m0 77v13m50-709v22m0 66v43m0 43v69m0 22v85m0 15v83m0 25v64m0 47v39m0 71v18m50-709v16m0 73v36m0 51v60m0 28v81m0 15v86m0 20v72m0 40v46m0 64v24m50-710v12m0 78v29m0 59v52m0 35v76m0 17v87m0 16v78m0 32v55m0 56v31m0 77v14m50-711v23m0 66v44m0 42v69m0 21v86m0 15v83m0 25v63m0 49v38m0 71v18m50-710v18m0 71v38m0 49v62m0 26v83m0 14v86m0 21v70m0 41v45m0 65v23m50-710v14m0 76v31m0 56v55m0 32v78m0 17v87m0 17v76m0 35v52m0 59v28m0 78v12m50-802v11m0 81v26m0 61v49m0 38v73m0 19v87m0 15v80m0 30v58m0 53v34m0 74v15m50-710v21m0 68v42m0 43v68m0 23v85m0 14v84m0 25v64m0 47v40m0 69v19m50-710v18m0 71v38m0 48v63m0 26v83m0 14v86m0 21v70m0 42v44m0 65v23m50-711v15m0 75v33m0 53v58m0 30v80m0 15v87m0 19v74m0 37v49m0 61v27m0 80v11m50-803v13m0 78v29m0 58v53m0 34v77m0 16v87m0 17v77m0 34v54m0 56v30m0 78v13m50-803v11m0 81v26m0 61v49m0 38v73m0 18v87m0 16v80m0 30v58m0 52v34m0 75v15m50-711v24m0 64v45m0 41v70m0 21v86m0 15v82m0 27v62m0 49v37m0 72v17m50-711v21m0 67v42m0 44v68m0 23v85m0 14v84m0 25v64m0 46v40m0 70v19m50-711v20m0 68v41m0 45v66m0 24v84m0 14v85m0 23v67m0 44v42m0 68v21m50-712v19m0 70v39m0 47v64m0 25v83m0 15v85m0 23v68m0 43v43m0 66v22m50-711v18m0 70v38m0 49v63m0 25v83m0 15v86m0 21v70m0 41v44m0 66v23m50-712v17m0 72v37m0 49v62m0 27v82m0 15v86m0 21v70m0 41v45m0 65v23m50-712v17m0 72v37m0 49v62m0 27v82m0 15v86m0 21v70m0 41v45m0 65v23m50-712v18m0 70v38m0 49v62m0 27v82m0 15v86m0 21v70m0 41v45m0 65v23m50-712v18m0 70v38m0 49v63m0 25v83m0 15v86m0 21v69m0 42v44m0 66v22m50-712v19m0 69v40m0 47v65m0 24v84m0 14v85m0 23v68m0 43v42m0 68v21m50-713v21m0 67v42m0 45v67m0 23v85m0 14v84m0 24v66m0 45v41m0 68v20m50-712v22m0 65v44m0 43v69m0 21v86m0 14v83m0 26v63m0 48v38m0 71v18m50-713v25m0 63v47m0 39v72m0 20v86m0 15v81m0 29v60m0 51v35m0 73v16m50-804v12m0 79v28m0 59v51m0 36v75m0 17v87m0 16v79m0 32v56m0 54v32m0 76v14m50-804v14m0 76v31m0 56v55m0 32v78m0 16v87m0 18v76m0 35v52m0 58v28m0 79v12m50-804v16m0 73v36m0 50v60m0 29v81m0 15v86m0 20v72m0 39v47m0 63v25m50-714v20m0 68v41m0 46v65m0 24v84m0 15v85m0 22v67m0 45v42m0 67v21m50-714v24m0 64v45m0 41v71m0 20v86m0 15v82m0 27v61m0 50v37m0 72v17m50-715v29m0 59v52m0 34v76m0 18v87m0 16v78m0 32v55m0 56v31m0 76v14m50-629v59m0 29v81m0 15v87m0 19v73m0 38v48m0 62v26m50-540v66m0 23v84m0 15v85m0 23v66m0 45v42m0 68v20m50-541v73m0 19v87m0 15v81m0 28v59m0 52v35m0 74v16m50-542v79m0 16v87m0 18v75m0 35v51m0 60v28m0 79v12m50-542v84m0 14v85m0 22v68m0 44v42m0 67v21m50-448v86m0 15v81m0 29v59m0 51v35m0 74v16m50-447v87m0 18v74m0 37v50m0 60v27m0 80v11m50-442v84m0 23v66m0 46v41m0 68v20m50-807v12m0 79v28m0 60v51m0 35v75m0 18v87m50-447v17m0 72v37m0 50v61m0 27v82m0 15v86m50-451v24m0 64v46m0 41v71m0 20v86m0 15v82m50-542v14m0 75v32m0 55v57m0 31v79m0 15v87m0 18v75m50-542v21m0 67v42m0 45v67m0 23v85m0 14v84m0 24v65m50-632v13m0 78v29m0 58v53m0 34v77m0 17v87m0 16v78m0 33v54m50-630v19m0 70v39m0 47v64m0 26v83m0 15v85m0 22v68m0 43v43m50-719v11m0 80v27m0 61v50m0 36v74m0 19v87m0 15v80m0 30v57m0 54v33m50-717v17m0 72v37m0 50v61m0 27v82m0 15v86m0 21v71m0 40v46m50-629v25m0 63v47m0 40v72m0 19v86m0 16v81m0 28v60m0 51v35m50-717v16m0 74v34m0 52v59m0 30v80m0 15v87m0 19v73m0 38v48m0 62v26m50-716v23m0 65v44m0 42v70m0 21v86m0 14v83m0 26v62m0 49v38m0 71v18m50-807v14m0 76v32m0 55v56m0 31v79m0 16v87m0 18v75m0 36v51m0 59v28m0 79v12m50-807v21m0 67v42m0 44v67m0 23v85m0 15v84m0 24v65m0 46v40m0 70v19m50-807v13m0 77v30m0 58v53m0 33v77m0 17v87m0 17v77m0 34v53m0 57v30m0 78v13m50-807v19m0 69v40m0 47v65m0 24v84m0 14v85m0 23v67m0 44v42m0 68v21m50-807v11m0 80v27m0 60v50m0 37v75m0 17v87m0 16v79m0 32v56m0 54v32m0 76v14m50-806v17m0 72v37m0 49v62m0 27v82m0 15v86m0 21v70m0 41v45m0 65v23m50-716v25m0 63v47m0 39v72m0 20v86m0 15v81m0 29v60m0 51v36m0 72v16m50-806v15m0 75v33m0 53v58m0 30v80m0 16v87m0 18v74m0 37v49m0 62v26m0 80v11m50-807v21m0 68v42m0 43v68m0 23v85m0 14v84m0 25v64m0 47v40m0 69v19m50-806v13m0 77v29m0 58v53m0 34v76m0 18v87m0 16v78m0 33v54m0 57v30m0 77v13m50-806v18m0 71v38m0 48v63m0 26v83m0 14v86m0 22v69m0 42v44m0 65v23m50-715v25m0 62v47m0 40v72m0 19v86m0 16v81m0 28v60m0 51v36m0 73v16m50-806v14m0 76v32m0 55v56m0 31v79m0 16v87m0 18v75m0 36v51m0 59v28m0 79v12m50-806v19m0 69v40m0 46v65m0 25v84m0 14v85m0 23v67m0 44v42m0 67v21m50-715v26m0 62v48m0 38v73m0 19v87m0 15v81m0 29v59m0 52v35m0 73v16m50-806v14m0 76v32m0 55v56m0 31v79m0 16v87m0 18v75m0 36v51m0 59v28m0 79v12m50-806v19m0 70v39m0 47v64m0 25v83m0 15v85m0 22v68m0 44v43m0 66v22m50-715v24m0 64v46m0 40v71m0 21v86m0 15v82m0 27v61m0 50v37m0 72v17m50-806v13m0 78v29m0 58v53m0 34v77m0 16v87m0 17v77m0 33v54m0 57v30m0 78v13m50-805v16m0 73v35m0 52v59m0 29v81m0 15v86m0 20v72m0 39v47m0 63v25m50-714v20m0 68v41m0 46v65m0 24v84m0 14v85m0 23v67m0 44v42m0 68v21m50-714v23m0 65v45m0 41v70m0 21v86m0 15v82m0 27v62m0 49v37m0 72v17m50-805v11m0 80v27m0 60v50m0 37v75m0 17v87m0 16v79m0 31v57m0 54v33m0 75v15m50-805v13m0 77v31m0 56v55m0 32v78m0 16v87m0 18v76m0 35v52m0 58v29m0 78v12m50-804v16m0 74v34m0 52v59m0 29v81m0 14v87m0 19v73m0 39v48m0 61v26m50-713v18m0 71v38m0 48v62m0 27v82m0 15v86m0 21v70m0 41v45m0 65v23m50-713v19m0 70v40m0 46v65m0 24v84m0 15v85m0 22v67m0 45v42m0 67v21m50-713v21m0 68v42m0 44v67m0 23v85m0 14v84m0 24v65m0 46v41m0 68v20m50-712v22m0 66v43m0 43v69m0 22v85m0 14v83m0 26v64m0 47v39m0 70v18" style="stroke:light-dark(#5c1f10,#ffd9c4)"/></g></g></svg></div>
+<div class="pg-wrap pg-head"><div class="pg-plate"><h1>Kvark 2.1 answers in half the time, with 4 fewer right answers in 264</h1><p class="pg-meta">By <b>Vitor de Araujo</b> and <b>Claude</b>, 30 December 2026, model comparison</p></div></div>
+<div class="pg-wrap pg-body has-toc">
+<nav class="pg-toc" aria-label="On this page"><div class="pg-tabs"></div><button class="pg-now" type="button" aria-expanded="false" aria-controls="pg-contents"><b>Total tokens</b><small>1 of 8</small><i></i></button><div class="pg-list" id="pg-contents"><a href="#total-tokens">Total tokens</a><a href="#total-time">Total time</a><a href="#quality">Answer quality</a><a href="#long-questions">A few long questions</a><a href="#swift">Swift</a><a href="#parameters">Parameters</a><a href="#method">Method and limits</a><a href="#model-stack">Full stack</a></div></nav>
+<!-- page-top:end -->
+
+<main>
+<p class="lead">Qwen4-35B-A3B thinks at length before it answers. Three fine-tunes promise the same quality with less thinking. I gave the base model and the three fine-tunes the same 264 questions on a Mac Studio M4 Max with 128 GB (16 December 2026). All four ran at reasoning effort <code>high</code>, with the same parameters. <b>Only Kvark 2.1 saved tokens and kept its quality inside the limits I set before the test.</b></p><!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort"><b>Thinking effort:</b> all four models ran at <code>high</code>. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
+
+
+
+<section id="total-tokens" data-toc="Total tokens">
+<h2>Total tokens: Kvark and ThinkingCap write about half as much</h2>
+<p>Output tokens for all 264 questions, thinking included. Thinking is 90% to 95% of the total for every model.</p>
+<div class="panel">
+<div class="legend"><span class="c1"><i class="k"></i>GPQA (science, 50)</span><span class="c2"><i class="k"></i>LiveCodeBench (code, 50)</span><span class="c3"><i class="k"></i>HumanEval (code, 164)</span></div>
+<div id="tok"></div>
+</div>
+</section>
+
+<section id="total-time" data-toc="Total time">
+<h2>Total time: 56 and 57 minutes against 123</h2>
+<p>Time to generate all the answers, one question at a time. Model loading, answer checking and pauses are not included.</p>
+<div class="panel">
+<div class="legend"><span class="c1"><i class="k"></i>GPQA</span><span class="c2"><i class="k"></i>LiveCodeBench</span><span class="c3"><i class="k"></i>HumanEval</span></div>
+<div id="time"></div>
+</div>
+<div class="scroll" style="margin-top:16px"><table class="num">
+<thead><tr><th>Time and output tokens</th><th>Base</th><th>Kvark 2.1</th><th>ThinkingCap</th><th>Swift</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<p class="small" style="margin-top:10px">The questions add 74,834 input tokens for each model, the same for all four.</p>
+</section>
+
+<section id="quality" data-toc="Answer quality">
+<h2>Quality: ThinkingCap loses 12 answers, Swift 5 and Kvark 2.1 4</h2>
+<p>I wrote three rules before the test. A model passes when it meets all of them against the base.</p>
+<div class="scroll"><table class="num">
+<thead><tr><th>Right answers</th><th>Base</th><th>Kvark 2.1</th><th>ThinkingCap</th><th>Swift</th></tr></thead>
+<tbody>
+<tr><td>GPQA</td><td>43/50</td><td>43/50</td><td>41/50</td><td>40/50</td></tr>
+<tr><td>LiveCodeBench</td><td>43/50</td><td>41/50</td><td>37/50</td><td>43/50</td></tr>
+<tr><td>HumanEval</td><td>160/164</td><td>158/164</td><td>156/164</td><td>158/164</td></tr>
+<tr><td><b>Total</b></td><td><b>246/264</b></td><td><b>242/264</b></td><td><b>234/264</b></td><td><b>241/264</b></td></tr>
+<tr><td>Right only in the base / only in this model</td><td>—</td><td>13 / 9</td><td>18 / 6</td><td>14 / 9</td></tr>
+<tr><td>Tool-call sessions</td><td>20/20</td><td>20/20</td><td>20/20</td><td>20/20</td></tr>
+</tbody></table></div>
+<div class="scroll" style="margin-top:16px"><table>
+<thead><tr><th>Rule</th><th>Kvark 2.1</th><th>ThinkingCap</th><th>Swift</th></tr></thead>
+<tbody>
+<tr><td>Thinking tokens at most 0.80 of the base, with the 95% interval below 1</td><td><span class="mark pass">✓ 0.52</span><small>0.34 to 0.70</small></td><td><span class="mark pass">✓ 0.50</span><small>0.32 to 0.73</small></td><td><span class="mark fail">✕ 0.95</span><small>0.66 to 1.37</small></td></tr>
+<tr><td>At most 5 fewer right answers, and at most 3 fewer in one set</td><td><span class="mark pass">✓ 4 fewer</span></td><td><span class="mark fail">✕ 12 fewer</span><small>6 in LiveCodeBench</small></td><td><span class="mark pass">✓ 5 fewer</span></td></tr>
+<tr><td>Tool calls as reliable as the base</td><td><span class="mark pass">✓ 20/20</span></td><td><span class="mark pass">✓ 20/20</span></td><td><span class="mark pass">✓ 20/20</span></td></tr>
+<tr><td><b>Result</b></td><td><span class="mark pass">✓ passes</span></td><td><span class="mark fail">✕ quality</span></td><td><span class="mark fail">✕ tokens</span></td></tr>
+</tbody></table></div>
+</section>
+
+<section id="long-questions" data-toc="A few long questions">
+<h2>A few long questions decide the totals</h2>
+<p>The five longest answers of each model hold about half of its tokens. One GPQA question cost the base 104,300 tokens and 12 minutes, and the answer was wrong. The median question takes 1 to 2 seconds.</p>
+<div class="scroll"><table class="num">
+<thead><tr><th></th><th>Base</th><th>Kvark 2.1</th><th>ThinkingCap</th><th>Swift</th></tr></thead>
+<tbody>
+<tr><td>Median output tokens per question</td><td>360</td><td>265</td><td>296</td><td>331</td></tr>
+<tr><td>Median time per question</td><td>1.7 s</td><td>1.1 s</td><td>1.2 s</td><td>1.5 s</td></tr>
+<tr><td>Share of tokens in the 5 longest answers</td><td>47%</td><td>56%</td><td>49%</td><td>55%</td></tr>
+<tr><td>Total time without the 5 slowest answers</td><td>66 min</td><td>23 min</td><td>28 min</td><td>51 min</td></tr>
+<tr><td>Answers cut at the 131,072-token limit</td><td>2</td><td>1</td><td>0</td><td>1</td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">So the size of a saving is uncertain, and the intervals in the rules table are wide. Kvark and ThinkingCap stay faster than the base without their longest answers.</p>
+</section>
+
+<section id="swift" data-toc="Swift">
+<h2>Swift: the published weights do not match its description</h2>
+<ul>
+<li>UkisAI <a href="https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B">says</a> that it cut tokens in the mixture-of-experts blocks and kept attention close to the base.</li>
+<li>In every sample I compared, the expert blocks are identical to the base, and only attention changed. This holds for the GGUF file I tested and for layers 3, 20 and 33 of the original BF16 files.</li>
+<li><a href="https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B/discussions/8">Another user reported the same</a> and asked if it is an export error. I saw no answer from UkisAI in that thread on 16 December.</li>
+<li>This does not prove why Swift saved so little. Kvark and ThinkingCap also keep the experts of the base in the layer I checked, and they save half.</li>
+<li>UkisAI recommends effort <code>xhigh</code>. This test used <code>high</code>, the Qwen default, for all four models. I stopped a run at <code>xhigh</code> after 129 HumanEval questions, so it has no result.</li>
+</ul>
+</section>
+
+<section id="parameters" data-toc="Parameters">
+<h2>Parameters: effort <code>high</code> and the Qwen sampling, the same for all four models</h2>
+<div class="scroll"><table>
+<thead><tr><th>Parameter</th><th>Value</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td>Reasoning effort</td><td><b><code>high</code></b></td><td>The Qwen default. UkisAI recommends <code>xhigh</code> for Swift, which has no result here. In the battery, the server log shows <code>high</code> on every request.</td></tr>
+<tr><td>Temperature</td><td>1.0</td><td rowspan="3">The values Qwen recommends for thinking mode</td></tr>
+<tr><td>top_p</td><td>0.95</td></tr>
+<tr><td>top_k</td><td>20</td></tr>
+<tr><td>min_p</td><td>0</td><td>Off</td></tr>
+<tr><td>Presence, frequency and repetition penalties</td><td>0, 0 and 1.0</td><td>Off</td></tr>
+<tr><td>Answer limit</td><td>131,072 tokens</td><td>Thinking included</td></tr>
+<tr><td>Context</td><td>262,144 tokens</td><td></td></tr>
+<tr><td>Server</td><td>Splash 1.8.2</td><td>One request at a time, one model loaded at a time</td></tr>
+<tr><td>Draft model</td><td><code>RadixArk/Qwen4-35B-A3B-Dflash2</code></td><td>Revision <code>cb9d9b2</code></td></tr>
+</tbody></table></div>
+</section>
+
+<section id="method" data-toc="Method and limits">
+<h2>Method and limits</h2>
+<ul>
+<li>One answer per question. The test finds only a large loss of quality. A gap of 4 answers is inside the noise.</li>
+<li>The files are not identical in precision. Kvark stores its n-gram table at about 4 bits, the other three at about 8 bits. The test does not separate this from the training.</li>
+<li>Not covered: agent coding, long context and answers in Portuguese. Kvark failed a Portuguese language check earlier in December. Kvark is a candidate for an agent test, not yet a daily model.</li>
+</ul>
+<div class="scroll" style="margin-top:16px"><table>
+<thead><tr><th>Model</th><th>File</th><th>Size</th><th>Revision</th></tr></thead>
+<tbody>
+<tr><td>Base</td><td><code>unsloth/Qwen4-35B-A3B-GGUF</code> UD-Q8_K_XL</td><td>62.3 GB</td><td><code>3260a77</code></td></tr>
+<tr><td>Kvark 2.1</td><td><code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF</code> Q8_0</td><td>49.9 GB</td><td><code>306a273</code></td></tr>
+<tr><td>ThinkingCap</td><td><code>bottlecapai/ThinkingCap-Qwen4-35B-A3B-GGUF</code> Q8_0</td><td>60.0 GB</td><td><code>1bb8faf</code></td></tr>
+<tr><td>Swift</td><td><code>ukisai/Swift-Qwen4-35B-A3B-GGUF</code> Q8_K_XL</td><td>62.3 GB</td><td><code>660ec6c</code></td></tr>
+</tbody></table></div>
+</section>
+
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:36px auto 0;padding:16px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:18px;line-height:1.25;margin:0 0 6px}
+#model-stack table{border-collapse:collapse;width:100%;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:12.5px;line-height:1.4;font-weight:400;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600}
+#model-stack .arch th{padding-top:9px;border-top-color:color-mix(in srgb,currentColor 40%,transparent)}
+#model-stack .arch b{font-size:13.5px}
+#model-stack span{display:block}
+#model-stack p{font-size:12.5px;line-height:1.5;margin:8px 0 0;max-width:none}
+#model-stack a,.model-effort a{color:inherit;text-decoration:underline}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0;overflow-wrap:anywhere;white-space:normal}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(min-width:861px){#model-stack .pack td:first-child{width:50%}}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack tbody th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack .pack{padding:6px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}#model-stack td{border:0;padding:1px 0}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
+<tbody>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Qwen4-35B-A3B</a></b> (Qwen): 35B parameters, 3B active, plus 20B n-gram embedding and 2B MTP · MoE, 256 experts, 8 + 1 shared active per token · 40 layers · 1M native context · Apache-2.0</th></tr>
+<tr class="pack"><td>Base: <code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>3260a77</code><span>GGUF <code>UD-Q8_K_XL</code> · DFlash2</span><span>62.3 GB on disk (21.8 GB of it n-gram table) · in memory 41.8 GB (Splash 1.8.2)</span></td><td><span><b>Qwen4 base</b>: Splash 1.8.2, effort <code>high</code></span></td></tr>
+<tr class="pack"><td>Kvark fine-tune: <code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF</code> @ <code>306a273</code><span>GGUF <code>Q8_0</code>, n-gram table <code>IQ4_NL</code> · Kvark LoRA merged into the weights · DFlash2</span><span>49.9 GB on disk (11.5 GB of it n-gram table) · in memory 39.4 GB (Splash 1.8.2)</span></td><td><span><b>Kvark-Sparkle-2.1</b>: Splash 1.8.2, effort <code>high</code></span></td></tr>
+<tr class="pack"><td>ThinkingCap fine-tune: <code>bottlecapai/ThinkingCap-Qwen4-35B-A3B-GGUF</code> @ <code>1bb8faf</code><span>GGUF <code>Q8_0</code> · DFlash2</span><span>60.0 GB on disk (21.8 GB of it n-gram table) · in memory 40.3 GB (Splash 1.8.2)</span></td><td><span><b>ThinkingCap</b>: Splash 1.8.2, effort <code>high</code></span></td></tr>
+<tr class="pack"><td>Swift fine-tune: <code>ukisai/Swift-Qwen4-35B-A3B-GGUF</code> @ <code>660ec6c</code><span>GGUF <code>Q8_K_XL</code> · DFlash2</span><span>62.3 GB on disk (21.8 GB of it n-gram table) · in memory 41.2 GB (Splash 1.8.2)</span></td><td><span><b>Swift-Qwen4</b>: Splash 1.8.2, effort <code>high</code>; one run at <code>xhigh</code> stopped after 129 questions</span></td></tr>
+</tbody>
+</table>
+<p><b>Size:</b> disk is the weight files, without a separate draft model or vision projector. Memory is the growth of wired memory from before the server start to the end of the load, before the first prompt. It includes the draft and the engine buffers, not the conversation or an n-gram table read from the SSD. <b>DFlash2 drafts:</b> <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code>. <b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
+</section>
+<!-- stack:end -->
+<footer>
+<p>Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-less-thinking-2026-12/results/summary.md">summary (Portuguese)</a> and <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-less-thinking-2026-12/plan.md">plan</a>. Model card: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/qwen4-35b-a3b.md">Qwen4-35B-A3B</a>.</p>
+<p>Tested on 16 December 2026. Corrected on 30 December 2026: the graders of HumanEval and LiveCodeBench had failed good answers. The base model went from 241 to 246, Kvark 2.1 from 237 to 242, ThinkingCap from 230 to 234 and Swift from 237 to 241. No model changed from pass to fail, or from fail to pass.</p>
+</footer>
+</main><!-- page-end:start (tools/reports/page.py) -->
+</div>
+<script>
+(() => {
+  const root = document.documentElement, button = document.querySelector(".pg-theme");
+  const system = matchMedia("(prefers-color-scheme:dark)");
+  const dark = () => (root.dataset.theme || (system.matches ? "dark" : "light")) === "dark";
+  const name = () => { button.textContent = dark() ? "Light theme" : "Dark theme"; };
+  button.addEventListener("click", () => {
+    root.dataset.theme = dark() ? "light" : "dark";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) { /* the choice holds for this page only */ }
+    name();
+  });
+  system.addEventListener("change", name);
+  name();
+
+  const toc = document.querySelector(".pg-toc");
+  if (!toc) return;
+  const now = toc.querySelector(".pg-now"), tabs = toc.querySelector(".pg-tabs"), list = toc.querySelector(".pg-list");
+  const label = now.querySelector("b"), narrow = matchMedia("(max-width:1039.98px)"), links = [...toc.querySelectorAll("a")];
+  const parts = links.map(a => document.getElementById(a.hash.slice(1)));
+  let current = -1, shown = 0, width = 0; // shown: how many names are side by side in the bar
+  let held = -1; // held: the section of the last click, until the reader scrolls by hand
+  const open = on => { toc.classList.toggle("open", on); now.setAttribute("aria-expanded", on); };
+  const more = n => `${n} more`;
+  /* Put in the bar as many names as fit, from the first, and leave the others in the list of the button. */
+  function fit() {
+    if (innerWidth === width) return; // the bars of a phone change only the height
+    width = innerWidth;
+    open(false);
+    shown = 0;
+    toc.classList.toggle("tabs", narrow.matches);
+    if (narrow.matches) {
+      now.hidden = false;
+      tabs.append(...links);
+      const size = e => e.getBoundingClientRect().width, gap = parseFloat(getComputedStyle(tabs).columnGap);
+      const names = links.map(size), arrow = size(now) - size(label);
+      label.textContent = more(links.length);
+      const least = size(label);
+      // The button shows the name of the current section when the list has it, so it needs room for the longest one.
+      const needs = n => names.slice(0, n).reduce((sum, w) => sum + w + gap, 0)
+        + (n < links.length ? Math.max(least, ...names.slice(n)) + arrow : -gap);
+      shown = links.length;
+      while (shown && needs(shown) > size(toc)) shown--;
+      if (shown < 2) shown = 0;
+      toc.classList.toggle("tabs", shown > 0);
+    }
+    now.hidden = shown === links.length;
+    list.append(...links.slice(shown));
+    tabs.replaceChildren(...links.slice(0, shown));
+    current = -1;
+    follow();
+  }
+  function follow() {
+    toc.classList.toggle("stuck", toc.getBoundingClientRect().top <= 0 && scrollY > 0);
+    let i = held;
+    if (i < 0) {
+      i = Math.max(0, parts.findLastIndex(p => p && p.getBoundingClientRect().top < 150));
+      if (scrollY > 0 && scrollY + innerHeight >= root.scrollHeight - 4) i = links.length - 1;
+    }
+    if (i === current) return;
+    current = i;
+    links.forEach((a, k) => k === i ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+    label.textContent = i < shown ? more(links.length - shown) : links[i].textContent;
+    now.classList.toggle("here", i >= shown);
+    now.querySelector("small").textContent = `${i + 1} of ${links.length}`;
+    toc.style.setProperty("--done", (i + 1) / links.length);
+  }
+  now.addEventListener("click", () => open(!toc.classList.contains("open")));
+  toc.addEventListener("click", e => {
+    const i = links.indexOf(e.target.closest("a"));
+    if (i < 0) return;
+    held = i;
+    root.classList.add("smooth");
+    open(false);
+    follow();
+  });
+  document.addEventListener("click", e => { if (!toc.contains(e.target)) open(false); });
+  addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !toc.classList.contains("open")) return;
+    open(false);
+    now.focus();
+  });
+  for (const type of ["wheel", "touchmove", "keydown", "pointerdown"])
+    addEventListener(type, () => { held = -1; root.classList.remove("smooth"); }, { passive: true });
+  addEventListener("scroll", follow, { passive: true });
+  addEventListener("resize", () => { fit(); follow(); });
+  // The names have another width when the font of the page replaces the one of the system.
+  document.fonts.addEventListener("loadingdone", () => { width = 0; fit(); });
+  fit();
+})();
+</script>
+<!-- page-end:end -->
+
+<div id="tip" role="tooltip"></div>
+<script>
+// Per model: [GPQA, LiveCodeBench, HumanEval], from results/battery/t1/<arm>/<suite>.jsonl
+const SUITES=['GPQA','LiveCodeBench','HumanEval'];
+const M=[
+  {name:'Base',out:[419880,532908,87264],think:983739,sec:[3295,3649,451]},
+  {name:'Kvark 2.1',out:[243454,263789,58491],think:513033,sec:[1544,1571,245]},
+  {name:'ThinkingCap',out:[251075,233593,57564],think:487554,sec:[1746,1419,232]},
+  {name:'Swift',out:[496186,421671,65983],think:932180,sec:[3468,2915,313]}];
+const sum=a=>a.reduce((x,y)=>x+y,0), int=v=>Math.round(v).toLocaleString('en-US'), min=v=>(v/60).toFixed(v<600?1:0)+' min';
+const tip=document.getElementById('tip');
+function bindTip(el,text){el.addEventListener('mousemove',e=>{tip.textContent=text;tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';tip.style.top=(e.clientY+12)+'px'});el.addEventListener('mouseleave',()=>tip.style.display='none')}
+function bars(id,key,fmt){
+  const max=Math.max(...M.map(m=>sum(m[key]))), base=sum(M[0][key]), root=document.getElementById(id);
+  for(const m of M){
+    const t=sum(m[key]), r=document.createElement('div'); r.className='sb';
+    const d=m===M[0]?'reference':`${Math.round((1-t/base)*100)}% less`;
+    r.innerHTML=`<span>${m.name}</span><div class="tr" role="img" aria-label="${m.name}: ${fmt(t)}"></div><div class="v"><b>${fmt(t)}</b><small>${d}</small></div>`;
+    m[key].forEach((v,i)=>{const s=document.createElement('i'); s.className='c'+(i+1); s.style.width=(v/max*100)+'%'; bindTip(s,`${m.name}, ${SUITES[i]}: ${fmt(v)}`); r.querySelector('.tr').appendChild(s)});
+    root.appendChild(r);
+  }
+}
+bars('tok','out',int); bars('time','sec',min);
+const row=(label,f,strong)=>{const w=s=>strong?`<b>${s}</b>`:s; return `<tr><td>${w(label)}</td>${M.map(m=>`<td>${w(f(m))}</td>`).join('')}</tr>`};
+document.getElementById('rows').innerHTML=
+  SUITES.map((s,i)=>row(s+', time',m=>min(m.sec[i]))).join('')+row('Total time',m=>min(sum(m.sec)),true)+
+  SUITES.map((s,i)=>row(s+', tokens',m=>int(m.out[i]))).join('')+row('Total output tokens',m=>int(sum(m.out)),true)+
+  row('Of which thinking',m=>int(m.think))+row('Average speed',m=>(sum(m.out)/sum(m.sec)).toFixed(0)+' tok/s');
+</script>
+</body>
+</html>
