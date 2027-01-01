@@ -218,6 +218,20 @@ The rule and the columns are in [`AGENTS.md`](../AGENTS.md#reports-thinking-effo
   campaign measures a time or changes a state, change the block too.
 - Run `uv run tools/reports/atlas.py` after each change. The CI runs it with `--check`.
 
+### When a test replaces another one
+
+Give the old test a `replaced` block in `rig.yaml`, in the same change that makes the new test the standard:
+
+| Key | Content |
+|---|---|
+| `by` | The id of the new test. Its state is `standard` |
+| `since` | The day of the change |
+| `words` | A regular expression for the words that name the old test in a plan, in English and Portuguese. Capital letters do not matter |
+
+Then run `uv run tools/campaigns/build.py`. It warns about each campaign in `proposed`, `approved` or `blocked`, and each idea of the backlog,
+that has these words in its plan, its scripts or its manifest. `campaign.py ready` shows the same. Correct each one in the same change, or write
+the reason to keep the old test in its [`old_tests`](../.claude/skills/campaign-manifest/SKILL.md#schema). The check finds only the tests that have this block.
+
 ## Site favicon
 
 The default is a blue Mac Studio silhouette with a white terminal prompt and

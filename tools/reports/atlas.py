@@ -75,6 +75,22 @@ def value(r: dict) -> str:
     return n + u if u == "%" else (f"-${n[1:]}" if u == "$" and n[0] == "-" else u + n if u == "$" else f"{n} {u}".strip())
 
 
+def replaced_problems(test: dict, tests: list[dict]) -> list[str]:
+    """The block `replaced`, which tools/campaigns/old_tests.py reads."""
+    if (block := test.get("replaced")) is None:
+        return []
+    out = [f"no {k}" for k in ("by", "since", "words") if not block.get(k)]
+    if test["state"] in ("standard", "evaluating", "considered"):
+        out.append(f"the state is {test['state']}")
+    if block.get("by") and not any(t["id"] == block["by"] and t["state"] == "standard" for t in tests):
+        out.append(f"{block['by']} is not a standard test")
+    try:
+        re.compile(block.get("words") or "")
+    except re.error as error:
+        out.append(f"words: {error}")
+    return out
+
+
 def problems(data: dict, catalog: dict, root: Path = ROOT) -> list[str]:
     out, ids = [], [b["id"] for b in data["market"]["benchmarks"]]
     out += [f"market: {i} is there twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
@@ -93,6 +109,7 @@ def problems(data: dict, catalog: dict, root: Path = ROOT) -> list[str]:
         if t["state"] not in STATES:
             out.append(f"rig {t['id']}: unknown state {t['state']}")
         out += [f"rig {t['id']}: no public benchmark {p}" for p in t.get("public") or [] if p not in ids]
+        out += [f"rig {t['id']}: replaced: {p}" for p in replaced_problems(t, data["rig"]["tests"])]
         paths = list(t.get("sources") or []) + [r["source"] for r in t.get("results") or [] if r.get("source")]
         for p in paths:
             if not re.match(r"https?://", p) and not (root / re.sub(r":\d+(-\d+)?$", "", p)).exists():

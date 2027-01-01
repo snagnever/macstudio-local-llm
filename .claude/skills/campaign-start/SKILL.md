@@ -19,7 +19,10 @@ the yes, because the user has not seen the arms, the rule or the time.
    `reports/campaigns.json`, `bench/*/results/`, `docs/models/` and the open branches for the model, the pack and the version.
 2. **Read the sources today.** The newest version of the engine and its open problems; the sampling and the effort on the model card of
    the maker; the engine guide; the repository and revision of each weight, which can go offline.
-3. **Criticize the design** with the questions below. Write down what you change and why.
+3. **Criticize the design** with the questions below. Write down what you change and why. Then read
+   [Tests of the rig](../../../docs/rig-tests.md) and [Standard benchmarks](../../../docs/standard-benchmarks.md), and compare each test of the
+   plan, the idea or the request with them, line by line. This comparison is the part **Tests** of the card. To read the guides is not enough:
+   a card kept a replaced rule minutes after its writer read the guide that says so.
 4. **Send the design card and stop.** This is approval 1.
 5. **Prepare.** `campaign.py new` writes the manifest and a plan with every section; fill each TODO. Write the arms and the queues
    ([steps](../../../tools/bench/README.md#write-a-campaign)), and compare `run-arm.sh ... --print` between the arms.
@@ -29,6 +32,8 @@ the yes, because the user has not seen the arms, the rule or the time.
    and the words of the user.
 7. **Launch.**
    - On the rig, look for foreign processes that use the CPU or the GPU, and for a macOS permission dialog. Ask before you stop one.
+   - Open the two guides of step 3 again, from an updated `main`, and compare them with the plan and the queues. A standard can change after the
+     yes. When a test or a limit differs with no reason in the plan, stop, correct the plan and send a short card.
    - Set the status. Prepare the worktree and start the linked session
      ([parameters](../../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent)) with [brief.md](brief.md).
    - Read the smoke result before you tell the user that the campaign runs.
@@ -59,6 +64,7 @@ A message in the chat, in the language of the user, with these parts in this ord
 | **Question** | One sentence |
 | **Changes** | Each point where the design differs from the request, the idea or the older plan, with the reason. Write "none" when there is none |
 | **Arms** | Table: model with its variant, pack, engine and version, effort, and "runs" or the link of the stored record |
+| **Tests** | Table: test; its rule in the plan, the idea or the request; the present standard, with the link; what runs. One row for each test, also when the two are equal. Write "no standard" when the guides do not have the test |
 | **Baseline** | Each setting that differs between the arms and is not the object of the test |
 | **Settings** | Sampling, effort and engine flags, each with the source read today |
 | **Stages** | The [numbered table](#the-table-of-the-stages) of all the stages |
@@ -97,6 +103,7 @@ It lists all the stages in the order of the run, from the preparation to the las
 | "The user already said to run it" | The user ordered a test, not these arms and this rule. The card takes one reply |
 | "The user is busy, so I send a note with the launch" | A note that does not wait is not an approval |
 | "The rule is the one of an older campaign" | The user approved it for that campaign. Show it again |
+| "The plan already has the tests and their limits" | The plan has a copy of the day when it was written. The standard can be newer |
 | "The run is short and changes no slot" | The driver stops, and a wrong design runs twice |
 | "The battery of the idea is not ready, so I changed it" | That is a new design. It goes in "Changes" |
 | "I ask about the large part and start the small part" | The small part needs the same yes |

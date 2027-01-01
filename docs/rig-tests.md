@@ -25,9 +25,12 @@ long one: a short test shows a broken setup before the long one spends a night.
 | **A candidate near the driver** | `lcb-hard-extra-25`, after `lcb-hard-100` | Terminal-Bench 2.1, only when the user asks for it |
 | **The embedding service** | embedding retrieval | |
 
-Write the rule of the decision in `plan.md` before the first run. The last slot campaign has an
-[example of the rules](../bench/nemochonk-variants-2026-12/plan.md#regras-de-decisão-fixadas-antes-do-run). Its rule for tool calls is old:
-tool-eval-bench replaced the 20 sessions.
+Write the rule of the decision in `plan.md` before the first run. For a test with a standard, link the standard and write only what differs:
+a copied rule stays old when the standard changes. The plan of Muse Glimmer has an
+[example](../bench/muse-glimmer-2026-12/plan.md#regras-da-triagem-fixadas-antes-do-run), in the row of the tool calls.
+
+`tools/campaigns/build.py` warns when a campaign that waits, or an idea, has a test that another one replaced
+([the list](../reports/README.md#when-a-test-replaces-another-one)).
 
 ## Tests with a script in `tools/`
 

@@ -41,7 +41,7 @@ On a Mac, `run_tests.py` can wait for the large suites of other sessions ([why](
 | `build.py` | validate the manifests, and write the tracker page |
 | `runtime.py` | measure the run time and the tokens that a campaign recorded |
 | `backfill.py` | write a draft manifest for an old campaign directory that has none |
-| `index.py`, `load.py`, `readiness.py`, `schema.py`, `technical.py` | parts of `build.py`; do not run them |
+| `index.py`, `load.py`, `old_tests.py`, `readiness.py`, `schema.py`, `technical.py` | parts of `build.py`; do not run them. `old_tests.py` finds the [replaced tests](../reports/README.md#when-a-test-replaces-another-one) in the plans that wait |
 
 ## Reports: `tools/reports/` and `tools/publish/`
 

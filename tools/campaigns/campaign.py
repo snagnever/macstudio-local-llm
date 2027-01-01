@@ -26,6 +26,7 @@ sys.path.insert(0, str(HERE))
 
 import build  # noqa: E402
 from load import load_all  # noqa: E402
+from old_tests import check_campaign, replaced_tests  # noqa: E402
 from runtime import last_result, measured  # noqa: E402
 from schema import (CAMPAIGN_KEYS, CLOSED, MACHINES, MAX_PLAIN, MAX_PLAIN_ANSWER, MAX_SHORT_TITLE, STATUSES, TOPICS, TRACKS,  # noqa: E402
                     WAITING_FOR, WAITS, _iso, conclusion_missing)
@@ -67,15 +68,19 @@ The maker of the model and the engine recommend these values. Read each source a
 
 ## Measures
 
-| Step | Content | Queue | Rig time |
-|---|---|---|---|
-| Smoke | TODO | TODO | TODO |
-| TODO | TODO | TODO | TODO |
+Link each test that has a standard ([Tests of the rig](../../docs/rig-tests.md), [Standard benchmarks](../../docs/standard-benchmarks.md)), and
+write only what differs from it. Do not copy its rule: a copy stays old when the standard changes.
+
+| Step | Test, with the link to its standard | What differs from the standard, and why | Queue | Rig time |
+|---|---|---|---|---|
+| Smoke | TODO | TODO | TODO | TODO |
+| TODO | TODO | TODO | TODO | TODO |
 
 **Rig time in total:** TODO (and the record that the estimate comes from)
 
 ## Reading and rule (fixed before the run)
 
+- **Rule of each standard test:** the one of its link, TODO (and each limit that this campaign changes, with the reason)
 - **Statistic:** TODO (McNemar, or the ratio with its 95% interval, from `tools/bench/stats.py`)
 - **Noise:** TODO (how much two runs of the same arm differ, and its record). The limit is larger than this noise
 - **A run is valid when:** TODO
@@ -104,6 +109,7 @@ The maker of the model and the engine recommend these values. Read each source a
 Compare this section with [AGENTS.md](../../AGENTS.md#share-the-rig) before the first run: the rules
 can be newer than this plan. Delete the section when the campaign does not use the rig.
 
+- **Tests compared with the standards again, just before the first run:** TODO (the date, and each difference with its reason)
 - **Who runs it:** TODO (long work: a [linked session on the rig](../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent))
 - **Before the first queue:** `rig hold {id}`. The embedding service: TODO (stop it when the campaign measures speed)
 - **After `rig pause`:** TODO (what the interrupted line loses, and whether it [goes on](../../tools/bench/README.md#a-quality-test-that-can-be-interrupted))
@@ -287,6 +293,7 @@ def missing_for_start(root: Path, cid: str) -> list[str]:
     downloads = {repository for source in sources for repository in DOWNLOAD.findall(source)}
     found += [f"tools/scripts/rig-weights.tsv: no row for {repository}, which the campaign downloads"
               for repository in sorted(downloads - recorded_repositories(root))]
+    found += [f"{i.path.removeprefix(f'bench/{cid}/')}: {i.message}" for i in check_campaign(folder, data, replaced_tests(root))]
     return found
 
 

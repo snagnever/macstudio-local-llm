@@ -200,6 +200,9 @@ for the session on the rig. Other documents have only the details of one step.
   user did not see.
 - **Use the settings that the maker of the model and the engine recommend:** the sampling, the thinking effort and the engine flags. Write the
   source of each value in the plan, and read it again for each campaign. Write each value that is not the recommended one, and why.
+- **Open [Standard benchmarks](docs/standard-benchmarks.md) and [Tests of the rig](docs/rig-tests.md) two times: before you write or change a
+  plan, and again before the first run.** Compare each test and each limit of the plan with them. A standard can change between the two moments.
+  When one differs with no reason in the plan, correct the plan and show the change to the user before the run.
 - **Before the first run,** `campaign.py ready <id>` lists each TODO of the plan, the empty fields, a dependency that is open or closed, and a
   download with no row in `rig-weights.tsv`. `campaign.py status <id> approved` shows the same list. It does not judge the design.
 
@@ -618,6 +621,9 @@ also has both sizes in its comparison table, not only in the full stack.
   repository uses, considers or rejected, and [`market.yaml`](tools/reports/atlas/market.yaml) has the public benchmarks with their
   known problems and published scores. When a campaign adopts, drops or rejects a test, update `rig.yaml` in the same change
   ([how](reports/README.md#benchmark-atlas)), and [Tests of the rig](docs/rig-tests.md) when a test starts or stops to be in use.
+- **When a test replaces another one,** add the `replaced` block of the old test in `rig.yaml`, and correct each plan and idea that
+  `tools/campaigns/build.py` then warns about, in the same change ([steps](reports/README.md#when-a-test-replaces-another-one)). A plan links the
+  standard of a test and does not copy its rule.
 - Don't add a new top-level directory without a reason that none of the above
   cover.
 - **At the end of each change to the repository, look for the documents and instructions that it makes old or incomplete.** Update
