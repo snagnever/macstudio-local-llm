@@ -202,4 +202,4 @@ class Catalog:
         after = [open_name(name) for name in texts(campaign.get("depends_on"))] if "campaign" in waits else []
         return {"id": campaign["id"], "title": text(campaign.get("title")) or campaign["id"], "name": text(campaign.get("short_title")),
                 "place": place, "waiting_for": waits, "after": [name for name in after if name],
-                "next_step": text(campaign.get("next_step"))}
+                "next_step": text(campaign.get("next_step")), "readiness": text(campaign.get("readiness"))}
