@@ -69,7 +69,8 @@ links:
   summary: results/summary.md
   reports: []
   demos: []
-  prs: []
+  prs:
+  - 295
   branch: bench/nemochonk-splash-kernels-2027-01
   references:
   - https://github.com/incoai/splash/issues/154
