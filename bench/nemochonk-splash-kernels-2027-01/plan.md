@@ -115,6 +115,7 @@ A etapa 1 verifica o que o MacBook não prova: se os motores funcionam no rig, e
 | This plan, as a text | 2027-01-01 | "Escreva o plano" |
 | The design: arms, settings, rule and rig time | 2027-01-01 | "pode tocar no rig, parece que ja vai estar livre", em resposta ao cartão |
 | The execution: the build of `both`, the Python packages on the MacBook, the engines on the rig, up to 4 h without the driver and the embeddings, running before `embed-anerun`, `deepseek-1214-sushi` and `muse-glimmer`, and commit, push and pull request in this repository | 2027-01-01 | as mesmas |
+| Stages 2 and 3 on the same day, with up to 2 h 30 min more without the driver, counted from the new hold, and going on if `mediaanalysisd` comes back | 2027-01-01 | "Sim", na sessão do MacBook, em resposta a "Posso pedir à sessão do rig que comece agora, com até 2 h 30 min a mais sem o driver, e que continue se o `mediaanalysisd` voltar?" |
 
 **Not approved:** `sudo`, a change of slot, a pull request or a comment in the repository of Splash, another candidate, and more than 4 h.
 
@@ -157,6 +158,8 @@ A etapa 1 verifica o que o MacBook não prova: se os motores funcionam no rig, e
 - **Por que não seguir assim mesmo:** a nemochonk-speed-2026-12, que tem os 98,0 tok/s de referência, rodou com 1% de CPU.
 - **Custos por número de linhas:** `base` não mediu os seus. Ela reutilizou os que a versão oficial 1.9.3, com o mesmo código, mediu em 31/12. Os de `floor`, medidos nesta campanha, ficam até 2% abaixo deles.
 - **Para continuar:** `rig hold`, a etapa 2 e a etapa 3. A etapa 1 não precisa rodar de novo.
+
+**2027-01-01, 13:11: stages 2 and 3 start, after the approval above.** O `mediaanalysisd` está parado. [`cpu-load.sh`](scripts/cpu-load.sh) grava o uso de CPU dele e do processo mais ocupado em `results/cpu-load.jsonl`, a cada 20 s.
 
 ## Tasks
 
