@@ -659,6 +659,9 @@ def test_the_pause(page):
     left = [60 * int(text[:-3]) + int(text[-2:]) for text in (first["count"], found["later"]["count"])]  # the page draws once in a second
     assert 657 <= left[0] <= 660 and 59 <= left[0] - left[1] <= 62
     assert found["later"]["same"]  # the nodes stay: only the number and the line change
+    longer = "The pause is longer before a new phase, and the next test starts below 50 °C."
+    assert "left of 12 min. " + longer in first["words"] and "left of 4 min. " + longer in found["sized"]["240"]
+    assert found["sized"]["120"].endswith("left of 2 min. The next test starts below 50 °C.")  # not longer than the pause between two tests
     assert late["count"] == "50.5 °C" and "below 50 °C" in late["words"] and "Pause, longer than planned" in late["words"] and late["say"] == "Too warm"
     assert found["unknown"] == "Waiting"
 

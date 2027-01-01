@@ -1318,6 +1318,8 @@ const SCENARIOS = {
       words: box.textContent, full: withClass(box, 'line-of')[1].children[0].style.width, signs: withClass($('route'), 'far').map(f => f.textContent), where: withClass($('route'), 'pause-sign').length};
     const node = box.children[0]; await run(30); sources[0].send('alive', {}); await run(30);
     const later = {count: says('clock-of')[0], same: node === box.children[0]};
+    const {since} = data.situation.pause, until = s => ({...data, situation: {...data.situation, until: since + s, pause: {...data.situation.pause, until: since + s}}}), sized = {};
+    for (const s of [120, 240]) { const one = until(s); one.now = since + 30; sources[0].send('snapshot', one); await run(1); sized[s] = says('is-now')[0]; }  // the first pause of a queue can be as short as the one between two tests
     data.situation = {...data.situation, title: 'Too warm', until: null, pause: {...data.situation.pause, late: true}};
     data.mac = [[wall + 60, 50.5, 0, 1, 3]];
     sources[0].send('snapshot', data); await run(1);
@@ -1325,7 +1327,7 @@ const SCENARIOS = {
     sources[0].send('update', {mac: null}); await run(1);
     const unknown = says('clock-of')[0];
     sources[0].send('snapshot', live); await run(1);
-    return shown({test, first, later, late, unknown, after: hidden()});
+    return shown({test, first, later, sized, late, unknown, after: hidden()});
   },
   async the_energy_of_a_pause() {  // the power and the temperature, above the bar of the test that ended and above the bar of the pause
     const box = $('pause'), traces = () => withClass(box, 'trace-of'), tags = node => withClass(node, 'value-of').filter(n => !n.hidden).map(n => [n.textContent, n.style.left, n.style.right, n.style.bottom]);

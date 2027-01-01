@@ -30,7 +30,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   already has the phase of now. When the campaign ends, the phases and then the result are first. A recording keeps the order of a live test. `arrange()`
   in `index.html` has these rules.
 - **A pause between two tests** has a part of its own, in place of the test that ended: what just finished, a countdown, and what comes next. The queue
-  waits 2 min between two tests, and 12 min before a new phase, so that the chip is cool. When the time is over and the chip is still too warm, the
+  waits 2 min between two tests, and 12 min before a new phase, so that the chip is cool. A campaign can set other times, and the page says that
+  a pause is longer only when it has more than 2 min. When the time is over and the chip is still too warm, the
   page shows its temperature in place of the countdown. The names are the titles of the lines of the queue, so [give each line one](../../bench/README.md#a-pause-between-two-tests).
   - **Above the bars** of the test that ended and of the pause, the gray area is the power of the whole Mac, and the wine line is the temperature of the chip. The
     line gets paler when the chip cools. They have no scale: the value is beside the end of each one, and the heights of the two do not compare. The

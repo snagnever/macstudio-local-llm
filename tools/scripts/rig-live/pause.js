@@ -5,6 +5,7 @@
 'use strict';
 const rest = (() => {
   const WINDOW_S = 600, STALE_S = 15, HOLE_S = 20;  // the sensors come every 5 s
+  const USUAL_S = 120;  // the pause between two tests of one phase: --gap-s of tools/bench/run_queue.py
   const make = (tag, name, ...children) => el(tag, name ? {class: name} : {}, ...children);
   const svgNode = label => { const node = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); node.setAttribute('role', 'img'); node.setAttribute('aria-label', label); return node; };
   const time = s => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(Math.round(s) / 60)} min${Math.round(s) % 60 ? ` ${Math.round(s) % 60} s` : ''}`;
@@ -114,7 +115,7 @@ const rest = (() => {
     const left = Math.max(0, Math.ceil((p.until ?? now) - now)), whole = p.until - p.since, warm = chip != null && chip >= p.limit_c;
     text(card.count, late ? warm ? `${chip.toFixed(1)} °C` : 'Waiting' : clockText(left));
     text(card.words, late ? warm ? `The next test starts below ${p.limit_c} °C.` : chip == null ? 'The next test starts when the Mac is cool and its memory is free.' : 'The next test starts when the memory is free.'
-      : left ? `left of ${span(whole)}.${cools ? ` The pause is longer before a new phase, and the next test starts below ${p.limit_c} °C.` : ''}` : 'The next test starts now.');
+      : left ? `left of ${span(whole)}.${!cools ? '' : whole > USUAL_S + 1 ? ` The pause is longer before a new phase, and the next test starts below ${p.limit_c} °C.` : ` The next test starts below ${p.limit_c} °C.`}` : 'The next test starts now.');
     card.bar.style.width = late ? '0' : `${Math.min(100, 100 * (now - p.since) / Math.max(1, whole)).toFixed(2)}%`;
     if (card.now) drawTraces(p, now);
   }
