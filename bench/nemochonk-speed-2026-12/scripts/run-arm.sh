@@ -4,6 +4,7 @@
 #   configuration  "base", or the changes joined with "_" in this order: s<version>, a draft, a pack, kv16, st16
 #     base   Splash 1.9.3, pack oQ4e, draft tlwu, and the default formats of Splash
 #     s1.9.4 another version of Splash    v13, v12  another DFlash2 draft    gsq  the pack GSQ-RCO IQ3_XXS
+#            v13 and v12 need the folders that complete_draft.py makes: Splash refuses their config.json as published
 #     kv16   --kv-format bf16             st16      --state-format bf16
 #   speed    cold, identical, append and tool_turn, at <context> tokens
 #   decode   8 types of text at 32K and at <context> tokens
@@ -24,6 +25,7 @@ snapshot() { echo "$HUB/models--${1//\//--}/snapshots/$2"; }
 
 export EFFORT=high VERSION=1.9.3 DRAFT=tlwu/NemoChonk-Nano-95B-A7B-DFlash2 DRAFT_REVISION=9ab9d4aa5aa89e631f4f2e8b640e96e03943abd6
 export REVISION=a4c320e9bbdc8185075ba58cf82cf51c6d71ca73
+DRAFT_PATH="$(snapshot "$DRAFT" "$DRAFT_REVISION")"
 PACK_NAME=mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp
 PACK="${RIG_DRIVERS_ROOT:-$HOME/rig-drivers}/nemochonk/weights/original/${PACK_NAME//\//-}-$REVISION"
 FORMATS=()
@@ -35,6 +37,7 @@ if [[ "$ARM" != base ]]; then
     _v13) DRAFT=andginja/NemoChonk-Nano-95B-A7B-DFlash2-v13 DRAFT_REVISION=8375e95cf68cea0799bb400d3aa26ba2b9715842 ;;
     _v12) DRAFT=andginja/NemoChonk-Nano-95B-A7B-DFlash2-v12 DRAFT_REVISION=4afc550a34ad3ccc8af2ae3c1f937b8ce724abbf ;;
   esac
+  [[ -z "${BASH_REMATCH[2]}" ]] || DRAFT_PATH="$HOME/.cache/local-llms/nemochonk-speed-2026-12/${DRAFT#*/}-$DRAFT_REVISION"
   if [[ -n "${BASH_REMATCH[3]}" ]]; then
     PACK_REPO=ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF REVISION=e91443894077fb5c48c426c242fe05e277bf9137
     PACK_NAME="$PACK_REPO:IQ3_XXS"
@@ -45,7 +48,7 @@ if [[ "$ARM" != base ]]; then
 fi
 # With --model-dir the draft is a folder too, so its revision is in the path.
 SERVER=("${ENGINE_ROOT:-$HOME/.local/opt/qwen38}/splash-v$VERSION/bin/splash" serve
-  --model "$PACK_NAME" --model-dir "$PACK" --draft-model "$(snapshot "$DRAFT" "$DRAFT_REVISION")"
+  --model "$PACK_NAME" --model-dir "$PACK" --draft-model "$DRAFT_PATH"
   --host 127.0.0.1 --port "$PORT" --max-context 262144 --idle-release off --language-only --no-webui --offline
   --verify-rows auto ${FORMATS[@]+"${FORMATS[@]}"} --default-reasoning-effort "$EFFORT" --sampling-default temperature=1.0
   --sampling-default top_p=1.0 --sampling-default top_k=0 --sampling-default min_p=0.005 --served-model-name "$MODEL")
