@@ -13,6 +13,7 @@ usage: rig.py status                  the model that runs, who started it, campa
                                       interruption ends first. --line always waits for the end of the test. --now waits for
                                       nothing: a test that cannot go on runs again from its start later
        rig.py resume [<campaign>] [--yes]  give the rig back: stop the model of the panel, lock it, and the queue goes on
+       rig.py note [--agent <name>] [--campaign <campaign>] "<text>"   show a note of the agent that runs the campaign on the live page
 
 It is a client of the model panel (rig-panel/), so the page and this command always show the same model, and the slots come
 from the config.yaml of the panel. On a machine without the key of the panel, the command runs on the rig over SSH.
@@ -32,10 +33,15 @@ resume to cancel. The campaign keeps its hold, so no other campaign can start.
 save copies the logs that the live page plays to ~/.local/share/rig-recordings/ (tools/bench/recordings.py). The queue does it after
 each step, but not with tools from before 2026-12-29. Run it before you remove a worktree: git deletes its logs with no warning.
 
+note adds one line to logs/notes.jsonl of the campaign that holds the rig, or of the only queue that runs. The live page shows it in
+about a second, and every person with a link can read it: plain text in English, 280 characters at most. The command knows Claude Code,
+Codex, Qwen Code and OpenCode by a variable that each one sets. Another agent gives its name with --agent. So does an agent that another
+agent started, because it has the variables of both.
+
 RIG_HOST  default vitor@mac-studio
 RIG_REPO  the main checkout on the rig, absolute or from its home folder (default LocalProjects/local-llms)
-Exit 64: unknown slot or argument; 69: the panel does not answer, another server runs, the load failed, or a copy failed;
-     75: a campaign holds the rig or runs, no queue can pause, or nobody said yes; 130: Ctrl-C; 255: no SSH connection.
+Exit 64: unknown slot, argument or agent; 69: the panel does not answer, another server runs, the load failed, or a copy or a note failed;
+     75: a campaign holds the rig or runs, no queue can pause, no campaign gets the note, or nobody said yes; 130: Ctrl-C; 255: no SSH connection.
 """
 from __future__ import annotations
 
@@ -64,6 +70,8 @@ EMBED, ROUTER = "http://127.0.0.1:8589/v1/models", "http://127.0.0.1:4000/health
 CAMPAIGN = r"bench/|scripts/(run-|chain-|queue)|run_queue|with_server"
 LOAD_TIMEOUT_S = 960            # above healthCheckTimeout of the panel
 POLL_S = 2                      # how often pause looks at the run index
+AGENTS = {"claude": "CLAUDECODE", "codex": "CODEX_THREAD_ID", "qwen": "QWEN_CODE", "opencode": "OPENCODE"}  # the variable that each one sets
+NOTE_MAX, AGENT_MAX = 280, 24   # characters. The live page cuts a longer text
 EXIT_USAGE, EXIT_UNAVAILABLE, EXIT_NOT_NOW = 64, 69, 75
 
 
@@ -512,6 +520,51 @@ def resume(campaign: str | None, yes: bool) -> None:
           f"options of its plan:\n  python3 tools/bench/run_queue.py --campaign bench/{name} {queue}")
 
 
+def agent_of(name: str | None) -> str:
+    """The agent that signs a note: the name it gives, or the one agent whose variable is set."""
+    if name is None:
+        found = [agent for agent, sign in AGENTS.items() if os.environ.get(sign)]
+        if len(found) != 1:
+            raise Stop(EXIT_USAGE, f"{' and '.join(found) + ' can both be' if found else 'no known agent is'} the writer of this note. "
+                       "Give the name: rig note --agent <name> \"<text>\"")
+        return found[0]
+    if not re.fullmatch(rf"\w[\w .-]{{0,{AGENT_MAX - 1}}}", name):
+        raise Stop(EXIT_USAGE, f"not the name of an agent, at most {AGENT_MAX} characters: {name!r}")
+    known = name.lower() if name.lower() in AGENTS else re.sub(r"[ -]code$", "", name.lower())
+    return known if known in AGENTS else name
+
+
+def note_text(text: str) -> str:
+    text = " ".join(text.split())
+    if not text:
+        raise Stop(EXIT_USAGE, "the note has no text")
+    if len(text) > NOTE_MAX:
+        raise Stop(EXIT_USAGE, f"the note has {len(text)} characters, and the page shows {NOTE_MAX} at most. Make it shorter")
+    return text
+
+
+def note(campaign: str | None, agent: str, text: str) -> None:
+    hold = held()
+    names = [campaign] if campaign else [hold["campaign"]] if hold else list(queues())
+    if not names:
+        raise Stop(EXIT_NOT_NOW, "no campaign holds the rig or runs. To add a note to one that ended, use --campaign <campaign>")
+    if len(names) > 1:
+        raise Stop(EXIT_USAGE, f"give the campaign with --campaign. There are {', '.join(names)}")
+    name, logs = names[0], state.logs_of(names[0])
+    if not logs:
+        raise Stop(EXIT_NOT_NOW, f"{name} has no run index yet, so the live page does not show it. Send the note after its first queue starts")
+    try:
+        document = json.loads((logs / "state.json").read_text(encoding="utf-8"))
+        step = max((s for s in document["steps"] if s["id"] == document.get("current") or s.get("ended")),
+                   key=lambda s: (s["id"] == document.get("current"), s.get("ended") or 0), default={})
+        line = json.dumps({"t": time.time(), "agent": agent, "text": text, "phase": step.get("phase")}, ensure_ascii=False)
+        with (logs / Path(state.NOTES).name).open("a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise Stop(EXIT_UNAVAILABLE, f"{name}: the note is not written: {error}") from None
+    print(f"the note is on the live page of {name}")
+
+
 def main_copy() -> str:
     return os.environ.get("RIG_REPO", "LocalProjects/local-llms") + "/tools/scripts/rig.py"
 
@@ -550,7 +603,20 @@ def main(argv: list[str] | None = None) -> int:
     command = commands.add_parser("resume")
     command.add_argument("campaign", nargs="?")
     command.add_argument("--yes", action="store_true", help="stop the running model without a question")
+    command = commands.add_parser("note")
+    command.add_argument("--agent", help="the name of the agent, when the command does not know it")
+    command.add_argument("--campaign", help="default: the campaign that holds the rig")
+    command.add_argument("text")
     args = parser.parse_args(arguments)
+    if args.command == "note":
+        try:
+            args.text, agent = note_text(args.text), agent_of(args.agent)
+        except Stop as error:
+            print(f"rig: {error}", file=sys.stderr)
+            return error.code
+        if args.agent is None:          # the variables of the agent do not go over SSH
+            arguments = ["note", f"--agent={agent}", *arguments[1:]]
+        args.agent = agent
     if not KEY_FILE.exists():
         return on_the_rig(arguments)
     main_file = Path.home() / main_copy()       # an absolute RIG_REPO replaces the home folder
@@ -573,6 +639,8 @@ def main(argv: list[str] | None = None) -> int:
             pause(args.campaign, args.word)
         elif args.command == "resume":
             resume(args.campaign, args.yes)
+        elif args.command == "note":
+            note(args.campaign, args.agent, args.text)
         else:
             unload(args.yes)
     except Stop as error:

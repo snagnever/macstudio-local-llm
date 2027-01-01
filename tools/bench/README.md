@@ -270,6 +270,7 @@ from them. The tools therefore keep a copy on the rig, in `~/.local/share/rig-re
   ([use](../scripts/rig-live/README.md#the-corrected-grades)). They come later: run `rig save <campaign>` after a correction.
 - **The sensors:** the queue has one file for all its steps, so the copy has the rows of each step in `logs/sensors/<step>.jsonl`. The live page shows them in
   the recording. A new queue does not change the ones that were kept.
+- **The notes of the agent** (`rig note`), `logs/notes.jsonl`: the copy has the notes of every worktree of the campaign, in the order of their times.
 - **Which one the page reads:** the worktree while it exists, and then the copy. With neither, it does not show the campaign.
 - **A copy only grows.** It keeps the steps and the pauses that another worktree of the campaign had. A step that ran again replaces its earlier copy.
 - **Disk:** on APFS the copy shares its blocks with the worktree, so it takes almost no space until the worktree is gone.

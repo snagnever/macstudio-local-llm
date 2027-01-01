@@ -234,3 +234,39 @@ def test_a_pause_that_is_not_readable_does_not_stop_the_copy(campaign):
     campaign.apply(lambda d: d["pauses"].extend(["broken", {"started": None}]))
     assert recordings.save(campaign.campaign) == 1
     assert [p["requested"] for p in copy_of()[1]["pauses"]] == [10.0]
+
+
+def note(index, t, text):
+    with (index.campaign / state.NOTES).open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"t": t, "agent": "claude", "text": text, "phase": "p1"}, ensure_ascii=False) + "\n")
+
+
+def notes_of(name="alpha"):
+    return [json.loads(line)["text"] for line in (state.recordings() / name / state.NOTES).read_text(encoding="utf-8").splitlines()]
+
+
+def test_the_copy_keeps_the_notes_of_the_agent_from_each_worktree(campaign, tmp_path):
+    step(campaign, "a")
+    note(campaign, 10.0, "Não cabe.")
+    recordings.save(campaign.campaign)
+    note(campaign, 30.0, "Third.")
+    (campaign.campaign / state.NOTES).open("a").write("broken\n[1]\n{}\n")
+    recordings.save(campaign.campaign)      # a note is there one time
+    other = make(tmp_path / "other")
+    step(other, "b")
+    note(other, 20.0, "Second.")
+    recordings.save(other.campaign)
+    assert notes_of() == ["Não cabe.", "Second.", "Third."]
+
+
+def test_a_campaign_with_no_note_gets_no_file(campaign):
+    step(campaign, "a")
+    recordings.save(campaign.campaign)
+    assert not (copy_of()[0] / state.NOTES).exists()
+
+
+def test_notes_that_are_not_readable_do_not_stop_the_copy(campaign, capfd):
+    step(campaign, "a")
+    (campaign.campaign / state.NOTES).mkdir()
+    assert recordings.save(campaign.campaign) == 1
+    assert "notes" in capfd.readouterr().err
