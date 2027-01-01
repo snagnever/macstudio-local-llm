@@ -840,6 +840,14 @@ def test_the_types_of_text(page):
     assert found["live"][:2] == ["last 500 tokens/s", "last 44 tokens/s"]  # an engine that tells its speeds: the records do not replace them
 
 
+def test_a_step_with_no_server(page):
+    found = page("a_step_with_no_server")
+    assert not found["errors"] and found["alone"] == {
+        "charts": [False, "charts one-of"], "memory": "42 GB", "name": "Memory",
+        "none": "This step uses no model server, so this page cannot read its measurements."}
+    assert found["server"] == {"charts": [False, "charts"], "memory": "42 GB", "name": "Speed", "none": "No measurement has finished yet."}
+
+
 def test_the_pause_after_the_types_of_text(page):
     assert page("the_pause_after_the_types_of_text")["result"] == "Read a new prompt at 1,000 tokens/s and wrote at 85 tokens/s."
 
