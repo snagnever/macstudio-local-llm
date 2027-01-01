@@ -1,20 +1,20 @@
 id: nemochonk-splash-kernels-2027-01
 short_title: 'NemoChonk-Nano: faster Splash code'
 title: 'NemoChonk-Nano base on Splash 1.9.3: two source changes for the M4 Max'
-status: approved
+status: running
 track: runtime
 topics:
 - speed
 - engine
 created: '2027-01-01'
-started: null
+started: '2027-01-01'
 finished: null
 plain_question: Do two changes to the code of Splash make NemoChonk-Nano write faster?
 about: 'One model, NemoChonk-Nano, quantized to about 3 bits (GSQ-RCO IQ3_XXS), on four builds of one engine, Splash 1.9.3: the original code, each of two changes alone, and both together. One change computes two parts of the model at the same time. The other checks fewer guessed words.'
 question: On the 40-core M4 Max, does Splash 1.9.3 with the experts computed beside the attention, or with unlikely draft rows left out (PR 1465), make NemoChonk-Nano base (GSQ-RCO IQ3_XXS, effort high) write at least 3% faster than the same source with no change?
 verdict: ''
 waiting_for: []
-next_step: Run stage 1 on the rig, then the stages of plan.md
+next_step: null
 models:
 - nemochonk-nano-95b-a7b
 runtimes:
