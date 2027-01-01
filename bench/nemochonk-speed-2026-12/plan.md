@@ -31,6 +31,7 @@ A base e cada candidata diferem em uma mudança. O código da configuração jun
 | 6 a 8 | combinações, ou um Splash mais novo (`s1.9.4`) | escolhidas por `iterate.py next` | |
 
 - **Only this differs between the arms:** a mudança da coluna "código". `tests/` compara os comandos dos servidores.
+- **Correção de 2026-12-31, depois do smoke e antes de qualquer resultado de um draft:** o Splash 1.9.3 recusou `v13` e `v12` como publicados ("draft config attention_bias must be false"), porque faltam campos no `config.json`. [`scripts/complete_draft.py`](scripts/complete_draft.py) cria uma pasta para cada um, com os pesos do autor e só os 11 campos ausentes, com os valores do `tlwu`: `hidden_act`, `rope_parameters`, `max_position_embeddings`, `attention_bias`, `attention_dropout`, `initializer_range`, `tie_word_embeddings`, `bos_token_id`, `eos_token_id`, `pad_token_id` e `dtype`. Nenhum campo do autor muda. A iteração 1 (`gsq` contra a base) rodou antes desta correção, então a ordem real começa por `gsq`.
 - **O draft não muda a distribuição do texto.** O Splash verifica cada token. Por isso `v13`, `v12` e `kv16` não pedem teste de qualidade. `gsq` e `st16` pedem um antes de entrar no slot.
 - **Not in the test, and why:** oMLX 0.8.10 (versão de desenvolvimento, e o ganho anunciado é do NemoChonk Flash); PRs abertas do Splash (pedem uma compilação com o Xcode); outros drafts (`sh0wie`, TensorFold), que leem camadas que o Splash não usa; `--activations`, que só muda algo no M5 ou mais novo.
 
