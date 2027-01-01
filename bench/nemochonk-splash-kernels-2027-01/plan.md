@@ -148,10 +148,20 @@ A etapa 1 verifica o que o MacBook não prova: se os motores funcionam no rig, e
 
 - **Etapa 3:** `queue-texts-4.txt` se `paired` passou, `queue-texts-2.txt` se saiu, com `--idle-min 2`. Depois, `decide.py texts`.
 
+## Progress
+
+**2027-01-01, 01:09 to 03:20: stage 1 ran, and stages 2 and 3 did not start.**
+
+- **Etapa 1:** os quatro motores passam no teste de correção, com e sem `MTL_SHADER_VALIDATION=1`. Os quatro carregam o modelo e respondem a 32K sem erro. O `decode-profile` abre o modelo: `output digest 5e69d20315678106`, 2,62 tokens por ciclo e 8,30 ms por token, com 2.048 tokens de contexto e 8 ciclos. Nada disso é uma medida de velocidade.
+- **Por que parou:** o processo `mediaanalysisd` do macOS usou de 180% a 400% de CPU na maior parte do tempo, e a CPU não ficou livre por um minuto inteiro. A espera foi de 01:15 a 03:20, e não só os 45 minutos previstos, porque a pergunta ao usuário ficou sem resposta. Às 02:01 ele ocupava só os núcleos de eficiência (93%; os de desempenho, 1%), com 0,7 W e sem usar a GPU.
+- **Por que não seguir assim mesmo:** a nemochonk-speed-2026-12, que tem os 98,0 tok/s de referência, rodou com 1% de CPU.
+- **Custos por número de linhas:** `base` não mediu os seus. Ela reutilizou os que a versão oficial 1.9.3, com o mesmo código, mediu em 31/12. Os de `floor`, medidos nesta campanha, ficam até 2% abaixo deles.
+- **Para continuar:** `rig hold`, a etapa 2 e a etapa 3. A etapa 1 não precisa rodar de novo.
+
 ## Tasks
 
 - [x] **1. MacBook:** compilar `both`, rodar os mesmos testes nele e gerar o arquivo `--chat-tokens`
 - [x] **2. Scripts:** `run-arm.sh`, o script do `decode-profile`, as filas e `decide.py`, com testes, sem o rig
-- [ ] **3. `campaign.py ready`** e a sessão no rig
+- [x] **3. `campaign.py ready`** e a sessão no rig
 - [ ] **4. Etapas 1, 2 e 3**
 - [ ] **5. `results/summary.md`**, fechamento e `rig save`
