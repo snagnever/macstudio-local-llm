@@ -14,7 +14,7 @@
 - **Modelo.** 763B parâmetros: 552B de pesos principais e 196B de tabelas Engram. São 16B ativos por token, contexto de 1M e licença MIT ([card](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214)).
 - **Como cabe em 128 GB.** O Sushi mantém parte dos experts na memória e lê o resto do SSD. As tabelas Engram ficam sempre no SSD.
 - **Histórico no rig.** Na [deepseek-v4-flash](../deepseek-v4-flash/), só o ds4 serviu bem, e o pack de 2 bits não virou driver. A [degeneration](../degeneration/) ligou os loops à quantização de 2 bits.
-- **Nenhuma medida publicada é de M4 Max.** O M5 tem aceleradores neurais que o M4 não tem, então o prefill do rig deve ficar abaixo dos números de M5.
+- **Nenhuma medida publicada é de M4 Max.** As medidas abaixo são do Sushi 1.x. O M5 tem aceleradores neurais que o M4 não tem, então o prefill do rig deve ficar abaixo dos números de M5.
 
 | máquina | pack | contexto | prefill | decode | fonte |
 |---|---|---|---:|---:|---|
@@ -70,26 +70,31 @@ Os dois arquivos Engram (203,1 GB) são iguais nos packs 1 e 2 e no modelo origi
 
 ## Versão do Sushi
 
+Plano revisado em 2027-01-01: a versão passou da 1.11.1 para a 2.0.0. Nada rodou antes da troca.
+
 | versão | data | uso |
 |---|---|---|
-| **1.11.1** | 19/12 | **a versão desta campanha** |
+| **2.0.0** | 31/12 | **a versão desta campanha** |
 | 1.11.2 | 21/12 | não usar: um relato mostra o `serve` falhando em todo load com `FileExists` ([#1388](https://github.com/beamivalice/sushi/issues/1388)) |
-| 2.0.0-preview2 | 25/12 | pré-release: novo draft do 2.7bpw e nova política de cache de experts |
+| 1.11.1 | 19/12 | reserva, se a 2.0.0 falhar na etapa 1. A troca precisa da aprovação do usuário |
 
-- O #1388 foi fechado sem correção citada no relato. No início da campanha, procurar uma versão estável mais nova.
-- A 1.11.1 escolhe um bloco de prefill de 8192, que é 15 a 24% mais lento no M5 Max ([#1345](https://github.com/beamivalice/sushi/issues/1345)). Usar `--prefill-chunk-max 4096`.
-- Não usar `--loop`: ele corta o decode em 40 a 45% sem ganho de acerto ([#1145](https://github.com/beamivalice/sushi/issues/1145)).
+- **Correção do #1388.** O commit [`982da5a8`](https://github.com/beamivalice/sushi/commit/982da5a8) (22/12) cita o relato e está na 2.0.0. Nenhuma fonte mostra o autor do relato testando a correção.
+- **O que muda para o DeepSeek** ([notas da 2.0.0](https://github.com/beamivalice/sushi/releases/tag/v2.0.0)): o engine não usa mais o MLX, o cache de experts resiste melhor a prompts longos, e o decode melhora em M1 a M4. O fabricante não dá número de M4.
+- **Draft novo.** O DSpark com `block_size=8` está no pack 2.7bpw. O card do 1.75bpw ainda mostra `block_size=5`.
+- **Bloco de prefill.** Não passar `--prefill-chunk-max`. A 1.11.1 escolhia 8192, que era mais lento ([#1345](https://github.com/beamivalice/sushi/issues/1345), fechado). O padrão da 2.0.0 para o DeepSeek num Mac de 128 GB é 2048.
+- **Orçamento de memória.** Usar `--memory-budget-gb`. Na 2.0.0 ele limita o total: pesos, cache de experts, KV e buffers. O padrão da 1.11.1 contava só os pesos, então o mesmo número deixa menos memória para os experts.
+- Não usar `--loop`: na 1.x ele cortava o decode em 40 a 45% sem ganho de acerto ([#1145](https://github.com/beamivalice/sushi/issues/1145)).
 
 ## Braços
 
-| braço | pack | memória para o modelo | viés do cache de experts |
+| braço | pack | `--memory-budget-gb` (GiB) | viés do cache de experts |
 |---|---|---:|---|
 | 1.75 exato (`d175`) | 1 | 96 GiB | desligado |
 | 1.75 com mais memória (`d175m`) | 1 | 108 GiB | desligado |
 | 1.75 com viés (`d175b`) | 1 | a melhor das duas acima | 0,35, com perda de precisão |
 | 2.7 (`d270`) | 2 | a mesma do `d175b` | o escolhido na etapa 2 |
 
-Todos usam effort `high`, temperature 1.0, top_p 1.0, uma requisição por vez, `--no-vision`, `--prefill-chunk-max 4096` e DSpark ligado. O viés troca experts raros por experts que já estão na memória, então ele muda as respostas.
+Todos usam effort `high`, temperature 1.0, top_p 1.0, uma requisição por vez, `--no-vision` e DSpark ligado. O viés (`--expert-cache-bias`) troca experts raros por experts que já estão na memória, então ele muda as respostas. O 0,35 vem do [#1145](https://github.com/beamivalice/sushi/issues/1145), medido na 1.x. A 2.0.0 aceita o número, mas também tem níveis prontos que se calibram por camada, e o mais próximo é `low` (0,40). Escolher entre os dois no cartão de desenho.
 
 **Referência:** o driver `t8k` (Flash-Next Swift 1.5 `IQ4_XS`, tabela n-gram `Q8_0`, Splash 1.8.2, `xhigh`) faz `T_turno` de 5,8 s, 119 tok/s e cold TTFT de 158 s a 128K. `T_turno` é a mediana do TTFT do `tool_turn` mais 512 tokens divididos pela mediana do decode quente.
 
@@ -129,10 +134,10 @@ Os limites de velocidade são uma escolha para uso sob demanda. Eles não vêm d
 
 ## Execução
 
-Estado do rig em 26/12: macOS 26.6.2 (o Sushi pede 26.2), 1,0 TB livre, `iogpu.wired_limit_mb` em 124518, `sushi` não instalado.
+Estado do rig em 31/12 ([nota](../../research/rig-stack-updates-20261231.md#pendências-da-campanha-do-deepseek-1214)): macOS 26.7.5 (o Sushi pede 26.2), `iogpu.wired_limit_mb` em 0 depois do reinício de 26/12, `sushi` não instalado. O disco tinha 1,0 TB livre em 26/12: medir de novo.
 
 - **Disco:** o pack 1 ocupa 332,1 GB e o pack 2 mais 196,6 GB. Parar se o disco livre ficar abaixo de 300 GB.
-- **Instalação:** baixar `sushi-bin-macos-arm64.tar.gz` da [v1.11.1](https://github.com/beamivalice/sushi/releases/tag/v1.11.1) para `~/.local/opt/qwen38/sushi-v1.11.1/` e conferir o SHA-256 (`59a9bc77…f285`, 121,9 MB).
+- **Instalação:** baixar `sushi-bin-macos-arm64.tar.gz` da [v2.0.0](https://github.com/beamivalice/sushi/releases/tag/v2.0.0) para `~/.local/opt/qwen38/sushi-v2.0.0/` e conferir o SHA-256 (`4ee4dacff0fc7102850c4c641fe9422008044fa18f343a94cc9b879164ab0652`, 99,6 MB).
 - **Download com revisão fixa** (o `sushi pull` não documenta uma opção de revisão):
 
   ```bash
@@ -141,7 +146,7 @@ Estado do rig em 26/12: macOS 26.6.2 (o Sushi pede 26.2), 1,0 TB livre, `iogpu.w
 
 - **Registro do peso:** antes do download, incluir a linha `testing` em `tools/scripts/rig-weights.tsv`, no PR que inicia a campanha.
 - **Servidor:** `127.0.0.1:12345`, sem acesso pela rede.
-- **Limite de wired:** o valor atual serve para o orçamento de 108 GiB (o Sushi pede ≥ 120000). Ele volta ao padrão no reboot, e só o usuário o define.
+- **Limite de wired:** o orçamento de 108 GiB pede `iogpu.wired_limit_mb` ≥ 120000. O [guia da 2.0.0](https://github.com/beamivalice/sushi/blob/v2.0.0/docs/usage.md#deepseek-launch) recomenda 125000, com `vm.global_user_wire_limit` e `vm.user_wire_limit` em 131072000000. Sem os dois últimos, o macOS limita a memória wired e o prefill fica mais lento, sem erro. Os três voltam ao padrão no reboot, e só o usuário os define.
 - **Quem executa:** uma [sessão do app do Claude na conexão SSH `macstudio`](../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent).
 - **Antes da primeira fila:** `rig hold deepseek-1214-sushi-2026-12`, que para o driver e trava o painel. Nenhum outro modelo cabe junto. Parar também o serviço de embeddings, com `~/rig-drivers/embed-service.sh stop`, porque a etapa 2 mede velocidade. Nunca alterar `~/rig-drivers/`.
 - **Depois da última fila, com qualquer resultado:** `rig release deepseek-1214-sushi-2026-12`, `~/rig-drivers/embed-service.sh` (sem argumento, liga o serviço) e `rig load flashnext-concise`.
@@ -150,14 +155,36 @@ Estado do rig em 26/12: macOS 26.6.2 (o Sushi pede 26.2), 1,0 TB livre, `iogpu.w
 - **Registro:** cada linha tem `wall_start`, `wall_end`, `prompt_tokens`, `completion_tokens`, leitura do SSD e taxa de acerto do cache de experts.
 - **Parar e esperar o usuário se:** o swap crescer mais de 2 GB, o wired passar de 118 GB, houver kernel panic ou o rig não voltar ao estado inicial.
 
-Guia de flags: [usage.md do Sushi](https://github.com/beamivalice/sushi/blob/main/docs/usage.md).
+Guia de flags: [usage.md do Sushi 2.0.0](https://github.com/beamivalice/sushi/blob/v2.0.0/docs/usage.md).
+
+## Para olhar depois: DeepSeek no Splash
+
+Referência guardada em 2027-01-01, a pedido do usuário. Ela não muda os braços desta campanha.
+
+Um [post no r/MacStudio](https://www.reddit.com/r/MacStudio/comments/1yyx9lu/) mostra o DeepSeek-V4.1-Flash-1214 sem recusa (`IQ2_XXS`) num fork do Splash 1.9.3. O código e o método estão no [incoai/splash#1680](https://github.com/incoai/splash/pull/1680). Os números são do autor, num M5 Ultra de 80 núcleos e 256 GB, com um chat e sem draft:
+
+| medida | antes | fork |
+|---|---:|---:|
+| decode a 5K | 28,5 tok/s | 65,8 tok/s |
+| decode a 100K | 24,9 tok/s | 62,5 tok/s |
+| prefill de 100K | 1.226 tok/s | 1.225 tok/s |
+| memória do Mac inteiro a 100K | 157 GB | 158 GB |
+
+**Por que não é um braço.** O passo de decode mais rápido só vale para M5 e M6, e o autor não testou M4. O port original faz cerca de 8 tok/s num [M4 Pro de 48 GB](https://github.com/Thomas-Zenkel/splash-deepseek). Sem as tabelas Engram, o `IQ2_XXS` tem cerca de 138 GB e o `IQ1_M` cerca de 121 GB, então os dois leriam experts do SSD no rig.
+
+**O que podemos aprender:**
+
+1. **Técnicas do passo de decode.** O fork junta passes que esperavam um pelo outro, e abre o passo seguinte antes de o host conhecer o token. Alguma delas ajuda um modelo do rig no M4 Max? A [nemochonk-splash-kernels-2027-01](https://github.com/snagnever/macstudio-local-llm/tree/bench/nemochonk-splash-kernels-2027-01/bench/nemochonk-splash-kernels-2027-01) testou duas outras mudanças no código do Splash, sem ganho.
+2. **Método de prova.** O autor compara cada kernel novo com o geral, bit a bit, e o texto de 18 respostas antes e depois. Serve para as nossas mudanças de engine?
+3. **Cache e respostas.** Em temperature 0, os três textos de 100K deram outra resposta quando vieram do cache, também antes da mudança. Isso afeta os nossos testes de qualidade com cache?
+4. **Prefill.** Um comentário relata 4.700 tok/s no oMLX com o pack `oQ4e`, num M5 Ultra, contra 1.226 do fork. O pack é outro e usa 281 GB, então a comparação não é direta.
 
 ## Tasks
 
-- [ ] **1. Versão.** Procurar uma versão estável do Sushi com a correção do #1388. Se existir, trocar a versão neste plano antes do run.
+- [x] **1. Versão.** Sushi 2.0.0, que tem a correção do #1388 (2027-01-01).
 - [ ] **2. Scripts.** Incluir `sushi` no `tools/bench/install_engine.sh`. Usar [tools/bench/](../../tools/bench/README.md) para o servidor, a fila e a sonda. Criar `scripts/serve-arm.sh`, `scripts/chain.sh` e `scripts/decide.py`, com testes para cada regra.
 - [ ] **3. Sonda.** Conferir que a `cache_probe` lê o TTFT, os tokens e o acerto do cache nas respostas do Sushi.
-- [ ] **4. Pré-voo.** Registrar o peso, instalar, baixar o pack 1 e conferir os hashes. Gravar `results/etapa0-preflight.md`.
+- [ ] **4. Pré-voo.** Pedir ao usuário os três limites de wired. Registrar o peso, instalar, baixar o pack 1 e conferir os hashes. Gravar `results/etapa0-preflight.md`.
 - [ ] **5. Filas.** Etapas 1 a 3. Escrever o tempo previsto da etapa 5 neste plano.
 - [ ] **6. Pack 2.** Etapa 4, se a regra permitir: baixar sem os arquivos `engram-*` e clonar os do pack 1.
 - [ ] **7. Qualidade.** Etapa 5, depois da lista de 100 problemas pronta.

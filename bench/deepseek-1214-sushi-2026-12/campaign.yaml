@@ -17,9 +17,9 @@ verdict: ''
 waiting_for:
 - scripts
 - install
-next_step: Look for a stable Sushi release that fixes issue 1388, then write the scripts. Stage 5 needs the list of hard problems of benchmark-standard-2026-12.
+next_step: Write the scripts for Sushi 2.0.0. Before the run, the user sets the three wired memory limits again. Stage 5 needs the list of hard problems of benchmark-standard-2026-12.
 models: [deepseek-v4.1-flash-1214]
-runtimes: [sushi-1.11.1]
+runtimes: [sushi-2.0.0]
 machine: rig
 metrics: []
 links:
@@ -38,7 +38,10 @@ links:
   - https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw
   - https://github.com/beamivalice/sushi/issues/1145
   - https://github.com/beamivalice/sushi/issues/1388
+  - https://github.com/beamivalice/sushi/releases/tag/v2.0.0
+  - https://www.reddit.com/r/MacStudio/comments/1yyx9lu/
+  - https://github.com/incoai/splash/pull/1680
 depends_on: [deepseek-v4-flash]
 superseded_by: null
 parts: []
-notes: 'Requested by the user on 2026-12-26. The plan is written; the scripts are not, and nothing was downloaded or installed. Stage 5 (quality) needs the hard LiveCodeBench list of benchmark-standard-2026-12. No published speed is from an M4 Max.'
+notes: 'Requested by the user on 2026-12-26. The plan is written; the scripts are not, and nothing was downloaded or installed. Stage 5 (quality) needs the hard LiveCodeBench list of benchmark-standard-2026-12. No published speed is from an M4 Max. On 2027-01-01 the plan moved from Sushi 1.11.1 to 2.0.0, which has the fix for issue 1388. The Reddit post and Splash PR 1680 are a reading reference, not an arm: the faster decode step needs an M5 or M6. The plan lists what to learn from them.'

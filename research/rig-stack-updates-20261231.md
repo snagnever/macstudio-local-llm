@@ -88,7 +88,7 @@
 O [plano](../bench/deepseek-1214-sushi-2026-12/plan.md) descreve o rig antes do reinício de 26/12. Dois pontos mudaram:
 
 - **`iogpu.wired_limit_mb` está em 0.** O plano conta com 124518. O rig reiniciou em 26/12 às 13:32, e o [pré-voo do Splash 1.9.2](../bench/splash192-quick-2026-12/results/etapa0-preflight.md) já leu 0 naquela noite. O reinício é a causa provável. O valor precisa voltar antes da campanha.
-- **O Sushi 2.0.0 é a primeira versão estável depois do [#1388](https://github.com/beamivalice/sushi/issues/1388).** O relato está fechado como resolvido, mas nenhuma fonte cita a correção. O plano fixa a 1.11.1.
+- **O Sushi 2.0.0 é a primeira versão estável depois do [#1388](https://github.com/beamivalice/sushi/issues/1388).** O relato está fechado como resolvido. Atualização de 01/01: a correção é o commit [`982da5a8`](https://github.com/beamivalice/sushi/commit/982da5a8), que está na 2.0.0, e o plano agora usa a 2.0.0.
 
 O macOS do rig é 26.7.5, e não 26.6.2 como no plano.
 

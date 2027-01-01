@@ -321,3 +321,21 @@ ideas:
   - docs/standard-benchmarks.md
   - https://huggingface.co/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF
   notes: 'The rule of nemochonk-speed-2026-12 asks for a quality test before slot 0/o uses the pack. The user agreed on 2026-12-31 to HumanEval, tool-eval-bench and agent tasks. The speed rule passed: agent turn 0.890x of oQ4e at 128K, 8 types of text 1.133x, 38.9 GB in memory against 55.0 GB. Agent tasks are in the plan because the smaller packs of the maker lose there and not in questions: on DeepSWE 1.1, 70.8 for the original, 69.0 for IQ3_XXS and 57.5 for IQ2_XXS, one run each. The author reports 99.8% of the base over five benchmarks, and nobody checked it on this rig. The oQ4e side has recorded results on Splash 1.9.3 (nemochonk-stress-2026-12): HumanEval 160 of 164, tool-eval-bench 191 of 204, lcb-hard-100 96 of 100, lcb-hard-125 118 of 125. Check that the draft, the sampling and the graders are equal before a comparison. Candidate for the agent tasks: the agent matrix (56 tasks, about 1.2 hours for each pack), whose script must first move to tools/. lcb-hard-100 is the standard test of a new quantization. Terminal-Bench 2.1 takes more than a day for each pack, so only the user can ask for it. The pack and the draft are on the rig. If quality fails, the oQ4e pack stays, and the drafts v13 and v12 have no speed measure with it at 128K. The design card, with the rule and the time, still needs the approval of the user.'
+- id: quant-loss-new-text
+  title: Loss of each quantization on text published after the training, in bits per byte
+  track: cross-model
+  topics:
+  - quantization
+  - quality
+  - test-method
+  created: '2027-01-01'
+  question: On code and articles published after the training of Qwen4-35B-A3B, how many bits per byte does each smaller pack lose against the UD-Q8_K_XL pack of the same weights, and is the loss larger than the noise between texts?
+  models:
+  - qwen4-35b-a3b
+  runtimes:
+  - splash-1.9.2
+  references:
+  - https://river.ai/river-1-base
+  - https://www.reddit.com/r/LocalLLaMA/comments/1yybnrj/
+  - https://github.com/incoai/splash/blob/1.9.2/dev/benchmarks/teacher_logits.mm
+  notes: 'Requested by the user on 2027-01-01. The method comes from River AI, which scores its base model on about 2,000 code files and papers newer than the training data, so the model cannot know the text by heart. River AI did not release the texts, so the campaign must collect its own. Compare only packs of the same weights: the tuning for chat changes this score, so it does not rank different chat models. The source of Splash 1.9.2 has the tool teacher-logits, which writes the logits of a given text. It was read, not built or run. The pack sizes to compare and the other models, such as Flash-Next Swift 1.5 and NemoChonk-Nano, are open. Check first if the loss says something that the published KLD of the packs does not.'
