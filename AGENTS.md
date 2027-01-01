@@ -626,6 +626,13 @@ also has both sizes in its comparison table, not only in the full stack.
 
   To find them, search the repository for the name of each thing that changed. Say in the final answer what you updated, or that nothing
   needed an update.
+- **When a session starts to use a worktree, enter it with the `EnterWorktree` tool,** not with `cd`. A `cd` moves only the shell: the desktop
+  app then shows the branch and the changes of the main checkout.
+  1. Run `git worktree add -b <type>/<slug> .claude/worktrees/<slug> origin/main` in the main checkout, with no `cd`.
+  2. Call `EnterWorktree` with the full path of that folder. Outside `.claude/worktrees/`, it asks the user first.
+
+  If it fails with "is the current working directory", run `cd` to the main checkout, then call it again. A forked session does not keep the
+  worktree: enter it again. A session that only reads another worktree does not need this.
 - **Before a pull request,** run the checks of [tools/README.md](tools/README.md#checks-before-a-pull-request). A failed `tests` check
   does not block a merge on GitHub, so read it before you merge.
 - **The repository is public.** Write no key, no password, no e-mail address and no tailnet name. Write `<tailnet>` and the path of
