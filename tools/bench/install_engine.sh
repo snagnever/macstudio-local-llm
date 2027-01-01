@@ -82,8 +82,9 @@ WRAP
     mkdir "$TMP/x"
     tar -xzf "$TMP/$ASSET" -C "$TMP/x"
     found="$(find "$TMP/x" -type f -name sushi.metallib)"
-    [[ -n "$found" && -f "$(dirname "$found")/../sushi" ]] || { echo "install_engine: no sushi with its lib/sushi.metallib in $ASSET" >&2; exit 66; }
-    cp -R "$(dirname "$found")/../." "$DEST/"
+    top="$(dirname "$(dirname "$found")")"
+    [[ -n "$found" && -f "$top/sushi" ]] || { echo "install_engine: no sushi with its lib/sushi.metallib in $ASSET" >&2; exit 66; }
+    cp -R "$top/." "$DEST/"
     PROGRAM="$DEST/sushi" ;;
   llama)
     mkdir "$TMP/x"
