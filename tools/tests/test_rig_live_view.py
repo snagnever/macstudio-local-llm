@@ -747,7 +747,7 @@ def sensor(t, chip=55.25, gpu=0.5, cpu=0.071, wired=4.5, power=36.04):
     return {"t": t, "gpu_temp_c": 3.9, "gpu_power_w": power, "gpu_use": gpu, "chip_temp_c": chip, "cpu_use": cpu, "wired_gb": wired}
 
 
-def test_the_page_gets_the_last_ten_minutes_of_the_sensors(campaign):
+def test_the_page_gets_the_last_minutes_of_the_sensors(campaign):
     now = time.time()
     assert reader.View().snapshot()["mac"] is None  # an older queue, or one with no sensors
     sensors(campaign, sensor(now - 900), sensor(now - 300), sensor(now - 5, chip=None))
@@ -776,13 +776,62 @@ def test_a_long_file_of_sensors_is_not_read_from_its_start(campaign):
     now = time.time()
     sensors(campaign, *(sensor(now - 5 * i) for i in range(9000, 0, -1)))
     rows = reader.View().snapshot()["mac"]
-    assert len(rows) == 121 and rows[-1][0] == now - 5
+    assert len(rows) == 179 and rows[-1][0] == now - 5
 
 
 def test_the_sensors_of_a_queue_that_ended_are_not_the_ones_of_now(campaign):
     sensors(campaign, sensor(time.time()))
     campaign.state.end_runner("done")
     assert reader.View().snapshot()["mac"] is None
+
+
+def before_a_pause(campaign, seconds, *rows):
+    """b1 ended now after `seconds`, and a pause started. Each row is (s after the start, chip, whole Mac in W)."""
+    end = time.time()
+    campaign.finished("b1", seconds)
+    campaign.edit(lambda d: next(s for s in d["steps"] if s["id"] == "b1").update(started=end - seconds, ended=end))
+    sensors(campaign, *({**sensor(end - seconds + at, chip=chip), "sys_power_w": watts, "chip_power_w": 1} for at, chip, watts in rows))
+    campaign.state.activity("gap", end + 120, since=end)
+    return end - seconds
+
+
+def test_a_pause_has_what_the_test_before_it_used(campaign):
+    start = before_a_pause(campaign, 600, *((5 * i, 70, 120) for i in range(1, 121)))
+    used = reader.View().snapshot()["situation"]["pause"]["used"]
+    assert (used["wh"], used["watts"]) == (20, 120) and len(used["rows"]) <= reader.USED_ROWS
+    assert used["rows"][0] == [pytest.approx(start + 5, abs=.1), 70, 120]
+
+
+def test_a_long_test_before_a_pause_has_few_points(campaign):
+    before_a_pause(campaign, 7200, *((5 * i, 60 + i % 2, 100) for i in range(1, 1440)))
+    used = reader.View().snapshot()["situation"]["pause"]["used"]
+    assert len(used["rows"]) == reader.USED_ROWS and used["rows"][5][1:] == [60.5, 100] and used["wh"] == 200
+
+
+def test_sensors_that_do_not_cover_the_test_give_no_energy(campaign):
+    before_a_pause(campaign, 600, (5, 70, 120), (10, 71, None))
+    used = reader.View().snapshot()["situation"]["pause"]["used"]
+    assert (used["wh"], used["watts"]) == (None, None) and [row[1:] for row in used["rows"]] == [[70, 120], [71, None]]
+
+
+def test_a_pause_looks_again_for_the_sensors_of_the_test(campaign, monkeypatch):
+    start = before_a_pause(campaign, 60)
+    view, looks, real = reader.View(), [], reader.what_used
+    monkeypatch.setattr(reader, "what_used", lambda *args: looks.append(1) or real(*args))
+    assert view.snapshot()["situation"]["pause"]["used"] is None
+    sensors(campaign, sensor(start + 30))
+    view.poll()
+    assert not looks  # not at each look: the file of a long queue is large
+    monkeypatch.setattr(reader, "USED_AGAIN_S", 0)
+    view.used = (*view.used[:2], 0)
+    assert view.poll()[1]["situation"]["pause"]["used"]["rows"] and len(looks) == 1
+    view.poll()
+    assert len(looks) == 1
+
+
+def test_a_pause_with_no_test_before_it_used_nothing(campaign):
+    campaign.state.activity("gap", time.time() + 60)
+    assert reader.View().snapshot()["situation"]["pause"]["used"] is None
 
 
 def test_a_recording_has_the_sensors_of_its_step(campaign):
