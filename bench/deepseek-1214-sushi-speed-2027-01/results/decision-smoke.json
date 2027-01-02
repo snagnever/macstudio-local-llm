@@ -1,0 +1,9 @@
+{
+  "failed": [
+    "mem100-smoke-1: swap grew 0.53 GB, limit 0.5"
+  ],
+  "append, tokens from the cache": {
+    "base": 0,
+    "cp8": 24576
+  }
+}

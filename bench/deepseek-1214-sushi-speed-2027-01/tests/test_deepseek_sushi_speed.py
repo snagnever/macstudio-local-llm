@@ -14,6 +14,7 @@ decide = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(decide)
 TEXTS = [f"t{n}" for n in range(8)]
 WOBBLE = (1.0, 1.004, 0.996, 1.002)
+LEFT_AFTER_SMOKE = {"mem100"}  # its swap grew by 0.53 GB in the smoke test, and the limit is 0.5: queue 1 does not have it
 
 
 def save(folder, name, rows, swap=0.0):
@@ -117,5 +118,5 @@ def test_the_queues_have_the_starts_that_the_rules_read():
     lines = [line.split() for path in SCRIPTS.glob("queue-*.txt") for line in path.read_text().splitlines() if line and not line.startswith("#")]
     have = {f"{arm}-{test}-{n}" for _, _, _, _, arm, test, n in lines}
     want = {f"{arm}-{test}-{n}" for base, tests in decide.STAGES.values() for test, (starts, arms) in tests.items()
-            for arm in (base, *arms) for n in range(1, starts + 1)} | {f"{arm}-smoke-1" for arm in decide.SMOKE}
+            for arm in (base, *arms) if arm not in LEFT_AFTER_SMOKE for n in range(1, starts + 1)} | {f"{arm}-smoke-1" for arm in decide.SMOKE}
     assert want <= have

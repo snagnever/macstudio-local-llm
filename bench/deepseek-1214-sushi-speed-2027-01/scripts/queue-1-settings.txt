@@ -1,52 +1,40 @@
 # Settings of the release 2.0.0. Then: decide.py settings
-# Each arm has each place of the order once in the writing test.
-#: turn | Agent turn at 128K, 4 configurations
+# The arm mem100 left after the smoke test (plan.md, Execution). Before that, each arm had each place of the order once in the writing test.
+#: turn | Agent turn at 128K, 3 configurations
 #: turn base-1 | standard configuration: agent turn at 128K, start 1
 #: turn cp8-1 | restore point each 8192 tokens: agent turn at 128K, start 1
 #: turn cp16-1 | restore point each 16384 tokens: agent turn at 128K, start 1
-#: turn mem100-1 | 100 GiB of memory: agent turn at 128K, start 1
-#: turn mem100-2 | 100 GiB of memory: agent turn at 128K, start 2
 #: turn cp16-2 | restore point each 16384 tokens: agent turn at 128K, start 2
 #: turn cp8-2 | restore point each 8192 tokens: agent turn at 128K, start 2
 #: turn base-2 | standard configuration: agent turn at 128K, start 2
 turn base-1 bash scripts/run-arm.sh base turn 1
 turn cp8-1 bash scripts/run-arm.sh cp8 turn 1
 turn cp16-1 bash scripts/run-arm.sh cp16 turn 1
-turn mem100-1 bash scripts/run-arm.sh mem100 turn 1
-turn mem100-2 bash scripts/run-arm.sh mem100 turn 2
 turn cp16-2 bash scripts/run-arm.sh cp16 turn 2
 turn cp8-2 bash scripts/run-arm.sh cp8 turn 2
 turn base-2 bash scripts/run-arm.sh base turn 2
-#: write | Writing speed in 8 types of text, 4 configurations
+#: write | Writing speed in 8 types of text, 3 configurations
 #: write base-1 | standard configuration: 8 types of text at 32K, start 1
 #: write index-1 | faster index kernel: 8 types of text at 32K, start 1
 #: write rows-1 | matrix kernels from 2 rows: 8 types of text at 32K, start 1
-#: write mem100-1 | 100 GiB of memory: 8 types of text at 32K, start 1
 #: write index-2 | faster index kernel: 8 types of text at 32K, start 2
-#: write mem100-2 | 100 GiB of memory: 8 types of text at 32K, start 2
 #: write base-2 | standard configuration: 8 types of text at 32K, start 2
 #: write rows-2 | matrix kernels from 2 rows: 8 types of text at 32K, start 2
-#: write mem100-3 | 100 GiB of memory: 8 types of text at 32K, start 3
 #: write rows-3 | matrix kernels from 2 rows: 8 types of text at 32K, start 3
 #: write index-3 | faster index kernel: 8 types of text at 32K, start 3
 #: write base-3 | standard configuration: 8 types of text at 32K, start 3
 #: write rows-4 | matrix kernels from 2 rows: 8 types of text at 32K, start 4
 #: write base-4 | standard configuration: 8 types of text at 32K, start 4
-#: write mem100-4 | 100 GiB of memory: 8 types of text at 32K, start 4
 #: write index-4 | faster index kernel: 8 types of text at 32K, start 4
 write base-1 bash scripts/run-arm.sh base write 1
 write index-1 bash scripts/run-arm.sh index write 1
 write rows-1 bash scripts/run-arm.sh rows write 1
-write mem100-1 bash scripts/run-arm.sh mem100 write 1
 write index-2 bash scripts/run-arm.sh index write 2
-write mem100-2 bash scripts/run-arm.sh mem100 write 2
 write base-2 bash scripts/run-arm.sh base write 2
 write rows-2 bash scripts/run-arm.sh rows write 2
-write mem100-3 bash scripts/run-arm.sh mem100 write 3
 write rows-3 bash scripts/run-arm.sh rows write 3
 write index-3 bash scripts/run-arm.sh index write 3
 write base-3 bash scripts/run-arm.sh base write 3
 write rows-4 bash scripts/run-arm.sh rows write 4
 write base-4 bash scripts/run-arm.sh base write 4
-write mem100-4 bash scripts/run-arm.sh mem100 write 4
 write index-4 bash scripts/run-arm.sh index write 4

@@ -136,6 +136,8 @@ Sushi lê o prompt inteiro de novo em cada uma (41 s no registro).
 - **The draft files** (4.8 GB) are downloaded only when no test runs.
 - **After `rig pause`:** a speed test cannot go on, so the command waits for the end of the line.
 - **`--live-text`:** no, because the campaign measures speed.
+- **`mem100` saiu depois do smoke, em 2027-01-02:** o swap cresceu 0,53 GB em um start, e o limite da regra é 0,5 GB. A memória wired chegou a
+  108,67 GB, com 5,0 GB livres. O turno a 128K e a escrita não foram medidos, a fila 1 não tem o braço, e a combinação também não.
 - **Stop before the end when:** the same line fails twice, swap grows by more than 2 GB, wired memory goes over 118 GB, or the 10 h end.
 - **After the last queue, with any result:** tell the session of deepseek-1214-sushi-2026-12, `rig release deepseek-1214-sushi-speed-2027-01`, and let it
   hold the rig again. Do not load the driver between the two, and do not start the embedding service: that session decides.
