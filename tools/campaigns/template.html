@@ -209,6 +209,10 @@ button.waiting-toggle::after{content:" ▾"}
 .next-group button.linkish{font-family:var(--sans); font-size:0.88rem; font-weight:600; text-align:left; color:var(--ink)}
 .next-group button.linkish:hover{text-decoration:underline}
 .next-group p{margin:2px 0 0; color:var(--ink-2)}
+.next-group .missing{margin-top:3px; font-size:0.78rem; color:var(--ink-2)}
+.next-group .missing summary{cursor:pointer}
+.next-group .missing ul{margin:4px 0 0; padding-left:18px; list-style:disc}
+.next-group .missing li{display:list-item; padding:1px 0; border:0; font-size:inherit; overflow-wrap:anywhere}
 .next-group .when{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); white-space:nowrap}
 .next-group .waits{display:block; margin-top:3px; font-family:var(--mono); font-size:0.74rem; color:var(--ink-2)}
 .waiting ul{list-style:none; margin:0; padding:0; display:grid; gap:6px; font-family:var(--sans); font-size:0.84rem}
@@ -855,7 +859,7 @@ function showWaiting(show){
   if(next) next.focus({preventScroll:true});
 }
 function renderWaiting(campaigns){
-  const items = campaigns.filter(c => c.waiting_for.includes("user"));
+  const items = campaigns.filter(c => c.readiness === "approval");
   const any = items.length > 0 && state.tab !== "next" && !state.q.startsWith("id:");
   $("waiting").hidden = !any || !waitingShown;
   $("waitingToggle").hidden = !any || waitingShown;
@@ -982,7 +986,7 @@ function toggle(id){
 }
 
 // Backlog ideas have no run data; give them the fields detailCell reads.
-const IDEA_DEFAULTS = {verdict:"", started:null, finished:null, days:null, compute_hours:null, tokens_out:null, tokens_in:null, machine:null, waiting_for:[], next_step:null, metrics:[], parts:[],
+const IDEA_DEFAULTS = {verdict:"", started:null, finished:null, days:null, compute_hours:null, tokens_out:null, tokens_in:null, machine:null, waiting_for:[], next_step:null, readiness:null, missing:[], metrics:[], parts:[],
   depends_on:[], superseded_by:null, models:[], runtimes:[], links:[], source:"bench/backlog.yaml"};
 // The items in the order of `sort`, such as "date-desc". Items with no value come last; equal items show the newest first.
 function sortItems(items, sort, statuses){
@@ -1074,10 +1078,10 @@ CT.views.kanban = function(root, campaigns, backlog){
 /* ---- Next steps view ---- */
 // The groups of the open items, the ones that need an action first. An item goes to the first group that takes it.
 const NEXT_GROUPS = [
-  {title:"Waiting for you", takes:c => (c.waiting_for || []).includes("user")},
+  {title:"Waiting for you", takes:c => c.readiness === "approval"},
   {title:"Running", takes:c => c.status === "running"},
-  {title:"Ready to start", takes:c => c.status === "approved" && !c.waiting_for.length},
-  {title:"Waiting for scripts, an install or another campaign", takes:c => ["proposed", "approved", "blocked"].includes(c.status)},
+  {title:"Ready to start", takes:c => c.readiness === "ready"},
+  {title:"Approved, in preparation", takes:c => c.readiness === "preparing"},
   {title:"To review", takes:c => c.status === "unknown"},
   {title:"Ideas", takes:c => c.status === "idea"}
 ];
@@ -1091,6 +1095,8 @@ function nextItem(c){
     el("div", {class:"what"}, el("button", {class:"linkish", type:"button", text:c.title, onclick:() => openItem(c.id)}),
       el("p", {text:c.next_step || c.question || ""}),
       waits.length ? el("span", {class:"waits", text:(waits.length < all.length ? "also waits for " : "waits for ") + waits.join(", ")}) : null,
+      c.missing?.length ? el("details", {class:"missing"}, el("summary", {text:c.missing.length + " missing before the first run"}),
+        el("ul", {}, c.missing.map(one => el("li", {text:one})))) : null,
       topicTags(c.topics, true)),
     el("span", {class:"when", title:(c.started ? "Started " : "Created ") + since, text:monthLabel(since)}));
 }

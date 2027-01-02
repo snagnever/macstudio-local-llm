@@ -5,14 +5,15 @@ const fs = require('fs');
 const path = require('path');
 const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = ['format.js', 'motion.js', 'enter.js', 'talk.js', 'replay.js', 'pause.js', 'check.js', 'cost.js', 'speed.js', 'result.js', 'agent.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'motion.js', 'enter.js', 'talk.js', 'replay.js', 'pause.js', 'check.js', 'scene.js', 'cost.js', 'speed.js', 'profile.js', 'predictions.js', 'result.js', 'guide.js', 'agent.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
 const clicks = {};  // what the document hears
 const ids = {}, $ = id => ids[id] ??= new Node();
 const document = {body: new Node(), documentElement: new Node(), hidden: false, getElementById: id => $(id).gone ? null : $(id), createElement: tag => new Node(tag),
-  createElementNS: (_, tag) => new Node(tag), createTextNode: data => new Text(data), head: new Node('head'), addEventListener: (kind, f) => { (clicks[kind] ??= []).push(f); },
+  createElementNS: (_, tag) => new Node(tag), createTextNode: data => new Text(data),
+  createRange: () => ({selectNodeContents(node) { this.node = node; }, getBoundingClientRect() { return this.node.getBoundingClientRect(); }}), head: new Node('head'), addEventListener: (kind, f) => { (clicks[kind] ??= []).push(f); },
   querySelectorAll: () => [10, 30, 120].map(x => Object.assign(new Node(), {dataset: {x: String(x)}}))};
 
 let now = 0, frames = [], timers = [], added = 0;  // added: the places that the page put in the history
@@ -42,14 +43,14 @@ const fetch = (url, options) => new Promise(answer => asked.push({url, signal: o
 const replays = () => asked.filter(a => a.url.startsWith('/api/replay'));
 const history = {replaceState: (_, __, hash) => { location.hash = hash; }, pushState: () => { added++; }};
 const kept = {phases: 'scroll'}, localStorage = {getItem: key => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; }, removeItem: key => { delete kept[key]; }};  // the view with everything about each phase
-const screen = {wide: false, turn: null, still: false};  // a small screen, until a test makes it wide. still: the person asked for less motion
+const screen = {wide: false, turn: null, still: false, phone: false};  // a small screen, until a test makes it wide. still: the person asked for less motion
 const env = {window: {}, localStorage, document, location, navigator, history, EventSource, IntersectionObserver, MutationObserver, fetch, performance: {now: () => now}, setTimeout: setTimeout_, clearTimeout: clearTimeout_,
-  setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: query => ({get matches() { return query.includes('min-width') ? screen.wide : query.includes('reduced-motion') && screen.still; }, addEventListener: (_, f) => { if (query.includes('min-width')) screen.turn = f; }}),
+  setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: query => ({get matches() { return query === '(max-width:759px)' ? screen.phone : query.includes('min-width') ? screen.wide : query.includes('reduced-motion') && screen.still; }, addEventListener: (_, f) => { if (query.includes('min-width')) screen.turn = f; }}),
   getComputedStyle: () => ({getPropertyValue: name => name}), devicePixelRatio: 1, innerWidth: 1000, innerHeight: 800, scrollY: 0, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
 if (scenario.startsWith('first_view')) ({first_view_none: () => { delete kept.phases; }, first_view_old: () => { kept.phases = 'gone'; }, first_view_closed: () => { localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); }; }})[scenario]();
-const start = () => new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents, cost, setSpeed, enter};`)(...Object.values(env));
-const {clock, store, draw, contents, cost, setSpeed, enter} = start();
+const start = () => new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents, cost, setSpeed, enter, predictions, guide, charts, rows};`)(...Object.values(env));
+const {clock, store, draw, contents, cost, setSpeed, enter, predictions, guide, charts, rows: questionRows} = start();
 function startAgain() {  // the browser opens the page again: only what it kept is still there
   frames = []; timers = [];
   for (const id of Object.keys(ids)) delete ids[id];
@@ -172,6 +173,23 @@ const SCREEN_IDS = ['which', 'title', 'about', 'rivals', 'state', 'top', 'data',
 /* A number as a person sees it: a digit that rolls shows the one that goes out, and "_" is an empty place. */
 const seenIn = node => node.childNodes.map(c => c.nodeType === 3 ? c.data : `${c.class}`.split(' ').includes('unseen') ? '' : c.class === 'digit roll' ? c['data-a'] || '_' : seenIn(c)).join('');
 const withClass = (node, name) => (node.children ?? []).flatMap(c => [...(`${c.class ?? ''}`.split(' ').includes(name) ? [c] : []), ...withClass(c, name)]);
+/* A step that compares predictions: the noise, a change that moves nothing, and a change that moves a little. */
+function predicted() {
+  const data = queue(), from = data.now - 300, base = {kind: 'predictions', group: 'GSQ-RCO, about 3 bits', noise: false, limit: 2, places: 258, failed: false};
+  Object.assign(data.step, {server: false, engine: false, interval_s: null, started: from, ended: null, speed: [], requests: [], plan: null, progress: null, questions: [], other_records: 0, memory: [], records: []});
+  data.situation = {key: 'running', title: 'Running the step', detail: '', since: from, until: null};
+  return {data, runs: [{...base, side: 'No change, smaller parts', noise: true, kl: 0.0016676, same: 0.98837, t: from + 60}, {...base, side: 'PR 1706', kl: 0, same: 1, t: from + 120},
+    {...base, side: 'State in BF16', kl: 0.0022001, same: 0.98062, t: from + 180}]};
+}
+function movesOf() {
+  const box = $('steps'), lanes = withClass(box, 'lane').filter(one => !/names|ticks/.test(one.class)), ticks = withClass(box, 'ticks')[0], say = withClass(box, 'found')[0], drawing = lanes[0]?.children[1].children[0].innerHTML ?? '';
+  const progress = withClass(box, 'runs')[0];
+  return {lanes: lanes.map(one => [...one.children.filter((_, i) => i !== 1).map(c => c.textContent), one.children[1].children[0].innerHTML.match(/<rect[^>]* width="([^"]*)"/)?.[1] ?? '']),
+    names: [box['aria-label'], contents.find(c => c.id === 'steps').label.textContent, box.querySelectorAll('h2')[0]?.textContent], over: withClass(box, 'over').filter(one => /lane/.test(one.class)).length,
+    found: say ? [say.class, say.textContent] : null, limit: drawing.match(/class="limit" x1="([^"]*)"/)?.[1] ?? null, ticks: ticks?.children[1].children.map(c => c.textContent),
+    what: withClass(box, 'what')[0]?.textContent, how: withClass(box, 'how')[0]?.children.map(c => c.children[0].textContent), limits: withClass(box, 'limits')[0]?.children.map(c => c.textContent) ?? null,
+    runs: progress ? [withClass(box, 'sub')[0].textContent, progress.children.map(i => i.class ?? '')] : null};
+}
 function queue(from = live, fields = {}) {
   const data = copy(from), step = (id, phase, status, ended) => ({id, phase, status, stage: null, started: ended && ended - 600, ended, parts_total: null, parts_done: 0, title: `Title of ${id}`});
   data.campaign.phases = [['old', 'HumanEval'], ['many', 'Speed probe'], ['gpqa', 'GPQA'], ['a', 'LiveCodeBench'], ['last', 'MMLU']].map(([id, title]) => ({id, title}));
@@ -267,18 +285,40 @@ const list = () => ({hidden: $('recordings').hidden, live: $('live-row').childre
 const band = () => ({mode: $('mode').textContent, campaign: $('campaign').textContent, what: $('what').textContent, back: $('back').hidden ? null : [$('back').textContent, $('back').href], engine: $('when').textContent});
 
 const NEXT = [
-  {id: 'beta', title: 'The long title of beta', name: 'Beta', place: 1, waiting_for: ['user', 'install'], after: [], next_step: 'Approve it'},
-  {id: 'gamma', title: 'Gamma', name: null, place: 2, waiting_for: ['campaign'], after: ['Beta', 'Alpha'], next_step: null},
-  {id: 'delta', title: 'Delta', name: null, place: null, waiting_for: [], after: [], next_step: 'Start it'},
-  {id: 'more', title: 'More', name: null, place: null, waiting_for: ['new word'], after: [], next_step: 'Wait'}];
+  {id: 'beta', title: 'The long title of beta', name: 'Beta', place: 1, waiting_for: ['user', 'install'], after: [], next_step: 'Approve it', readiness: 'approval'},
+  {id: 'gamma', title: 'Gamma', name: null, place: 2, waiting_for: ['campaign'], after: ['Beta', 'Alpha'], next_step: null, readiness: 'preparing'},
+  {id: 'delta', title: 'Delta', name: null, place: null, waiting_for: [], after: [], next_step: 'Start it', readiness: 'ready'},
+  {id: 'more', title: 'More', name: null, place: null, waiting_for: ['new word'], after: [], next_step: 'Wait', readiness: 'preparing'},
+  {id: 'plan', title: 'Plan', name: null, place: null, waiting_for: ['scripts'], after: [], next_step: 'Approve the plan', readiness: 'approval'}];
 /* The notes of the agent. Two of them are older than the page. */
 const noted = (notes = [{t: wall - 86400, agent: 'claude', text: 'The campaign starts.', phase: null}, {t: wall - 1200, agent: 'claude', text: 'It does not fit.', phase: 'a'}]) => ({...copy(live), notes});
 const agentRows = root => nodesIn(root, ['h3', 'li']).map(one => one.tag === 'h3' ? one.textContent.startsWith('Today') ? 'Today' : 'day' : one.children[1].children.map(c => c.textContent).join(' | '));
 function dock() {
   if ($('dock').hidden) return {view: null};
-  const words = withClass($('dock'), 'agent-word'), [live_] = withClass($('dock'), 'agent-live');
-  return {view: $('dock').dataset.view, text: $('dock').children.at(-1).children.map(c => c.textContent).join(' | '), small: $('dock').names.has('small'), calls: $('dock').names.has('calls'), fresh: $('dock').names.has('fresh'), tag: !!live_,
+  const box = $('dock'), names = box.names, panel = box.children.slice(1).findLast(one => !one.names.has('goes')), words = withClass(panel ?? new Node(), 'agent-word'), [face] = withClass(box, 'agent-open'), [count] = withClass(box, 'agent-unread');
+  return {view: box.dataset.view, text: panel?.textContent ?? '', calls: names.has('calls'), talks: names.has('talks'), fresh: names.has('fresh'), unread: count?.textContent ?? null, label: face['aria-label'],
     words: words.length ? [words.filter(w => w.names.has('in')).length, words.length] : null};
+}
+const press = name => withClass($('dock'), name).at(-1).onclick();
+const chatRows = () => nodesIn(withClass($('dock'), 'agent-old').at(-1), ['li']).map(one => one.children[1].children.map(c => c.textContent).join(' | '));
+/* The place of a target of the agent. */
+const stateOf = at => { const found = guide.find(at); return !found ? 'absent' : found.hidden ? 'hidden' : 'shown'; };
+/* A title on the page that the cursor can go to, and what the cursor does. */
+async function titled() {
+  sources[0].send('snapshot', noted()); await run(1);
+  const title = new Node('h2'), at = {kind: 'part', id: 'track'}, calls = {arrives: 0, lost: 0}; $('track').append(title); Object.assign(title, {left: 300, right: 500, top: 400, bottom: 430});
+  const point = () => guide.point(at, {from: [60, 740], label: new Node(), arrives: () => { calls.arrives++; return Object.assign(new Node('div'), {class: 'balloon', offsetWidth: 370, offsetHeight: 150}); }, lost: () => { calls.lost++; }});
+  return {title, at, calls, point, tip: guide.find(at).tip};
+}
+const placeOf = name => withClass($('dock'), name)[0]?.style.transform?.match(/-?[\d.]+/g).map(Number) ?? null, pointer = () => placeOf('guide-cursor');
+const guided = name => withClass($('dock'), 'guide')[0]?.names.has(name) ?? null;
+/* The agent writes notes about the title of titled(). */
+async function pointing(more) {
+  const base = await titled(), first = noted(), notes = [...first.notes], balloon = () => withClass($('dock'), 'agent-balloon').filter(one => !one.names.has('goes')).at(-1);
+  const write = (text, at = base.at, age = 0) => { notes.push({t: wall + now / 1000 - age, agent: 'claude', text, phase: 'a', at}); return notes.at(-1); };
+  const send = () => sources.at(-1).send('update', {notes: copy(notes)}), say = async (text, at, age) => { write(text, at, age); send(); await run(.1, 50); };
+  const words = () => { const box = balloon(); return box ? withClass(box, 'agent-words')[0].textContent.trim() : null; }, state = () => [dock().view, guide.on, words()];
+  return {...base, first, notes, write, send, say, state, balloon, words, ...more};
 }
 const SCENARIOS = {
   async the_steps_of_a_live_queue() {
@@ -533,6 +573,17 @@ const SCENARIOS = {
     sources[0].send('snapshot', test); await run(20); draw(true);
     return shown({mark: $('lanes').children[0].children[2].textContent, out: lane(0)[3]});
   },
+  async answers_with_no_exact_end() {  // five requests ended: the samples have only the first tokens of two of them
+    const test = copy(live), last = Math.max(...test.step.speed.map(p => p[0])), out = [];
+    const sizes = [[100], [300], [500], [40, true], [0, true]];
+    const ended = order => order.map((k, i) => ({id: k, lane: 0, prompt: 200, cached: 0, at_least: !!sizes[k][1], start: last - 40 + i, end: last - 39 + i, phases: [[last - 40 + i, 'write']],
+      points: [[last - 40 + i, 200, 0], [last - 39 + i, 200, sizes[k][0]]]}));
+    for (const order of [[0, 1, 2, 4, 3], [0, 1, 2, 3, 4], [0, 1, 3, 4, 2]]) {
+      test.step.requests = ended(order);
+      sources[0].send('snapshot', copy(test)); await run(20); draw(true); out.push(lane(0)[3]);
+    }
+    return shown({mark: $('lanes').children[0].children[2].textContent, out});
+  },
   async the_squares_roll() {  // a prompt of 640 tokens, and one square is 64 tokens
     const test = copy(live), last = Math.max(...test.step.speed.map(p => p[0])), out = {};
     test.step.requests = [{id: 1, lane: 0, prompt: 640, cached: 0, start: last - 9, end: null, phases: [[last - 9, 'read']], points: [[last - 9, 200, 0]]}];
@@ -653,6 +704,45 @@ const SCENARIOS = {
     sources[0].send('snapshot', cases); await run(1);
     const table = $('tables').children[0].children[1].children.map(tr => tr.children.slice(0, 2).map(td => td.textContent));
     return shown({question, table, list: $('test').hidden});
+  },
+  async scenarios_from_the_log() {  // tool_eval.py has no records yet, so the results have no tokens
+    const cases = copy(live), row = {kind: 'case', t: null, session: null, test: 'tool-eval-bench', of: 112, prompt: null, cached: null, output: null, time_s: 44.5, turns: null, correct: false, partial: false, failed: false};
+    cases.step.questions = []; cases.step.records = [{...row, case: 'TC-01', correct: true}, {...row, case: 'TC-02'}];
+    sources[0].send('snapshot', cases); await run(1);
+    const [first] = phases();
+    return shown({phase: [first.title, first.bar, first.score, first.far], says: withClass($('route'), 'said').map(node => node.textContent), rows: $('tables').children[0].children[1].children.map(tr => tr.children.map(td => td.textContent))});
+  },
+  async the_scenarios() {
+    const row = {kind: 'case', session: null, test: 'tool-eval-bench', of: 112, prompt: 900, cached: null, output: 50, time_s: 9, turns: 2, correct: false, partial: false, failed: false, calls: 1, skill: 'Tool selection'};
+    const one = (question, t, more) => ({...row, question, case: `TC-0${question}`, name: `Name ${question}`, t, ...more}), test = copy(live), first = copy(live);
+    Object.assign(first.step, {questions: [], records: [], skills: [['Tool selection', [1, 2, 3]], ['Hard mode', [70]]], scenario: {question: 1, name: 'Name 1', skill: 'Tool selection'}});
+    sources[0].send('snapshot', first); await run(1);
+    const spots = () => withClass($('scene-skills'), 'spots').flatMap(box => box.children), map = () => spots().map(spot => spot.class), get = () => asked.filter(a => a.url.startsWith('/api/question'));
+    const look = () => ({name: $('scene-name').children.map(node => node.textContent).join('|'), now: $('scene-now').textContent, map: map(), hold: $('scene-hold').hidden ? null : $('scene-hold').textContent});
+    const empty = {...look(), one: $('scene-one').hidden, title: $('title').textContent, score: $('scene-score').textContent, sub: $('sub').textContent};
+    Object.assign(test.step, {questions: [], skills: first.step.skills, records: [one(1, wall - 60, {correct: true}), one(2, wall - 20, {partial: true})], scenario: {question: 3, name: 'Name 3', skill: 'Tool selection'}});
+    sources[0].send('snapshot', test); await run(1);
+    const url = get().at(-1).url;
+    const scenario = {name: 'Name 2', skill: 'Tool selection', state: 'half', ask: 'Where is <b>Paris</b>?', tools: ['maps', 'search'], want: 'It calls maps once.', did: 'It called maps two times.', goals: [[true, 'find Paris'], [false, 'one call']], time_s: 9, read: 900, written: 50, grader: 'Read this check with care.',
+      steps: [{by: 'model', time_s: 4, think: 'I need a map.', say: '', calls: [{tool: 'maps', input: {city: 'Paris'}, gave: '{"error": "no map"}', brief: 'no map', error: true}]}, {by: 'person', say: 'Try again.'}, {by: 'model', time_s: 2, think: null, say: 'In **France**.', calls: []}]};
+    get().at(-1).answer({question: 2, scenario}); await run(1);
+    const stops = () => withClass($('scene-path'), 'stop'), result = {...look(), cost: $('scene-cost').children.map(node => node.textContent), stops: stops().map(node => node.textContent), more: $('scene-more').textContent, score: $('scene-score').textContent, toc: $('toc').textContent};
+    stops()[1].onclick(); const opened = {more: $('scene-more').textContent, pressed: stops().map(node => node['aria-pressed']), hold: look().hold};
+    sources[0].send('update', {step: {fields: {scenario: {question: 70, name: 'Name 70', skill: 'Hard mode'}}, requests: [], add: {speed: [], memory: [], records: [one(3, wall, {failed: true})]}}}); await run(1);
+    const held = look();
+    stops()[1].onclick(); const closed = $('scene-more').textContent === result.more;
+    $('scene-view').onclick(); const talk = {path: $('scene-path').hidden, more: $('scene-more').hidden, talk: $('scene-talk').hidden, text: $('scene-talk').textContent, kept: kept.scene, button: $('scene-view').textContent};
+    $('scene-view').onclick(); $('scene-hold').onclick(); await run(1);
+    get().at(-1).fail(503); await run(1);
+    const failed = {...look(), path: $('scene-path').textContent, asked: get().length}; await run(11);
+    const again = get().length; get().at(-1).answer({question: 3, scenario: {...scenario, name: 'Name 3', state: 'failed', steps: [], goals: [], want: null, grader: null, did: 'The server did not answer.'}}); await run(1);
+    const late = {path: $('scene-path').textContent, more: $('scene-more').textContent, view: $('scene-view').hidden};
+    spots()[0].onclick(); await run(1);
+    const mark = get().at(-1).url.split('&').at(-1);
+    const rows = $('questions').children, list = {title: $('test-title').textContent, rows: listed(), cost: rows.map(node => node.children[0].children.at(-1).textContent), tables: $('tables').children.length, hidden: $('test').hidden};
+    rows.at(-2).open = true; rows.at(-2).ontoggle(); await run(1); get().at(-1).answer({question: 2, scenario}); await run(1);
+    const waits = rows[0]; waits.open = true; waits.ontoggle(); await run(1);
+    return shown({empty, url, result, opened, held, closed, talk, failed, again, late, mark, list, row: rows.at(-2).children[1].textContent, waits: waits.children[1].textContent});
   },
   async a_test() {
     const test = quality();
@@ -1225,6 +1315,17 @@ const SCENARIOS = {
     await show('no_pack', {campaign: {technical: null, compares: [side('new-one'), side('fn-concise')]}, step: {model_id: 'fn-concise', model: null}});
     return shown(says);
   },
+  async before_the_first_question() {  // the server is ready, and the test did not send a question yet
+    const say = async (fields, r) => {
+      const test = speaking(), found = r ? [{...copy(live.step.requests[0]), lane: 0, start: wall - 20, end: null, points: [[wall - 20, 0, 0], [wall - 10, 9000, 50]], prompt: 9000, phases: [[wall - 20, 'write']]}] : [];
+      test.campaign.steps.find(s => s.id === test.step.id).title = test.step.title = 'Flash-Next Swift 1.5';
+      test.step.model_id = 'flashnext-concise'; Object.assign(test.step, {live_text: true, live: null, records: [], requests: found}, fields);
+      sources[0].send('snapshot', test); await run(1);
+      return $('say').textContent;
+    };
+    const {records} = quality().step;
+    return shown({first: await say({}), resumed: await say({records}), other_test: await say({live_text: false}), request: await say({}, true), asked: await say({live: speaking().step.live})});
+  },
   async the_line_below_the_title() {  // a recording, during a request and in the gap after it
     replay.campaign.steps.find(s => s.id === 'b1').title = replay.step.title = 'Flash-Next Swift 1.5 (slot 1/c)'; replay.step.model_id = 'flashnext-concise';
     const r = replay.step.requests.find(one => one.end != null); replay.step.requests = [r];
@@ -1398,61 +1499,93 @@ const SCENARIOS = {
     sources[0].send('snapshot', live); await run(2);
     return shown({subs, without: $('sub').textContent});
   },
-  /* The notes of the agent: the pill, the note that comes in, and the history. */
+  /* The notes of the agent: the face, the note that comes in, and the conversation with all of them. */
   async the_notes_of_the_agent() {
     const none = quality(); none.notes = []; sources[0].send('snapshot', none); await run(1);
     const before = [$('dock').hidden, $('agent-notes').hidden];
     sources[0].send('snapshot', noted()); await run(1);
     const out = {before, first: dock(), heard: $('heard').textContent, hidden: $('agent-notes').hidden, title: $('agent-notes-title').textContent, brief: $('agent-notes-brief').textContent, role: $('agent-notes-role').textContent,
       list: agentRows($('agent-notes-list')), contents: contents.filter(c => c.id === 'agent-notes' && !c.button.hidden).map(c => c.value.textContent)};
-    await run(8); out.small = dock();
-    withClass($('dock'), 'agent-pill')[0].onclick(); await run(.5); out.opened = dock();
-    withClass($('dock'), 'agent-history')[0].onclick(); await run(.5); out.history = [dock().view, agentRows($('dock'))];
-    sources[0].send('update', {notes: [...noted().notes, {t: wall + now / 1000, agent: 'claude', text: 'A new one.', phase: 'a'}]}); await run(.5);
-    out.during = [dock().view, agentRows($('dock'))[1], $('heard').textContent];
+    press('agent-open'); await run(.5); out.opened = {...dock(), rows: chatRows()};
+    await run(25); out.stays = dock().view;
+    sources[0].send('update', {notes: [...noted().notes, {t: wall + now / 1000, agent: 'claude', text: 'A new one.', phase: 'a'}]}); await run(.25);
+    out.calls = dock(); await run(3); out.during = {...dock(), rows: chatRows(), heard: $('heard').textContent, list: agentRows($('agent-notes-list'))[1]};
     listeners.keydown({key: 'Escape'}); await run(.5); out.escape = dock();
+    press('agent-open'); await run(.5); press('agent-open'); await run(.5); out.twice = dock().view;
+    press('agent-open'); await run(.5); press('agent-shut'); await run(.5); out.shut = dock().view;
+    press('agent-open'); await run(.5); press('agent-shade'); await run(.5); out.shade = dock().view;
+    return shown(out);
+  },
+  async the_test_of_a_note() {  // six tests in four phases, and a note before, during and after them
+    const answers = (right, wrong, of) => ({right, wrong, none: 0, open: 0, of});
+    const step = (id, phase, started, ended, more) => ({...copy(live.campaign.steps[0]), id, phase, title: `exact: ${id}`, status: ended == null ? 'running' : 'ok', started: started && wall - started, ended: ended && wall - ended, parts_total: null, parts_done: 0, answers: null, ...more});
+    const test = noted(Object.entries({before: 950, alone: 850, first: 750, between: 650, second: 550, whole: 450, broken: 250, now: 50}).map(([text, ago]) => ({t: wall - ago, agent: 'claude', text, phase: null})));
+    const speeds = [{phase: 'p2', sides: [{name: 'A', model: 'nemo'}, {name: 'B', model: 'nemo'}], more: [], measures: [{key: 'turn_tps', context: 32768, prompt: 27000, texts: null, sides: [50, 60].map(mean => ({starts: [mean, mean], mean, state: null})),
+      ratios: [null, {ratio: 1.2, low: .7, high: 2, reads: 'within noise'}]}]}];
+    Object.assign(test.campaign, {speeds, phases: ['Load', 'Speed', 'Tools', 'Code'].map((title, i) => ({id: `p${i + 1}`, title})), steps: [step('s1', 'p1', 900, 880, {answers: answers(4, 1, 5)}),
+      step('s2', 'p2', 800, 700, {answers: answers(6, 0, null)}), step('s3', 'p2', 600, 500), step('s4', 'p3', 400, 300, {status: 'failed', answers: answers(2, 1, 20)}), step('s5', 'p3', 100, null), step('s6', 'p4', null, null, {status: 'planned'})]});
+    const look = () => { const [top] = withClass($('dock'), 'agent-top-note').slice(-1); return [...withClass(top, 'agent-at'), ...withClass(withClass($('dock'), 'agent-old').at(-1), 'agent-at')].map(one => {
+      const [{textContent: result}] = withClass(one, 'agent-result'); return [one.textContent.slice(0, one.textContent.length - result.length), result]; }); };
+    const step5 = async change => { const next = copy(test.campaign); Object.assign(next.steps[4], change); sources[0].send('update', {campaign: next}); await run(1); return look()[0]; };
+    sources[0].send('snapshot', test); await run(1); press('agent-open'); await run(.5);
+    const out = {open: look(), some: await step5({parts_done: 7}), part: await step5({parts_done: 2, parts_total: 5}), asks: await step5({answers: answers(3, 1, 20)}), ended: await step5({status: 'ok', ended: wall, answers: answers(15, 5, 20)})};
+    press('agent-shut'); await run(.5); sources[0].send('update', {notes: [...test.notes, {t: wall + now / 1000, agent: 'claude', text: 'Done.', phase: 'p3'}]}); await run(4);
+    out.balloon = withClass(withClass($('dock'), 'agent-balloon').at(-1), 'agent-at').map(one => one.textContent);
+    const show = async change => { const other = copy(test); change(other); sources[0].send('snapshot', other); await run(1); press('agent-open'); await run(.5); const seen = look()[0] ?? null; press('agent-shut'); await run(.5); return seen; };
+    const clear = d => { for (const s of d.campaign.steps) s.started = s.ended = null; };
+    out.stopped = await show(d => Object.assign(d.campaign.steps[4], {status: 'interrupted', ended: wall - 60}));
+    out.known = await show(d => { clear(d); d.notes.at(-1).phase = 'p2'; }); out.none = await show(d => { d.campaign.steps = []; });
     return shown(out);
   },
   async a_note_comes_in() {
-    const first = noted(); sources[0].send('snapshot', first); await run(1);
+    const first = noted(); sources[0].send('snapshot', first); await run(1); const start = dock();
     sources[0].send('update', {notes: [...first.notes, {t: wall + now / 1000, agent: 'claude', text: 'It runs again with 64k.', phase: 'a'}]}); await run(.25);
-    const out = {calls: dock(), heard: $('heard').textContent};
+    const out = {start, calls: dock(), heard: $('heard').textContent};
     await run(1.5); out.part = dock(); await run(3); out.all = dock();
-    await run(15); out.stays = dock().view; await run(6); out.closes = dock(); await run(9); out.icon = dock();
-    sources[0].send('snapshot', {...first, now: wall + now / 1000, notes: [...first.notes, {t: wall + 1, agent: 'claude', text: 'It runs again with 64k.', phase: 'a'}]}); await run(.5); out.again = dock().view;  // a new connection
-    await run(60); withClass($('dock'), 'agent-pill')[0].onclick(); await run(.5); out.old = dock();
+    await run(15); out.stays = dock().view; await run(6); out.closes = dock();
+    sources[0].send('snapshot', {...first, now: wall + now / 1000, notes: [...first.notes, {t: wall + 1, agent: 'claude', text: 'It runs again with 64k.', phase: 'a'}]}); await run(.5); out.again = dock();  // a new connection
+    await run(60); press('agent-open'); await run(.5); out.old = dock(); press('agent-shut'); await run(.5); out.read = dock();
     return shown(out);
   },
   async a_deleted_note_goes_away() {
     const first = noted(), wrong = {t: wall + 1, agent: 'claude', text: 'A wrong note.', phase: 'a'}; sources[0].send('snapshot', first); await run(1);
     sources[0].send('update', {notes: [...first.notes, wrong]}); await run(4);
-    const out = {before: [dock().view, $('heard').textContent]};
+    const out = {before: [dock().view, $('heard').textContent, dock().unread]};
     sources[0].send('update', {notes: first.notes}); await run(1);
-    out.after = [dock().view, $('heard').textContent, $('agent-notes-brief').textContent, JSON.stringify(agentRows($('agent-notes-list'))).includes('wrong')];
+    out.after = [dock().view, $('heard').textContent, $('agent-notes-brief').textContent, JSON.stringify(agentRows($('agent-notes-list'))).includes('wrong'), dock().unread];
     sources[0].send('update', {notes: []}); await run(1);
     out.none = [$('dock').hidden, $('agent-notes').hidden, $('heard').textContent];
     return shown(out);
   },
+  async notes_that_come_while_nobody_looks() {  // two together, and then one that is old when it comes
+    const first = noted(), at = s => wall + now / 1000 - s, more = [...first.notes]; sources[0].send('snapshot', first); await run(1);
+    more.push({t: at(2), agent: 'claude', text: 'One.', phase: 'a'}, {t: at(1), agent: 'claude', text: 'Two.', phase: 'a'}); sources[0].send('update', {notes: [...more]}); await run(4);
+    const both = dock(); await run(25); const closed = dock();
+    await run(1000); more.push({t: at(900), agent: 'claude', text: 'Three.', phase: 'a'}); sources.at(-1).send('snapshot', {...first, now: at(0), notes: [...more]}); await run(1);  // a new connection
+    const late = dock(); sources.at(-1).send('update', {notes: [...more, {t: at(0), agent: 'claude', text: 'Four.', phase: 'a'}]}); await run(4); press('agent-more'); await run(.5);
+    const opened = dock(); press('agent-shut'); await run(.5); return shown({both, closed, late, opened, read: dock()});
+  },
   async a_note_that_a_person_reads_stays_open() {
     const first = noted(); sources[0].send('snapshot', first); await run(1);
-    withClass($('dock'), 'agent-pill')[0].onclick(); $('dock').onpointerenter({pointerType: 'mouse'}); await run(40); const held = dock();
-    $('dock').onpointerleave(); await run(25); const left = dock().view;
-    await run(10); const icon = dock().small; $('dock').onpointerenter({pointerType: 'mouse'}); await run(20); const over = dock().small;
-    $('dock').onpointerleave(); await run(2); return shown({held, left, icon, over, away: dock().small});
+    sources[0].send('update', {notes: [...first.notes, {t: wall + 1, agent: 'claude', text: 'It runs again.', phase: 'a'}]}); await run(3);
+    $('dock').onpointerenter({pointerType: 'mouse'}); await run(70); const held = dock();
+    $('dock').onpointerleave(); await run(15); const near = dock().view; await run(8); return shown({held, near, left: dock().view});
   },
   async the_first_note_of_a_campaign_comes_in() {
     const first = noted([]); sources[0].send('snapshot', first); await run(1);
     sources[0].send('update', {notes: [{t: wall + 1, agent: 'codex', text: 'The campaign starts.', phase: null}]}); await run(4);
-    return shown({first: dock(), title: $('agent-notes-title').textContent, list: agentRows($('agent-notes-list'))});
+    return shown({first: dock(), more: withClass($('dock'), 'agent-more').length, title: $('agent-notes-title').textContent, list: agentRows($('agent-notes-list'))});
   },
   async the_writers_of_the_notes() {
     const out = {}, say = async (...agents) => { sources[0].send('snapshot', noted(agents.map((agent, i) => ({t: wall - 900 + i, agent, text: `Note ${i}.`, phase: 'a'})))); await run(1);
-      const logo = withClass($('dock'), 'agent-logo')[0]; return [$('agent-notes-title').textContent, dock().text, logo.class, /<svg/.test(logo.innerHTML), agentRows($('agent-notes-list')).slice(1)]; };
+      const logo = withClass($('dock'), 'agent-chip').length, {label} = dock(); press('agent-open'); await run(.5);
+      const tags = withClass($('dock'), 'agent-tag').map(one => one.textContent); press('agent-shut'); await run(.5);
+      return {title: $('agent-notes-title').textContent, label, logo, tags, rows: agentRows($('agent-notes-list')).slice(1)}; };
     for (const agent of ['claude', 'codex', 'qwen', 'opencode', 'Hermes', '<b>x</b>', 'constructor', null]) out[agent] = await say(agent);
     out.two = await say('codex', 'claude', 'codex');
     return shown(out);
   },
-  async the_pill_goes_away_with_the_campaign() {
+  async the_face_goes_away_with_the_campaign() {
     const out = {}, show = async (name, change) => { const test = noted(); change(test); sources.at(-1).send('snapshot', test); await run(1); out[name] = [dock().view, $('agent-notes').hidden, $('agent-notes-role').textContent]; };
     await show('between', d => { d.campaign.live = false; d.campaign.closed = false; });
     await show('closed', d => { d.campaign.live = false; d.campaign.closed = true; });
@@ -1466,10 +1599,195 @@ const SCENARIOS = {
     sources[0].send('update', {notes: [...pause.notes, {t: wall + now / 1000, agent: 'claude', text: 'So far, 31 of 50 answers are right.', phase: 'a'}]}); await run(4);
     return shown({mode_: $('mode').textContent, note: dock()});
   },
+  /* The targets of the notes. 16 questions: 12 have an answer, 13 runs, 14 is next, and 15 and 16 wait. */
+  async the_guide_finds_a_question() {
+    const test = quality(), row = test.step.records[0], of = 16;
+    test.step.records = Array.from({length: 12}, (_, i) => ({...row, of, question: i + 1, correct: ![2, 5].includes(i + 1), cut: false, t: wall - 100 + i}));
+    test.step.questions = Array.from({length: of}, (_, i) => ({question: i + 1, name: `Problem ${i + 1}`, detail: 'hard'}));
+    sources[0].send('snapshot', test); await run(1);
+    const {id: step, started} = test.step, question = (id, more) => ({kind: 'question', id, step, started, ...more}), all = [...'x'.repeat(of)].map((_, i) => i + 1);
+    const seen = () => all.reduce((n, id) => n + (questionRows.nodes.get(id).node.seen ?? 0), 0), open = async id => { guide.find(question(id)).reveal(); await run(1); return stateOf(question(id)); };
+    const states = {newest: stateOf(question(12)), eleventh: stateOf(question(4)), waits: stateOf(question(16)), no_such: stateOf(question(17)), other_step: stateOf(question(12, {step: 'b0'})), other_try: stateOf(question(12, {started: started - 60}))};
+    const look = seen(), eleventh = await open(4), closed = !$('rest').open, waits = await open(16);
+    $('wrong').onclick(); await run(1); const filter = [stateOf(question(12))]; filter.push(await open(12));
+    const pressed = $('wrong')['aria-pressed'], moves = [stateOf(question(13))];
+    sources[0].send('update', {step: {fields: {}, add: {records: [{...row, of, question: 13, correct: true, t: wall}]}, requests: []}}); await run(1); moves.push(stateOf(question(13)));
+    return shown({states, reveal: [eleventh, waits], closed, filter, pressed, moves, scrolled: [look, seen()]});
+  },
+  async the_guide_finds_a_point_of_a_chart() {
+    const test = copy(live), {id: step, started} = test.step, speed = (from, to, value) => Array.from({length: (to - from) / 5 + 1}, (_, i) => [started + from + 5 * i, 900, value]);
+    test.step.records = []; test.step.speed = [...speed(60, 120, 61), [started + 125, null, null], ...speed(300, 400, 39)];
+    sources[0].send('snapshot', test); await run(1);
+    const c = charts[1], point = (t, more) => ({kind: 'chart', id: 'writing', t: started + t, step, started, ...more}), middle = ({box}) => [box.x + box.w / 2, box.y + box.h / 2];
+    Object.assign(c.svg, {left: 100, top: 50, right: 900, bottom: 200});
+    const is = (found, t, v) => middle(found).every((value, i) => Math.abs(value - [100 + c.X(started + t), 50 + c.Y(v)][i]) < .01);
+    const found = guide.find(point(91)), right = is(found, 90, 61), high = c.Y(61);  // the nearest value
+    sources[0].send('update', {step: {fields: {}, add: {speed: [[started + 405, 900, 600]]}, requests: []}}); await run(1);
+    const scale = is(guide.find(point(91)), 90, 61) && c.Y(61) !== high, states = {gap: stateOf(point(200)), before: stateOf(point(5)), other_step: stateOf(point(91, {step: 'b0'}))};
+    guide.find(point(91)).reveal(); const scrolled = c.svg.seen;
+    c.svg.clientWidth = 0; states.no_engine = stateOf(point(91)); c.svg.clientWidth = 800;
+    sources[0].send('snapshot', {...lent(), notes: []}); await run(1); states.in_a_pause = stateOf(point(91));
+    return shown({box: [found.box.w, found.box.h], tip: found.tip.map((v, i) => Math.round(v - middle(found)[i])), right, scale, states, scrolled});
+  },
+  async the_guide_finds_a_phase_in_each_view() {  // 14 phases, and the seventh runs
+    const data = queue(), {steps} = data.campaign, [done] = steps, runs = steps.find(s => s.id === 'b1'), waits = steps.at(-1), ids = Array.from({length: 14}, (_, i) => `p${i + 1}`), route = $('route');
+    data.campaign.phases = ids.map(id => ({id, title: `Phase ${id}`}));
+    data.campaign.steps = ids.map((phase, i) => i === 6 ? {...runs, phase} : {...(i < 6 ? done : waits), id: `s${i + 1}`, phase});
+    sources[0].send('snapshot', data); await run(1); route.clientWidth = 1200;
+    Object.defineProperties(Node.prototype, {offsetLeft: {get() { return route.children.indexOf(this) * 214; }}, offsetWidth: {value: 210},
+      scrollIntoView: {value() { if (this.parent === route) route.scrollLeft = this.offsetLeft - 500; }}});
+    const phase = id => ({kind: 'phase', id}), out = {};
+    for (const view of ['scroll', 'groups', 'small', 'cards', 'row', 'list']) {
+      $('view').value = view; $('view').onchange(); await run(1);
+      const one = out[view] = {now: stateOf(phase('p7')), no_such: stateOf(phase('p0')), all: ids.map(id => stateOf(phase(id))), after: []};
+      for (const id of ids) { const found = guide.find(phase(id)); if (found.hidden) { found.reveal(); await run(.5); } one.after.push(stateOf(phase(id))); }
+      const fold = withClass(route, 'fold').at(-1); if (fold) { for (const button of [0, 1]) withClass(route, 'fold')[button]?.onclick(); await run(.5); }
+    }
+    return shown(out);
+  },
+  async the_guide_finds_the_title_of_a_part() {
+    for (const id of ['test', 'track', 'measured']) $(id).append(Object.assign(new Node('h2'), {left: 20, right: 220, top: 100, bottom: 130}));
+    sources[0].send('snapshot', quality()); await run(1);
+    const part = id => ({kind: 'part', id}), {box, tip, reveal} = guide.find(part('test')); reveal();
+    return shown({states: Object.fromEntries(['test', 'track', 'measured'].map(id => [id, stateOf(part(id))])), box, tip, scrolled: $('test').querySelector('h2').seen});
+  },
+  async the_guide_finds_the_elements_of_a_pause() {
+    const part = id => ({kind: 'part', id}), see = () => Object.fromEntries(['pause', 'timer', 'last', 'next', 'temperature', 'power', 'gpu', 'mac', 'test', 'score', 'no_such', 'toString'].map(id => [id, stateOf(part(id))]));
+    $('test').append(new Node('h2'), $('score')); sources[0].send('snapshot', quality()); await run(1); const test = see();
+    const data = pausing(); data.mac = [[data.now - 70, 80, 99, 5, 60, 50, 90], [data.now - 3, 52, 0, 2, 20, 1, 12]]; sources[0].send('snapshot', data); await run(1);
+    const words = id => guide.node(id)?.textContent ?? null;
+    return shown({test, pause: see(), words: Object.fromEntries(['timer', 'next', 'temperature', 'power'].map(id => [id, words(id)]))});
+  },
+  async the_cursor_points_at_the_timer() {
+    const {say, state, notes} = await pointing(); sources.at(-1).send('snapshot', {...pausing(), notes}); await run(1);
+    Object.assign(withClass($('pause'), 'clock-of')[0], {left: 300, right: 400, top: 300, bottom: 330});
+    await say('The timer.', {kind: 'part', id: 'timer'}); await run(5, 50); const points = [state(), guided('marks')];
+    sources.at(-1).send('snapshot', {...quality(), notes: copy(notes)}); await run(3, 50); return shown({points, after: state()});
+  },
+  async a_question_has_its_words_marked() {
+    const test = quality(); sources[0].send('snapshot', test); await run(1);
+    const {parts} = questionRows.nodes.get(2), put = (i, left, right) => Object.assign(parts[i], {left, right, top: 300, bottom: 320});
+    put(0, 40, 60); put(2, 90, 400); put(4, 800, 995);
+    const right = () => { const {box} = guide.find({kind: 'question', id: 2, step: test.step.id, started: test.step.started}); return box.x + box.w; }, wide = right();
+    screen.phone = true; return shown({wide, phone: right(), cost: 800});
+  },
   async a_note_with_no_motion() {
     screen.still = true; const first = noted(); sources[0].send('snapshot', first); await run(1);
     sources[0].send('update', {notes: [...first.notes, {t: wall + 1, agent: 'claude', text: 'It runs again.', phase: 'a'}]}); await run(1);
     const open = dock(); await run(25); return shown({open, closes: dock().view});
+  },
+  async the_places_of_the_guide() {
+    const size = {w: 1000, h: 800, foot: 0}, big = {w: 370, h: 150}, spot = (x, y, foot = 0) => { const {side, at} = guide.spot([x, y], {...size, foot}); return [side, at]; };
+    const beside = (at, side, phone = false) => { const {x, y, corner} = guide.beside(at, side, big, {...size, phone}); return [x, y, corner]; };
+    return shown({spot: {middle: spot(500, 400), below: spot(500, 1400), above: spot(500, -300), left: spot(4, 1400), right: spot(990, -300), foot: spot(500, 700, 150)},
+      beside: {room: beside([500, 400], 'here'), right_edge: beside([900, 400], 'here'), low: beside([500, 700], 'here'), down: beside([500, 786], 'down'), up: beside([500, 14], 'up'), phone: beside([500, 300], 'here', true)}});
+  },
+  async the_cursor_goes_to_its_target() {
+    const {calls, point, tip} = await titled(), from = [60, 740]; point(); guide.draw();
+    const start = pointer(), before = [guided('marks'), calls.arrives], began = now; await run(.3, 50); const half = pointer();
+    while (!calls.arrives && now - began < 5000) await run(.05, 50);
+    const arrived_after = (now - began) / 1000; await run(.5, 50);
+    const out = {from, tip, start, half, before, arrived_after, end: pointer(), after: [guided('marks'), calls.arrives], balloon: withClass($('dock'), 'balloon').length, said: guided('says')};
+    let home = 0; guide.leave([60, 740], () => { home++; }); const left = [guided('marks'), withClass($('dock'), 'balloon').length]; await run(2, 50);
+    return shown({...out, left, home, on: guide.on, gone: withClass($('dock'), 'guide').length});
+  },
+  async the_cursor_stays_on_the_screen() {  // it goes up and down along each side of the screen
+    const {title, at} = await titled(), out = {};
+    for (const [side, left] of [['left', 20], ['right', 880]]) for (const [way, from, top] of [['up', 760, 60], ['down', 40, 700]]) {
+      Object.assign(title, {left, right: left + 80, top, bottom: top + 30}); guide.drop(); guide.point(at, {from: [left + 30, from], label: new Node(), arrives: () => new Node(), lost() {}});
+      const all = []; for (let i = 0; i < 24; i++) { await run(.05, 50); all.push(pointer()[0]); }
+      out[`${side}_${way}`] = [Math.min(...all), Math.max(...all)];
+    }
+    return shown(out);
+  },
+  async the_cursor_follows_a_scroll() {
+    const {title, point, calls} = await titled(), scroll = y => { title.top -= y; title.bottom -= y; }; point(); await run(3, 50);
+    const there = pointer(); scroll(100); guide.draw(); const moved = there[1] - pointer()[1];
+    scroll(-900); await run(3, 50); const edge = [guided('far') ? 'far' : '', guided('marks')], low = pointer(), up = guided('up');
+    scroll(900); await run(3, 50); const back = [guided('far') ? 'far' : '', guided('marks')];
+    scroll(900); await run(3, 50); return shown({moved, edge, low, up, back, high: [pointer(), guided('up')], arrives: calls.arrives});
+  },
+  async the_cursor_waits_for_a_hidden_target() {
+    Object.assign(Node.prototype, {left: 300, right: 500, top: 400, bottom: 430});  // each node is on the screen
+    const {calls} = await titled(), test = {...quality(), notes: noted().notes}, row = test.step.records[0]; test.step.records = Array.from({length: 12}, (_, i) => ({...row, of: 12, question: i + 1, t: wall - 100 + i}));
+    sources[0].send('snapshot', test); await run(1); $('test').append(new Node('h2'));
+    const {id: step, started} = test.step; guide.point({kind: 'question', id: 2, step, started}, {from: [0, 0], label: new Node(), arrives: () => { calls.arrives++; return new Node(); }, lost: () => { calls.lost++; }}); await run(3, 50);
+    const waits = [calls.arrives, guided('far'), guided('marks')]; guide.reveal(); await run(3, 50);
+    return shown({waits, shows: [calls.arrives, guided('marks')], lost: calls.lost});
+  },
+  async a_target_goes_away() {
+    const {at, calls, point} = await titled(); point(); await run(3, 50); $('track').replaceChildren(); await run(1);
+    const out = {lost: calls.lost, on: guide.on, nodes: withClass($('dock'), 'guide').length}; return shown({...out, absent: guide.point(at, {from: [0, 0], label: new Node(), arrives: () => new Node(), lost() {}})});
+  },
+  async the_guide_with_no_motion() {
+    screen.still = true; const {title, calls, point, tip} = await titled(); point(); const at_once = [guided('marks'), calls.arrives, pointer()];
+    title.top += 50; title.bottom += 50; clicks.scroll.forEach(f => f()); const after = pointer(); let back = 0; guide.leave([0, 0], () => { back++; });
+    return shown({tip, at_once, moved: after[1] - tip[1], home: [guide.on, back]});
+  },
+  async a_note_points() {
+    const {title, say, state, balloon} = await pointing(), calls = []; Object.assign($('dock').children[0], {left: 900, right: 960, top: 700, bottom: 760});
+    await say('In question 2, no answer.'); calls.push(state(), dock().calls); await run(1.3, 50); const leaves = [state(), pointer()]; await run(4, 50);
+    const out = {calls, leaves, points: state(), heard: $('heard').textContent, buttons: nodesIn(balloon(), ['button']).map(one => one['aria-label'] ?? one.textContent), words: dock().words, label: withClass($('dock'), 'guide-label')[0].textContent, tip: pointer()};
+    $('dock').onpointerenter({pointerType: 'mouse'}); await run(40); out.held = dock().view; $('dock').onpointerleave(); await run(25, 50); out.closes = [...state(), dock().unread];
+    press('agent-open'); await run(.5); const [show] = withClass($('dock'), 'agent-show'); out.offers = !show.hidden; show.onclick(); await run(5, 50); out.again = state();
+    listeners.keydown({key: 'Escape'}); await run(2, 50); out.escape = state();
+    press('agent-open'); await run(.5); press('agent-show'); await run(5, 50); press('agent-more'); await run(.5); out.chat = state().slice(0, 2);
+    press('agent-shut'); await run(.5); press('agent-open'); await run(.5); press('agent-show'); await run(5, 50); press('agent-shut'); await run(2, 50); out.shut = state();
+    return shown({...out, scrolled: title.seen ?? 0});
+  },
+  async a_note_cannot_point() {
+    const {at, say, state, notes, first} = await pointing(), out = {}, {id: step, started} = first.step;
+    for (const [why, to] of Object.entries({absent: {kind: 'phase', id: 'none'}, other_try: {kind: 'chart', id: 'writing', t: started, step, started: started - 900}, no_target: null})) { await say(why, to); await run(3, 50); out[why] = state(); }
+    sources.at(-1).send('snapshot', {...lent(), notes: copy(notes)}); await run(1); await say('in_a_pause', {kind: 'part', id: 'test'}); await run(3, 50); out.in_a_pause = state();
+    return shown(out);
+  },
+  async the_target_of_a_note_goes_away() {
+    const {say, state} = await pointing(); await say('It is here.'); await run(5, 50); const before = state(); $('track').replaceChildren(); await run(3, 50); const gone = state();
+    press('agent-shut'); await run(.5); press('agent-open'); await run(1.5); return shown({before, gone, after: state(), hidden: withClass($('dock'), 'agent-show')[0].hidden, view: dock().view});
+  },
+  async two_notes() {
+    const {title, at, write, send, say, state} = await pointing(), other = {kind: 'part', id: 'measured'}, there = Object.assign(new Node('h2'), {left: 300, right: 500, top: 200, bottom: 230}); $('measured').append(there);
+    write('The first.'); write('The second.'); send(); await run(6, 50); const together = state(), from = pointer();
+    await say('The third.', other); const starts = pointer(); await run(4, 50); const next = state(), to = pointer();
+    await say('The fourth.', null); await run(5, 50); const no_target = state();
+    press('agent-more'); await run(.5); await say('The fifth.'); await run(3, 50); return shown({together, near: Math.hypot(starts[0] - from[0], starts[1] - from[1]), next, to, no_target, in_chat: [dock().view, guide.on, dock().text.includes('The fifth.')]});
+  },
+  async a_note_points_and_the_page_changes() {
+    const {first, notes, say, state} = await pointing(), out = {}, again = () => sources.at(-1).send('snapshot', {...first, now: wall + now / 1000, notes: copy(notes)});
+    await say('It is here.'); await run(5, 50); out.before = [state(), dock().words]; again(); await run(.1, 50); out.new_connection = [state(), dock().words];
+    listeners.resize(); await run(.5, 50); out.resized = state(); const closed = {...first, notes: copy(notes)}; closed.campaign = {...closed.campaign, live: false, closed: true};
+    sources.at(-1).send('snapshot', closed); await run(1); out.closed = state(); again(); await run(1); out.first_view = state();
+    await say('Old.', undefined, 700); await run(3, 50); out.old = state(); await say('New.'); await run(5, 50); out.points = state(); await visit('#campaigns'); await run(1); out.index = state();
+    await visit('#replay=alpha/b1'); replays().at(-1).answer({...replay, notes: copy(notes)}); await run(2); out.replay = state(); return shown(out);
+  },
+  async a_note_points_with_no_motion() {
+    screen.still = true; const {say, state} = await pointing(); await say('It is here.'); await run(1.2); const open = state(), {words, calls} = dock(); await run(25); return shown({open, words, calls, closes: state()});
+  },
+  async a_note_of_a_test_that_ended() {  // the pause between two tests: the data still has the last one
+    const {say, state, notes} = await pointing(), test = {...quality(), notes}, {id: step, started} = test.step; test.step.speed = [60, 65, 70, 75].map(t => [started + t, 900, 61]); sources.at(-1).send('snapshot', test); await run(1);
+    const question = {kind: 'question', id: 1, step, started}, chart = {kind: 'chart', id: 'writing', t: started + 65, step, started}, before = [stateOf(question), stateOf(chart)];
+    sources.at(-1).send('snapshot', {...pausing(), step: test.step, notes}); await run(1);
+    const out = {before, same: store.data.step.id === step && questionRows.nodes.has(1)}; await say('A question.', question); await run(3, 50); out.question = state();
+    await say('A chart.', chart); await run(3, 50); out.chart = state(); return shown(out);
+  },
+  async the_cursor_on_a_phone() {
+    screen.phone = true; Object.defineProperty(Node.prototype, 'offsetHeight', {get() { return this.class === 'guide-tell' ? 265 : 0; }});
+    const {title, say} = await pointing(); title.top = 600; title.bottom = 620; await say('It is here.'); await run(5, 50);
+    const low = [guided('far'), guided('marks'), pointer()], tell = placeOf('guide-tell'); withClass($('dock'), 'guide-show')[0].onclick(); const margin = title.style.scrollMarginBottom, scrolled = title.seen;
+    title.top = 250; title.bottom = 270; await run(3, 50); const free = [guided('far'), guided('marks')]; screen.phone = false; guide.reveal();
+    return shown({low, tell, margin, scrolled, free, wide: title.style.scrollMarginBottom});
+  },
+  async a_question_with_no_name() {
+    const test = quality(); sources[0].send('snapshot', test); await run(1); const {id: step, started} = test.step, row = questionRows.nodes.get(1);
+    Object.assign(row.parts[0], {left: 100, right: 120, top: 410, bottom: 430}); return shown({box: guide.find({kind: 'question', id: 1, step, started}).box});
+  },
+  async the_keyboard_and_the_cursor() {
+    Node.prototype.focus = function () { document.activeElement = this; }; const keys = one => { one.matches = names => names === ':focus-visible' || Node.prototype.matches.call(one, names); }, {say, state} = await pointing(), out = {}, held = () => { const one = document.activeElement; return [one?.class ?? null, !!one && $('dock').contains(one)]; }, [face] = $('dock').children, inside = name => withClass($('dock'), name).at(-1);
+    await say('The first.'); await run(5, 50); inside('guide-show').focus(); inside('guide-show').onclick(); out.show_me = held();
+    await say('The second.'); await run(5, 50); out.second = [held(), state()];
+    keys(face); await run(25, 50); out.closes = state()[0];  // the keyboard is on the face, and not on the balloon
+    await say('The third.'); await run(5, 50); inside('agent-shut').focus(); keys(inside('agent-shut')); await run(25, 50); out.stays = state()[0];
+    inside('agent-shut').onclick(); await run(2, 50); out.shut = held(); return shown(out);
   },
   async the_history_of_the_pauses() {
     const rows = () => $('pauses-list').children.map(li => li.children.map(c => c.textContent));
@@ -1559,6 +1877,69 @@ const SCENARIOS = {
     const alone = $('charts').className;
     sources[0].send('snapshot', {...data, step: {...data.step, plan: null}}); await run(1);
     return shown({first, alone, none: box.hidden});
+  },
+  async a_step_with_no_server() {  // a program that the queue runs alone: no speeds and no records, and the memory of the sensors
+    const data = queue(), from = data.now;
+    Object.assign(data.step, {server: false, engine: false, interval_s: null, started: from - 90, ended: null, speed: [], requests: [], plan: null, questions: [], other_records: 0,
+      records: [], memory: [[from - 60, 20], [from - 10, 41.9]]});
+    data.situation = {key: 'running', title: 'Running the step', detail: 'This step has no model server.', since: from - 90, until: null};
+    const look = () => ({charts: [$('charts').hidden, $('charts').className], memory: $('charts').children[2].children[0].children[1].textContent, none: $('none').textContent,
+      name: contents.find(c => c.id === 'charts').label.textContent});
+    sources[0].send('snapshot', data); await run(1);
+    const alone = look();
+    sources[0].send('snapshot', {...data, step: {...data.step, server: true}}); await run(1);
+    return shown({alone, server: look()});
+  },
+  async the_runs_of_decode_profile() {
+    const data = queue(), from = data.now - 90, run1 = {kind: 'profile', side: 'oq base', rows: 4, wall_ms: 22.804, failed: false, t: from + 10};
+    Object.assign(data.step, {server: false, engine: false, interval_s: null, started: from, ended: null, speed: [], requests: [], plan: null, questions: [], other_records: 0, memory: [],
+      records: [run1, {...run1, rows: 1, wall_ms: 12.5, t: from + 20}, {...run1, wall_ms: 23, t: from + 30}, {...run1, side: 'oq all', wall_ms: null, failed: true, t: from + 40}]});
+    data.situation = {key: 'running', title: 'Running the step', detail: '', since: from, until: null};
+    sources[0].send('snapshot', data); await run(1);
+    const [table] = $('tables').children, [caption, head, body] = table.children;
+    return shown({tables: $('tables').children.length, caption: caption.textContent, head: head.children[0].children.map(c => c.textContent),
+      rows: body.children.map(r => r.children.map(c => c.textContent)), bad: body.children[1].children[2].class, none: $('none').hidden, section: $('measured').hidden});
+  },
+  async the_steps_of_decode_profile() {
+    const data = queue(), from = data.now - 300, run1 = {kind: 'profile', group: 'oQ4e', side: 'No change', reference: true, rows: 2, wall_ms: 22, kept: 1.62, context: 32768, steps: [21.5, 22, 22.5], failed: false, t: from + 60};
+    const other = {...run1, side: 'All changes', reference: false, wall_ms: 17.77, steps: [17.5, 18], t: from + 120};
+    Object.assign(data.step, {server: false, engine: false, interval_s: null, started: from, ended: null, speed: [], requests: [], plan: null, questions: [], other_records: 0, memory: [], records: [other, run1]});
+    data.situation = {key: 'running', title: 'Running the step', detail: '', since: from, until: null};
+    const box = $('steps'), lanes = () => withClass(box, 'lane').filter(one => !/names|ticks/.test(one.class)).map(one => [...one.children.filter((_, i) => i !== 1).map(c => c.textContent), (one.children[1].children[0].innerHTML.match(/<circle/g) ?? []).length]);
+    const look = () => ({lanes: lanes(), what: withClass(box, 'what')[0].textContent, how: withClass(box, 'how')[0]?.children.map(c => c.children[0].textContent), limits: withClass(box, 'limits')[0]?.children.map(c => c.textContent), pressed: withClass(box, 'filter')[0]?.children.slice(1).map(b => [b.textContent, String(b['aria-pressed'])])});
+    sources[0].send('snapshot', data); await run(1);
+    const first = look(), groups = box.querySelectorAll('h3').map(h => h.textContent), part = contents.find(c => c.id === 'steps').button.hidden;
+    sources[0].send('snapshot', {...data, step: {...data.step, records: [run1, {...run1, wall_ms: 23}, other, {...other, side: 'PR 1', failed: true, wall_ms: null, steps: null}, {...other, rows: 4, kept: 2.09, wall_ms: 22.32}]}}); await run(1);
+    const more = look(), at = () => [box.querySelectorAll('p').at(-1).textContent, withClass(box, 'runs')[0]?.children.map(i => i.class ?? '')], counted = at();
+    sources[0].send('snapshot', {...data, step: {...data.step, progress: {of: 4, done: 2, now: 'oQ4e, PR 1, 2 tokens'}, records: [run1, {...run1, wall_ms: 23}, other, {...other, side: 'PR 1', failed: true, wall_ms: null, steps: null}, {...other, rows: 4, kept: 2.09, wall_ms: 22.32}]}}); await run(1);
+    const named = at(); withClass(box, 'filter')[0].children[2].onclick();
+    const four = look();
+    sources[0].send('snapshot', {...data, step: {...data.step, records: [{...run1, steps: null}]}}); await run(1);
+    return shown({first, groups, part, more, four, counted, named, old: [box.hidden, $('tables').children.length]});
+  },
+  async the_predictions_of_each_change() {
+    const {data, runs: [noise, same, other]} = predicted();
+    const send = async (records, more = {}) => { sources[0].send('snapshot', {...data, step: {...data.step, ...more, records}}); await run(1); return movesOf(); };
+    const end = await send([same, noise, other], {ended: data.now - 1}), names = ['No change, smaller parts', 'PR 1706', 'State in BF16', 'Neural Engine'];
+    const now = await send([noise, same], {progress: {of: 4, done: 2, now: 'State in BF16', names}});
+    const first = await send([], {progress: {of: 4, done: 0, now: 'GPU alone', names}});
+    const over = await send([noise, same, {...other, kl: 0.0061}]);
+    const failed = await send([noise, same, {...other, kl: null, same: null, failed: true}]);
+    return shown({end, now, first, over, failed});
+  },
+  async the_predictions_with_no_noise() {
+    const {data, runs: [, , other]} = predicted(), run1 = {...other, side: 'gsq st16', limit: null, group: null};
+    sources[0].send('snapshot', {...data, step: {...data.step, records: [run1, {...run1, side: 'gsq turbo', kl: null, same: null, failed: true}]}}); await run(1);
+    const [table] = $('tables').children, [head, body] = table.children, hidden = $('steps').hidden;
+    const found = {hidden, head: head.children[0].children.map(c => c.textContent), rows: body.children.map(r => r.children.map(c => c.textContent))};
+    sources[0].send('snapshot', {...data, step: {...data.step, records: [{kind: 'profile', side: 'No change', rows: 2, wall_ms: 22, steps: [21, 23], failed: false, t: data.now - 60}]}}); await run(1);
+    return shown({...found, after: [$('steps').hidden, contents.find(c => c.id === 'steps').label.textContent]});
+  },
+  async the_predictions_in_a_recording() {
+    const {data, runs} = predicted();
+    sources[0].send('snapshot', {...data, step: {...data.step, records: runs}}); await run(1);
+    clock.replay = true; predictions.draw(store.data.step, runs[0].t + 1);
+    return shown(movesOf());
   },
   async the_pause_after_the_types_of_text() {
     const data = pausing(), since = data.situation.since, row = {kind: 'text', context: 32768, prompt: 30000, cached: 0, failed: false};

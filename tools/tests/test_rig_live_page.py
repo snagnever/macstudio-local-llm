@@ -1,5 +1,6 @@
 """The code of the live page, in node with a false screen, clock and network (rig_live_page.js)."""
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -14,6 +15,13 @@ sys.path[:0] = [str(TOOLS / "scripts/rig-live"), str(TOOLS / "bench"), str(Path(
 import reader  # noqa: E402
 from rig_live_campaign import Campaign  # noqa: E402
 
+
+def noon():
+    """A time zone where it is between 12:00 and 13:00, so a note of 20 minutes ago is always of today. The sign of Etc/GMT is the opposite one."""
+    east = 12 - time.gmtime().tm_hour
+    return f"Etc/GMT{-east:+d}"
+
+
 pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 
 
@@ -26,9 +34,9 @@ def page(tmp_path, monkeypatch):
     data.write_text(json.dumps({"live": {**reader.View().snapshot(), "local": False},
                                 "replay": {**reader.replay("alpha", "b1"), "local": False}}))
 
-    def run(scenario):
+    def run(scenario, zone=None):
         done = subprocess.run(["node", str(Path(__file__).with_name("rig_live_page.js")), str(TOOLS / "scripts/rig-live/index.html"),
-                               str(data), scenario], capture_output=True, text=True, timeout=30)
+                               str(data), scenario], capture_output=True, text=True, timeout=30, env={**os.environ, **({"TZ": zone} if zone else {})})
         assert done.returncode == 0, done.stderr
         return json.loads(done.stdout)
     return run
@@ -593,7 +601,8 @@ def test_the_screen_with_all_the_campaigns(page):
     assert first["now"] == [["a", "row live", "#campaign=alpha", ["", "Short", "Splash 1.7.7 against 1.6.1", "Watch live"]],
                             ["a", "row", "#campaign=beta", ["", "Beta", "Is it fast?", "Waits for its next test"]]] and first["leave"] == "Back to live"
     assert first["next"] == ["The list of the next campaigns is not here yet."]
-    assert second["next"][0] == ["1", "Beta", "Approve it", "TrackerNeeds a decision, installation"] and second["next"][3][3] == "TrackerNot ready"
+    assert second["next"][0] == ["1", "Beta", "Approve it", "TrackerNeeds a decision, installation"]
+    assert [row[3] for row in second["next"][1:]] == ["TrackerAfter Beta and Alpha", "TrackerReady to start", "TrackerIn preparation", "TrackerNeeds a decision, scripts"]
     assert second["leave"] == "Back to the last campaign"
     assert second["now"][0][3] == ["No campaign runs."] and second["old"] == [["a", "row blank", TRACKER + "old", ["", "Name of old", "Is it old?", "1 December 2026No recording"]]]
 
@@ -839,6 +848,74 @@ def test_the_types_of_text(page):
     assert found["live"][:2] == ["last 500 tokens/s", "last 44 tokens/s"]  # an engine that tells its speeds: the records do not replace them
 
 
+def test_a_step_with_no_server(page):
+    found = page("a_step_with_no_server")
+    assert not found["errors"] and found["alone"] == {
+        "charts": [False, "charts one-of"], "memory": "42 GB", "name": "Memory",
+        "none": "This step uses no model server. It has no result yet that this page can read."}
+    assert found["server"] == {"charts": [False, "charts"], "memory": "42 GB", "name": "Speed", "none": "No measurement has finished yet."}
+
+
+def test_the_runs_of_decode_profile(page):
+    found = page("the_runs_of_decode_profile")
+    assert not found["errors"] and found["tables"] == 1 and found["none"] and not found["section"]
+    assert found["caption"].startswith("Time of one writing step, in milliseconds.")
+    assert found["head"] == ["What ran", "1 token", "4 tokens"]
+    assert found["rows"] == [["oq base", "12.50", "22.90, mean of 2"], ["oq all", "", "failed"]] and found["bad"] == "bad"
+
+
+def test_the_steps_of_decode_profile(page):
+    found = page("the_steps_of_decode_profile")
+    first, more, four = found["first"], found["more"], found["four"]
+    assert not found["errors"] and found["groups"][0] == "oQ4e" and not found["part"]
+    assert first["lanes"] == [["No change", "22.00 ms", "reference", "74 tokens/s", 3], ["All changes", "17.77 ms", "−19.2%", "91 tokens/s", 2]]  # the reference is first
+    assert "checks 2 tokens at the same time: the next one, and 1 guess of the one after it" in first["what"] and "how long one step takes" in first["what"]
+    assert first["how"] == ["A dot is one step", "The black line is the mean", "The change", "Tokens each second"]
+    assert "only one run" in first["limits"][0] and "not the speed of a real answer" in first["limits"][1] and "starts at 17 ms" in first["limits"][2]
+    assert more["lanes"][0][1] == "22.50 ms" and more["lanes"][0][-1] == 6 and more["lanes"][2] == ["PR 1", "failed", "", "", 0]
+    assert "1 to 2 runs" in more["limits"][0] and more["pressed"] == [["2 tokens", "true"], ["4 tokens", "false"]]
+    assert four["pressed"][1] == ["4 tokens", "true"] and "3 guesses" in four["what"] and "has no result with 4 tokens" in four["limits"][0]
+    assert four["lanes"][1] == ["All changes", "22.32 ms", "94 tokens/s", 2]  # with no reference there is no column of changes
+    assert found["counted"][0].startswith("5 runs ended so far.") and found["named"] == ["Run 3 of 4 is in progress: oQ4e, PR 1, 2 tokens. It shows here when it ends.", ["old", "old", "now", ""]]
+    assert found["old"] == [True, 1]  # a record with no steps has only the table
+
+
+def test_the_predictions_of_each_change(page):
+    found = page("the_predictions_of_each_change")
+    end, now, first, over = (found[name] for name in ("end", "now", "first", "over"))
+    assert not found["errors"] and end["names"] == ["How far each change moves the predictions", "Predictions", "How far each change moves the predictions"]
+    assert end["lanes"] == [["No change, smaller parts", "1.0×", "0.0017", "255 of 258", "40.0%"], ["PR 1706", "identical", "0", "258 of 258", ""],
+                            ["State in BF16", "1.3×", "0.0022", "253 of 258", "52.8%"]]  # the noise is first, and a bar has no width when nothing moved
+    assert end["found"] == ["found", "Both changes are within the limit."] and end["limit"] == "80.0%" and end["ticks"] == ["0", "1×", "limit 2×"]
+    assert "at 258 places" in end["what"] and "with the change and without it" in end["what"] and end["how"][2] == "The line is the limit, 2×"
+    assert "not a test of quality" in end["limits"][0] and "Do not rank" in end["limits"][1]
+    assert now["lanes"][2:] == [["State in BF16", "running", "", "", ""], ["Neural Engine", "not yet", "", "", ""]]
+    assert now["found"][1] == "1 of 3 changes ended, within the limit." and now["runs"] == ["Run 3 of 4 is in progress: State in BF16. It shows here when it ends.", ["old", "old", "now", ""]]
+    assert [lane[1] for lane in first["lanes"]] == ["not yet"] * 4 and first["found"] is None and first["limit"] is None  # the limit comes with the first record
+    assert first["runs"][0] == "In progress: GPU alone. The other runs are compared with it." and not first["limits"]
+    assert over["found"] == ["found over", "1 of 2 changes is above the limit: State in BF16."] and over["lanes"][2][1] == "3.7×" and over["over"] == 1
+    assert found["failed"]["lanes"][2][1] == "failed" and found["failed"]["found"] == ["found over", "1 of 2 changes has no result. The other is within the limit."]
+
+
+def test_the_rows_of_runs_do_not_change_the_lanes_of_the_engine():
+    """The two have the class `lane`. A rule of the rows with no `.lanes-of` made the squares of a live request half as wide."""
+    css = (TOOLS / "scripts/rig-live/index.html").read_text().split("/* The runs of decode-profile (profile.js)", 1)[1].split("\n.charts{", 1)[0]
+    selectors = [one.strip() for rule in re.findall(r"([^{}]*)\{", css.split("*/", 1)[1]) for one in re.split(r",(?![^(]*\))", re.sub(r"/\*.*?\*/", "", rule))]
+    assert [one for one in selectors if re.search(r"\.(lane|dots|ticks|reference)\b", one) and not re.match(r"\.(lanes-of|moves)\b", one)] == []
+
+
+def test_the_predictions_with_no_noise_have_only_a_table(page):
+    found = page("the_predictions_with_no_noise")
+    assert not found["errors"] and found["hidden"] and found["head"] == ["What ran", "Distance (KL)", "Same first choice"]
+    assert found["rows"] == [["gsq turbo", "failed", ""], ["gsq st16", "0.0022", "253 of 258"]] and found["after"] == [False, "Writing steps"]  # a step of decode-profile has its own name again
+
+
+def test_the_predictions_in_a_recording(page):
+    """A recording shows a run only after its time."""
+    found = page("the_predictions_in_a_recording")
+    assert not found["errors"] and [lane[1] for lane in found["lanes"]] == ["1.0×"] and found["found"] is None
+
+
 def test_the_pause_after_the_types_of_text(page):
     assert page("the_pause_after_the_types_of_text")["result"] == "Read a new prompt at 1,000 tokens/s and wrote at 85 tokens/s."
 
@@ -864,6 +941,17 @@ def test_the_line_below_the_title_keeps_its_height(page):
         assert now["say"].startswith("Flash-Next Swift 1.5 ") and "Flash-Next" not in now["sub"]
         assert now["own"][0] == "now" and " in." in now["own"][1]
     assert found["gap"]["say"] == "Flash-Next Swift 1.5 has no large request now" and "in this state." in found["gap"]["own"][1]
+
+
+def test_the_title_before_the_first_question(page):
+    """bench2.py takes some seconds to send the first question, and the model has nothing to do until then."""
+    found, name = page("before_the_first_question"), "Flash-Next Swift 1.5"
+    assert not found["errors"]
+    assert found["first"] == f"{name} is ready. The test prepares its first question"
+    assert found["resumed"] == f"{name} is ready. The test prepares its next question"  # the test goes on and has answers
+    assert found["asked"] == f"{name} is reading question 4 of 6"
+    assert found["other_test"] == f"{name} has no large request now"  # with no live text, the page cannot know it
+    assert found["request"] == f"{name} is writing one answer"
 
 
 def test_the_head_names_the_model_that_runs(page):
@@ -1013,6 +1101,15 @@ def test_a_question_with_no_answer_and_a_scenario(page):
     assert found["question"]["filter"] == "Wrong or no answer 1" and len(found["question"]["row"]) == 1
     assert found["table"] == [["TC-03", "no answer"], ["TC-02", "wrong, right in part"], ["TC-01", "right"]]
     assert "3 scenarios done, 1 right." in found["sub"] and found["list"]  # the list of questions is only for questions
+
+
+def test_the_scenarios_of_a_test_that_runs(page):
+    """The page knows how many scenarios the test has and which ones are right, but not their tokens."""
+    found = page("scenarios_from_the_log")
+    assert not found["errors"] and "2 of 112 scenarios done, 1 right." in found["sub"]
+    assert found["phase"] == ["Phase 1, Two sessions of 256K: Live, 2 of 112 scenarios. 1 right, 1 wrong, of 112", {"right": 1, "wrong": 1},
+                              ["1 right", "1 wrong"], ["2% done", "left:2%;transform:translateX(-2%)"]]
+    assert found["rows"] == [["TC-02", "wrong", "", "", "", "45 s"], ["TC-01", "right", "", "", "", "45 s"]]
 
 
 def test_a_quality_test_shows_its_progress(page):
@@ -1263,6 +1360,12 @@ def test_whole_words_come_in_and_no_letter_comes_twice(page):
 def test_a_step_with_no_test_has_the_median_of_its_requests(page):
     found = page("the_median_of_a_step")
     assert not found["errors"] and (found["mark"], found["out"]) == ("Median of this step: 300 tokens", "400 tokens written")
+
+
+def test_an_answer_that_was_not_measured_to_its_end_is_not_in_the_median(page):
+    found = page("answers_with_no_exact_end")
+    assert not found["errors"] and found["mark"] == "Median of this step: 300 tokens"
+    assert found["out"] == ["at least 40 tokens written", "answer not measured", "500 tokens written"]
 
 
 def test_the_reading_of_a_question_fills_the_squares(page):
@@ -1708,70 +1811,93 @@ def test_no_movement_changes_the_layout():
 # The notes of the agent
 
 def test_the_notes_of_the_agent(page):
-    found = page("the_notes_of_the_agent")
-    first, small, opened = (found[k] for k in ("first", "small", "opened"))
-    assert not found["errors"] and found["before"] == [True, True]  # no note: no pill, and no empty part
-    assert (first["view"], first["small"]) == ("pill", True) and first["text"].endswith("Claude | 20 min ago")
+    found = page("the_notes_of_the_agent", zone=noon())
+    first, opened, calls, during = (found[k] for k in ("first", "opened", "calls", "during"))
+    assert not found["errors"] and found["before"] == [True, True]  # no note: no face, and no empty part
+    assert (first["view"], first["unread"], first["label"]) == ("face", "2", "Open the notes of Claude, an AI agent. 2 new")
     assert found["heard"] == ""  # a note from before the page opened does not call
     assert (found["hidden"], found["title"], found["brief"]) == (False, "Notes from Claude", "2 notes") and found["contents"] == ["2 notes"]
     assert found["role"] == "An AI agent starts the tests, follows them and writes these notes. A person approved the plan."
     assert found["list"] == ["Today", "It does not fit. | Phase 1: Two sessions of 256K", "day", "The campaign starts."]
-    assert small["small"] and small["view"] == "pill"
-    assert opened["view"] == "note" and "Claude, an AI agent, runs this campaign" in opened["text"] and opened["words"][0] == opened["words"][1] == 4
-    assert found["history"] == ["history", found["list"]]
-    assert found["during"] == ["history", "A new one. | Phase 1: Two sessions of 256K", "Note from Claude, an AI agent: A new one."]
-    assert found["escape"]["view"] == "pill"
+    assert (opened["view"], opened["label"], opened["words"], opened["rows"]) == ("chat", "Close the notes", [4, 4], ["Before the first testThe campaign starts."])
+    assert "20 min ago" in opened["text"] and "Two sessions of 256K" in opened["text"] and "A person approved the plan." in opened["text"]
+    assert found["stays"] == "chat" and calls["calls"] and calls["view"] == "chat" and calls["words"] == [0, 3]
+    assert during["words"] == [3, 3] and during["rows"] == ["Two sessions of 256KRunning nowIt does not fit.", "Before the first testThe campaign starts."] and during["fresh"]
+    assert during["heard"] == "Note from Claude, an AI agent: A new one." and during["list"] == "A new one. | Phase 1: Two sessions of 256K"
+    assert (found["escape"]["view"], found["escape"]["unread"]) == ("face", None)  # the person saw it
+    assert found["twice"] == found["shut"] == found["shade"] == "face"
+
+
+def test_the_test_of_a_note(page):
+    found = page("the_test_of_a_note")
+    assert not found["errors"] and found["open"] == [  # the last note is first
+        ["exact: s5", "Running now"], ["exact: s4, failed", "2 right, 1 wrong, of 20, in 2 min"],
+        ["Speed", "50 → 60 tokens/s. Agent turn, not clear yet"],  # the same words as the phase of the page
+        ["exact: s3", "Took 2 min"], ["exact: s2", "6 measurements in 2 min"], ["exact: s2", "6 measurements in 2 min"],
+        ["Load", "4 right, 1 wrong, of 5, in 20 s"], ["Before the first test", ""]]
+    assert [found[k][1] for k in ("some", "part", "asks")] == ["7 done so far", "2 of 5 parts done so far", "4 of 20 questions done so far"]
+    assert found["ended"] == ["exact: s5", "15 right, 5 wrong, of 20, in 2 min"]  # what the test found, also when it ended after the note
+    assert found["balloon"] == ["Tools, 1 failed17 right, 6 wrong, of 40, in 3 min"]
+    assert found["stopped"][0] == "exact: s5, stopped"  # a test that stopped can run again, so its phase is not done
+    assert found["known"] == ["Phase 2: Speed", ""]  # with no times, the phase of the note is all that the page knows
+    assert found["none"] is None
 
 
 def test_a_note_comes_in(page):
     found = page("a_note_comes_in")
     calls, part, whole, closes, old = (found[k] for k in ("calls", "part", "all", "closes", "old"))
-    assert not found["errors"] and calls["calls"] and calls["view"] == "pill" and "New note" in calls["text"]
+    assert (found["start"]["view"], found["start"]["unread"]) == ("face", None)  # the notes from before the page opened are not new
+    assert not found["errors"] and calls["calls"] and calls["view"] == "note" and calls["words"] == [0, 5]
     assert found["heard"] == "Note from Claude, an AI agent: It runs again with 64k."
-    assert part["view"] == "note" and 0 <= part["words"][0] < part["words"][1] == 5 and not part["calls"]
-    assert whole["words"] == [5, 5] and whole["fresh"] and "It runs again with 64k." in whole["text"] and "s ago" in whole["text"]
-    assert found["stays"] == "note" and (closes["view"], closes["small"]) == ("pill", False) and found["icon"]["small"]
-    assert found["again"] == "pill"  # the same note after a new connection is not new
-    assert old["view"] == "note" and not old["fresh"]
+    assert part["talks"] and not part["calls"] and 0 < part["words"][0] < part["words"][1]
+    assert whole["words"] == [5, 5] and whole["fresh"] and not whole["talks"] and "It runs again with 64k." in whole["text"] and "All 3 notes" in whole["text"]
+    assert found["stays"] == "note" and (closes["view"], closes["unread"], closes["label"]) == ("face", "1", "Open the notes of Claude, an AI agent. 1 new")
+    assert (found["again"]["view"], found["again"]["unread"]) == ("face", "1")  # the same note after a new connection is not new
+    assert old["view"] == "chat" and not old["fresh"] and found["read"]["unread"] is None
+
+
+def test_notes_that_come_while_nobody_looks(page):
+    found = page("notes_that_come_while_nobody_looks")
+    assert not found["errors"] and found["both"]["view"] == "note" and "Two." in found["both"]["text"] and "One." not in found["both"]["text"]
+    assert found["closed"]["unread"] == "2" and (found["late"]["view"], found["late"]["unread"]) == ("face", "3")  # an old note opens no balloon
+    assert found["opened"]["view"] == "chat" and found["read"]["unread"] is None
 
 
 def test_a_deleted_note_goes_away(page):
     """Also the words for a screen reader."""
     found = page("a_deleted_note_goes_away")
-    assert found["before"][0] == "note" and "A wrong note." in found["before"][1]
-    assert found["after"] == ["pill", "", "2 notes", False] and found["none"] == [True, True, ""]
+    assert found["before"][0] == "note" and found["before"][2] is None and "A wrong note." in found["before"][1]
+    assert found["after"] == ["face", "", "2 notes", False, None] and found["none"] == [True, True, ""]
 
 
 def test_a_note_that_a_person_reads_stays_open(page):
     found = page("a_note_that_a_person_reads_stays_open")
-    assert not found["errors"] and found["held"]["view"] == "note" and found["left"] == "pill"
-    assert [found["icon"], found["over"], found["away"]] == [True, False, True]
+    assert not found["errors"] and found["held"]["view"] == found["near"] == "note" and found["left"] == "face"
+    assert not found["held"]["fresh"]  # after a minute it is not "Live"
 
 
 def test_the_first_note_of_a_campaign_comes_in(page):
     found = page("the_first_note_of_a_campaign_comes_in")
-    assert not found["errors"] and found["first"]["view"] == "note" and found["title"] == "Notes from Codex"
+    assert not found["errors"] and found["first"]["view"] == "note" and found["title"] == "Notes from Codex" and found["more"] == 0
     assert found["list"] == ["Today", "The campaign starts."]  # with no phase, it says none
 
 
 def test_the_writers_of_the_notes(page):
     found = page("the_writers_of_the_notes")
     assert not found["errors"]
-    for agent, name in (("claude", "Claude"), ("codex", "Codex"), ("qwen", "Qwen"), ("opencode", "OpenCode")):
-        title, pill, logo, drawn, rows = found[agent]
-        assert title == f"Notes from {name}" and name in pill and logo == "agent-logo" and drawn and rows == ["Note 0. | Phase 1: Two sessions of 256K"]
-    for agent in ("Hermes", "<b>x</b>", "constructor"):  # no logo: the robot, and the name as text
-        title, pill, logo, drawn, _ = found[agent]
-        assert title == f"Notes from {agent}" and agent in pill and logo == "agent-logo robot" and drawn
-    assert found["null"][0] == "Notes from the AI Agent" and "AI agent" in found["null"][1]
-    title, pill, _, _, rows = found["two"]
-    assert title == "Notes from Codex and Claude" and "Codex" in pill
-    assert rows[:2] == ["Note 2. | Codex. Phase 1: Two sessions of 256K", "Note 1. | Claude. Phase 1: Two sessions of 256K"]
+    names = {"claude": "Claude", "codex": "Codex", "qwen": "Qwen", "opencode": "OpenCode"}
+    for agent in (*names, "Hermes", "<b>x</b>", "constructor"):  # a name with no logo is text
+        name, one = names.get(agent, agent), found[agent]
+        assert one["title"] == f"Notes from {name}" and one["label"] == f"Open the notes of {name}, an AI agent" and one["tags"] == [name]
+        assert one["logo"] == (agent in names) and one["rows"] == ["Note 0. | Phase 1: Two sessions of 256K"]
+    assert (found["null"]["title"], found["null"]["label"], found["null"]["tags"]) == ("Notes from the AI Agent", "Open the notes of the AI agent", [])
+    assert found["two"]["title"] == "Notes from Codex and Claude" and found["two"]["tags"] == ["Codex", "Claude", "Codex"]
+    assert found["two"]["rows"][:2] == ["Note 2. | Codex. Phase 1: Two sessions of 256K", "Note 1. | Claude. Phase 1: Two sessions of 256K"]
 
 
-def test_the_pill_goes_away_with_the_campaign(page):
-    found = page("the_pill_goes_away_with_the_campaign")
-    assert not found["errors"] and found["between"][:2] == ["pill", False] and found["live"][:2] == ["pill", False]
+def test_the_face_goes_away_with_the_campaign(page):
+    found = page("the_face_goes_away_with_the_campaign")
+    assert not found["errors"] and found["between"][:2] == ["face", False] and found["live"][:2] == ["face", False]
     assert found["closed"] == [None, False, "An AI agent ran the tests, followed them and wrote these notes. A person approved the plan."]
     assert found["index"] is None and found["replay"] == [None, False]
 
@@ -1785,7 +1911,7 @@ def test_a_note_comes_in_while_a_person_uses_the_rig(page):
 def test_a_note_with_no_motion(page):
     found = page("a_note_with_no_motion")
     assert not found["errors"] and found["open"]["view"] == "note" and found["open"]["words"] == [3, 3] and not found["open"]["calls"]
-    assert found["closes"] == "pill"
+    assert found["closes"] == "face"
 
 
 def test_the_page_has_a_logo_for_each_agent_that_the_command_knows():
@@ -1794,3 +1920,210 @@ def test_the_page_has_a_logo_for_each_agent_that_the_command_knows():
     source = (TOOLS / "scripts/rig-live/agent.js").read_text()
     for name in re.findall(r'"(\w+)":', known):
         assert len(re.findall(rf"^    {name}: ", source, re.M)) == 1
+
+
+# The place that a note points at
+
+def test_the_guide_finds_a_question(page):
+    found = page("the_guide_finds_a_question")
+    assert not found["errors"]
+    assert found["states"] == {"newest": "shown", "eleventh": "hidden", "waits": "hidden", "no_such": "absent", "other_step": "absent", "other_try": "absent"}
+    assert found["reveal"] == ["shown", "shown"] and found["closed"]  # to show an answer does not open the list of the ones that wait
+    assert found["filter"] == ["hidden", "shown"] and found["pressed"] is False
+    assert found["moves"] == ["shown", "shown"]  # its answer comes while it is the target
+    assert found["scrolled"] == [0, 3]  # only reveal() scrolls
+
+
+def test_the_guide_finds_a_point_of_a_chart(page):
+    found = page("the_guide_finds_a_point_of_a_chart")
+    assert not found["errors"] and found["box"] == [34, 34] and found["tip"] == [9, 9]
+    assert found["right"] and found["scale"] and found["scrolled"] == 1  # the chart has a new scale, and the place goes with it
+    assert found["states"] == dict.fromkeys(["gap", "before", "other_step", "no_engine", "in_a_pause"], "absent")
+
+
+def test_the_guide_finds_a_phase_in_each_view(page):
+    found = page("the_guide_finds_a_phase_in_each_view")
+    assert not found["errors"]
+    for view in ("scroll", "groups", "small", "cards", "row", "list"):
+        one = found[view]
+        assert (one["now"], one["no_such"]) == ("shown", "absent"), view
+        assert set(one["all"]) == ({"shown"} if view == "row" else {"shown", "hidden"}), view
+        assert set(one["after"]) == {"shown"}, view
+    assert found["groups"]["all"][0] == found["groups"]["all"][-1] == "hidden" == found["list"]["all"][0] == found["list"]["all"][-1]  # both folds
+
+
+def test_the_guide_finds_the_title_of_a_part(page):
+    found = page("the_guide_finds_the_title_of_a_part")
+    assert not found["errors"] and found["states"] == {"test": "shown", "track": "shown", "measured": "absent"}  # a quality test has no measurements
+    assert found["box"] == {"x": 9, "y": 97, "w": 226, "h": 36} and found["tip"] == [223, 136] and found["scrolled"] == 1
+
+
+def test_the_guide_finds_the_elements_of_a_pause(page):
+    found = page("the_guide_finds_the_elements_of_a_pause")
+    assert not found["errors"]
+    assert {name for name, state in found["pause"].items() if state == "shown"} == {"pause", "timer", "last", "next", "temperature", "power"}
+    assert found["test"]["test"] == found["test"]["score"] == "shown" and found["test"]["timer"] == found["test"]["pause"] == "absent"
+    assert found["words"]["timer"] and "°C" in found["words"]["temperature"] and "W" in found["words"]["power"]
+
+
+def test_the_cursor_points_at_the_timer_until_the_pause_ends(page):
+    found = page("the_cursor_points_at_the_timer")
+    assert not found["errors"] and found["points"] == [["points", True, "The timer."], True]
+    assert found["after"] == ["note", False, "The timer."]
+
+
+def test_a_question_has_its_words_marked_and_not_its_row(page):
+    found = page("a_question_has_its_words_marked")
+    assert not found["errors"] and found["wide"] == 415 < found["cost"] and found["phone"] == 1000 - 11  # the line stays on the screen
+
+
+# The cursor that goes to the place
+
+def test_the_places_of_the_cursor_and_of_the_balloon(page):
+    found = page("the_places_of_the_guide")  # a window of 1000 x 800, a balloon of 370 x 150
+    assert found["spot"] == {"middle": ["here", [500, 400]], "below": ["down", [500, 786]], "above": ["up", [500, 14]], "left": ["down", [30, 786]],
+                             "right": ["up", [940, 14]], "foot": ["down", [500, 606]]}  # foot: 800 - 150 - 30 - 14
+    assert found["beside"] == {"room": [520, 426, "tl"], "right_edge": [524, 426, "tr"], "low": [520, 530, "bl"], "down": [520, 602, "bl"],
+                               "up": [520, 48, "tl"], "phone": [315, 636, ""]}
+
+
+def test_the_cursor_goes_to_its_target(page):
+    found = page("the_cursor_goes_to_its_target")
+    assert not found["errors"] and found["start"] == found["from"] and found["arrived_after"] <= 1.1
+    assert found["half"] not in (found["from"], found["tip"]) and found["end"] == found["tip"] == [503, 436]
+    assert found["before"] == [False, 0] and found["after"] == [True, 1]  # the mark and the balloon come when it is there
+    assert found["balloon"] == 1 and found["said"] and found["left"] == [False, 0]
+    assert (found["home"], found["on"], found["gone"]) == (1, False, 0)  # it goes back, and nothing stays
+
+
+def test_the_cursor_stays_on_the_screen(page):
+    found = page("the_cursor_stays_on_the_screen")  # the curve goes to the middle of the screen, and not out of it
+    assert not found["errors"]
+    for side in ("left_up", "left_down", "right_up", "right_down"):
+        assert 14 <= found[side][0] and found[side][1] <= 986, (side, found[side])
+
+
+def test_the_cursor_follows_a_scroll_at_once_and_waits_at_the_edge(page):
+    found = page("the_cursor_follows_a_scroll")
+    assert not found["errors"] and found["moved"] == 100 and found["edge"] == ["far", False] and found["back"] == ["", True]
+    assert found["low"] == [503, 786] and not found["up"] and found["high"] == [[503, 14], True]
+    assert found["arrives"] == 1  # the balloon is the same one
+
+
+def test_the_cursor_waits_for_a_hidden_target(page):
+    found = page("the_cursor_waits_for_a_hidden_target")
+    assert not found["errors"] and found["waits"] == [1, True, False] and found["shows"] == [1, True] and found["lost"] == 0
+
+
+def test_a_target_that_goes_away_says_so_one_time(page):
+    found = page("a_target_goes_away")
+    assert not found["errors"] and found["lost"] == 1 and found["on"] is False and found["nodes"] == 0 and found["absent"] is False
+
+
+def test_the_guide_with_no_motion(page):
+    found = page("the_guide_with_no_motion")  # all in the same call, with no frame
+    assert not found["errors"] and found["at_once"] == [True, 1, found["tip"]] and found["moved"] == 50 and found["home"] == [False, 1]
+
+
+def test_a_note_with_a_target_points_at_it(page):
+    found = page("a_note_points")
+    said = "In question 2, no answer."
+    assert not found["errors"] and found["calls"] == [["face", False, None], True]  # the face calls first
+    assert found["leaves"][0] == ["points", True, None] and abs(found["leaves"][1][0] - 930) < 30  # the cursor comes from the face
+    assert found["points"] == ["points", True, said] and found["tip"] == [503, 436] and found["label"] == "Claude"
+    assert found["heard"] == f"Note from Claude, an AI agent: {said}" and found["buttons"] == ["Show me", "All 3 notes", "Close"]
+    assert found["words"] == [5, 5] and found["held"] == "points"  # the pointer on the balloon stops the time
+    assert found["closes"] == ["face", False, None, "1"]
+    assert found["offers"] and found["again"] == ["points", True, said]  # the conversation can point again
+    assert found["escape"] == found["shut"] == ["face", False, None] and found["chat"] == ["chat", False]
+    assert found["scrolled"] == 0  # the page does not scroll without "Show me"
+
+
+def test_a_note_opens_beside_the_face_when_it_cannot_point(page):
+    found = page("a_note_cannot_point")
+    assert not found["errors"]
+    for why in ("absent", "other_try", "no_target", "in_a_pause"):
+        assert found[why] == ["note", False, why]
+
+
+def test_a_target_that_goes_away_opens_the_note(page):
+    found = page("the_target_of_a_note_goes_away")
+    assert not found["errors"] and found["before"] == ["points", True, "It is here."]
+    assert found["gone"] == ["note", False, "It is here."] and found["after"] == ["chat", False, None]
+    assert found["hidden"]  # the conversation does not offer to show it
+
+
+def test_two_notes_with_targets(page):
+    found = page("two_notes")
+    assert not found["errors"] and found["together"] == ["points", True, "The second."]  # both in one second: only the last one points
+    assert found["near"] < 30 and found["next"] == ["points", True, "The third."] and found["to"] == [503, 236]  # from target to target, not by the face
+    assert found["no_target"] == ["note", False, "The fourth."] and found["in_chat"] == ["chat", False, True]
+
+
+def test_a_note_that_points_and_the_page_around_it(page):
+    found = page("a_note_points_and_the_page_changes")
+    assert not found["errors"] and found["new_connection"] == found["before"]  # the same notes again: nothing starts again
+    assert found["resized"] == ["points", True, "It is here."]
+    assert found["first_view"] == found["old"] == ["face", False, None]  # there when the page opened, or older than 10 min
+    assert found["points"] == ["points", True, "New."]
+    for gone in ("replay", "index", "closed"):
+        assert found[gone] == [None, False, None], gone
+
+
+def test_a_note_points_with_no_motion(page):
+    found = page("a_note_points_with_no_motion")
+    assert not found["errors"] and found["open"] == ["points", True, "It is here."] and found["words"] == [3, 3] and not found["calls"]
+    assert found["closes"] == ["face", False, None]
+
+
+def test_a_note_of_a_test_that_ended_opens_beside_the_face(page):
+    found = page("a_note_of_a_test_that_ended")  # in the pause between two tests, the data still has the test
+    assert not found["errors"] and found["before"] == ["shown", "shown"] and found["same"]
+    assert found["question"] == ["note", False, "A question."] and found["chart"] == ["note", False, "A chart."]
+
+
+def test_the_cursor_on_a_phone_stays_above_the_balloon(page):
+    found = page("the_cursor_on_a_phone")  # a window of 800 px, and a balloon of 265 px at its foot
+    assert not found["errors"] and found["low"] == [True, False, [503, 491]] and found["tell"][1] == 800 - 265 - 14
+    assert found["scrolled"] == 1 and found["margin"] == "309px"  # "Show me" puts the place in the middle of the free part
+    assert found["free"] == [False, True] and found["wide"] == ""
+
+
+def test_the_mark_leaves_out_words_that_are_empty(page):
+    found = page("a_question_with_no_name")
+    assert not found["errors"] and found["box"]["y"] == 407 and found["box"]["h"] == 26  # an empty node is at 0, 0
+
+
+def test_the_keyboard_stays_in_the_notes(page):
+    found = page("the_keyboard_and_the_cursor")
+    assert not found["errors"] and found["show_me"] == ["agent-shut", True]  # the button "Show me" goes away
+    assert found["second"] == [["agent-open", True], ["points", True, "The second."]]
+    assert found["closes"] == "face" and found["stays"] == "points" and found["shut"] == ["agent-open", True]
+
+
+def test_the_scenarios(page):
+    """The path, the result and the map of the scenarios of tool-eval-bench. A person who reads a scenario keeps it until they say so."""
+    found = page("the_scenarios")
+    empty, result, held = found["empty"], found["result"], found["held"]
+    assert not found["errors"] and found["say"] == "Working on scenario 70"
+    assert empty["one"] and empty["now"] == "Now: 1. Name 1, Tool selection" and empty["map"] == ["now", "wait", "wait", "wait"]  # the whole map from the start
+    assert found["url"] == "/api/question?campaign=alpha&step=b1&question=2"
+    assert result["name"] == "|2. Name 2|Right in part" and result["map"] == ["right", "half open", "now", "wait"] and result["score"].endswith("3 of 4 points")
+    assert result["cost"] == ["Read900 tokens", "Written50 tokens", "Tools1 call", "Time of the model9.0 s"]
+    assert result["stops"] == ["The person asksWhere is <b>Paris</b>?", "mapsParisno map", "The person answersTry again.", "AnswerIn France.", "Right in part"]
+    assert all(words in result["more"] for words in ("It calls maps once.", "Goals: 1 of 2", "Not done: one call", "Read this check with care."))
+    assert "The tool gave an error" in found["opened"]["more"] and found["opened"]["pressed"][1] == "true" and found["closed"]
+    assert held["name"] == result["name"] and held["hold"] == "Follow again" and held["map"] == ["right", "half open", "failed", "now"]
+    assert found["talk"]["path"] and found["talk"]["more"] and not found["talk"]["talk"] and "Calls a tool, which gives an error" in found["talk"]["text"]
+    assert "did not load" in found["failed"]["path"] and found["again"] == found["failed"]["asked"] + 1
+    assert found["late"] == {"path": "The texts of this scenario come when the test ends.", "more": "What the model didThe server did not answer.", "view": True}
+    assert found["mark"] == "question=1"
+
+
+def test_the_list_of_the_scenarios(page):
+    found = page("the_scenarios")
+    rows = found["list"]["rows"]
+    assert found["list"]["title"] == "Scenarios of this test" and not found["list"]["hidden"] and not found["list"]["tables"]
+    assert rows[0] == ["70", "", "Name 70", "Hard mode", "Running now"] and [row[4] for row in rows[1:]] == [
+        "Failed, 1 call, 50 tokens, 9 s", "Right in part, 1 call, 50 tokens, 9 s", "1 call, 50 tokens, 9 s"]
+    assert "It calls maps once." in found["row"] and "In France." in found["row"] and found["waits"] == "The texts of this scenario come when it ends."

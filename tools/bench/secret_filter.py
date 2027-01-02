@@ -30,7 +30,8 @@ LOOK_S = 1  # how long the values of this Mac hold before the next look at the f
 VALUE_MIN = 16  # a shorter value in a key file can be a usual word
 
 DIGIT = r"(?=[\w-]*\d)"  # a key has one, and a name such as sk-loading-spinner-container has none
-BODY = r"(?:[A-Za-z0-9+/=\s]|\\[nrt]|\\\Z)*"  # of a private key. In JSON, a new line is \n. The last one: a part of a text can end there
+# The lines of a private key. In JSON, a new line is \n, and JSON inside JSON has more backslashes. The last one: a part of a text can end there.
+BODY = r"(?:[A-Za-z0-9+/=\s]|\\+[nrt]|\\+\Z)*"
 END = r"(?:-----END[ A-Z0-9_]{0,100}-{0,5}|-----EN?|-{0,5})"  # also a part of it, for a Stream
 # (name, its fixed starts, all of the key). `in` finds the start, which is much faster than one expression for all of them.
 RULES = [(name, starts.split(), re.compile(pattern, re.A)) for name, starts, pattern in (

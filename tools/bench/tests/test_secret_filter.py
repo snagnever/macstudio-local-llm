@@ -142,6 +142,18 @@ def test_a_private_key_with_its_new_lines_as_an_escape_is_hidden_in_parts():
         assert "".join(streamed(text, size)) == "key = '[hidden]' # end"
 
 
+@pytest.mark.parametrize("level", [0, 1, 2, 3])
+def test_a_private_key_in_json_in_json_is_hidden(level):
+    """The result of a tool is often JSON text inside a text. Each level of JSON adds backslashes before the n."""
+    text = PEM
+    for _ in range(level):
+        text = json.dumps({"key": text, "next": "a\\b"})
+    out = secret_filter.hide(json.dumps([text, "It stays."]))
+    assert json.loads(out)[1] == "It stays." and out == json.dumps([text.replace(text[text.index("-----BEGIN"):text.rindex("-----") + 5], "[hidden]"), "It stays."])
+    for size in (1, 7):
+        assert "".join(streamed(text, size)) == json.loads(out)[0]
+
+
 def test_a_key_in_a_long_word_is_hidden():
     path = "a/" * 600
     assert "".join(streamed(f"{path}{KEYS['github']}/{path}", 13)) == f"{path}[hidden]/{path}"

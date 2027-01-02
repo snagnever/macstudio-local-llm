@@ -20,7 +20,7 @@
   --read:#257de0; --think:#0f9d8a; --hot-think:#0a5f54; --write:#f47230; --hot:#c2410c; --fail:#dc3c3d; --right:#275f98; --wrong:#2b2b29;
   --key:#7c3aad; --string:#0f766e; --number:#b45309; --done:#a09e94; --ok:#15803d;
   --side-1:#275f98; --side-2:#d9609f; --side-3:#6f8f12; --side-4:#7450d8; --side-5:#b07d00;  /* the models, in the order of the queue */
-  --agent:#3a3fae;  /* the agent that runs the campaign: no other part has this color */
+  --agent:#3a3fae; --agent-line:#3a3fae;  /* the agent that runs the campaign: no other part has this color */
   --watts:#85837b; --chip-cool:#c97a98; --chip-hot:#97204f;  /* the energy in a pause: the power, and the chip from cool to hot */
 }
 @media (prefers-color-scheme:dark){
@@ -31,7 +31,7 @@
     --read:#338ced; --think:#16a394; --hot-think:#a5f3e6; --write:#e76624; --hot:#ffd08a; --fail:#ec5a5b; --right:#7fadd9; --wrong:#e6e5df;
     --key:#c69af0; --string:#6cc7b9; --number:#e5a663; --done:#7d7b74; --ok:#4cae6b;
     --side-1:#4f8fcb; --side-2:#e0609f; --side-3:#6f9c2a; --side-4:#9887ef; --side-5:#c98a0a;
-    --agent:#464cc4;
+    --agent:#464cc4; --agent-line:#8f95e8;
     --watts:#6d6a64; --chip-cool:#94506a; --chip-hot:#f08fb2;
   }
 }
@@ -128,39 +128,63 @@ body.replay #toc-open{bottom:84px} body.replay #toc.shown{bottom:138px}
 .drawer>summary .brief{flex:1; min-width:0; text-align:right; font-size:.86rem; color:var(--muted)}
 .drawer>summary svg{flex:none; width:14px; height:14px; fill:none; stroke:var(--ink-2); stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; transition:transform .2s} .drawer[open]>summary svg{transform:rotate(180deg)}
 .drawer[open]{padding-bottom:30px}
-/* The agent that runs the campaign (agent.js): a pill that stays on the screen with the size of the button "Contents". Its last note and all the
-   notes grow from it (--from and --to are sizes of agent.js). With no activity it closes to the logo. Nothing in it moves when no note came. The dock has no size. */
-#dock{position:fixed; z-index:6; bottom:20px; left:50%; color:#fff; --shade:0 2px 6px rgba(0,0,0,.14),0 14px 44px rgba(20,20,70,.34)} .toc-button #dock{left:20px}
-.agent-view{position:absolute; left:0; bottom:0; translate:-50%; transform-origin:50% 100%; animation:agent-comes .4s var(--ease)} .toc-button .agent-view{translate:0; transform-origin:22px 100%} .agent-card{overflow:hidden; border-radius:24px; background:var(--agent); box-shadow:var(--shade)} .agent-card.agent-all{border-radius:20px}
-.agent-view.goes{animation:agent-goes .2s ease-in both; pointer-events:none} @keyframes agent-comes{from{opacity:0; transform:scale(var(--from,1))}} @keyframes agent-goes{to{opacity:0; transform:scale(var(--to,1))}}
-#dock button{font:inherit; color:inherit; cursor:pointer} #dock :focus-visible{outline:2px solid #fff; outline-offset:-3px}
-/* The logo has its own colors on a white disc. It keeps its shape: only the disc moves. */
-.agent-logo{position:relative; flex:none; display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#fff} .agent-logo svg{display:block; width:60%; height:60%}
-.agent-logo.robot{background:var(--agent)} .robot svg{width:100%; height:100%; fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round}
-#dock .agent-pill{display:flex; align-items:center; height:44px; padding:0 18px 0 0; border:0; border-radius:22px; background:none; font-size:.92rem; white-space:nowrap} .agent-pill b{margin-left:1px; font-weight:600} .agent-pill .agent-logo{width:30px; height:30px} .agent-pill .agent-age{min-width:4.2em; margin-left:8px; text-align:right}
-/* The pill is a disc with the logo and a body behind it. To close, the body goes behind the disc, and the disc goes to the middle. */
-.agent-disc{position:relative; flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:var(--agent)} .agent-body,.agent-disc::after{position:absolute; inset:0; z-index:-1; border-radius:22px; background:var(--agent); box-shadow:var(--shade)} .agent-disc::after{content:""; opacity:0} .agent-body{transform-origin:22px 50%} .agent-pill:hover .agent-body{background:color-mix(in srgb,var(--agent) 90%,#fff)}
-#dock .agent-view.agent-pill{transition:translate .4s var(--ease),scale .2s var(--ease)} .agent-body,.agent-disc::after,.agent-pill>:is(b,.agent-age){transition:transform .4s var(--ease),opacity .25s}
-#dock.small .agent-pill{translate:-22px; pointer-events:none} .toc-button #dock.small .agent-pill{translate:0} .small .agent-disc{pointer-events:auto} .small .agent-disc::after{opacity:1} .small .agent-body{opacity:0; transform:scaleX(.4)} .small .agent-pill>:is(b,.agent-age){opacity:0; transform:translateX(-10px)} .agent-age{font-size:.86rem; opacity:.8}
-.calls .agent-pill::before{content:""; position:absolute; inset:0; z-index:-1; border-radius:22px; background:var(--agent); opacity:0; animation:agent-ring .95s ease-out 2} .calls .agent-logo{animation:agent-hop .5s .1s 2} .talks .agent-logo::before{content:""; position:absolute; inset:0; z-index:-1; border-radius:50%; background:#fff; animation:agent-beat 1.1s ease-out infinite}
-@keyframes agent-ring{from{opacity:.6; transform:none} to{opacity:0; transform:scale(1.3,1.8)}}
-@keyframes agent-hop{40%{transform:translateY(-5px) rotate(-6deg)}} @keyframes agent-beat{from{opacity:.55; transform:none} to{opacity:0; transform:scale(1.45)}}
-.agent-note{display:grid; grid-template-columns:38px minmax(0,1fr) 34px; gap:0 12px; padding:14px 12px 16px 14px} .agent-note header{display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; min-height:28px; padding-top:4px} .agent-who{font-weight:650}
-.agent-live{display:none; align-items:center; gap:6px; padding:1px 9px 1px 8px; border-radius:99px; background:#fff; color:#3a3fae; font-size:.78rem; font-weight:700; line-height:1.5} .fresh .agent-live{display:inline-flex}
-.agent-live::before{content:""; width:7px; height:7px; border-radius:50%; background:currentColor; animation:agent-blink 1.4s ease-in-out infinite} @keyframes agent-blink{50%{opacity:.25}}
+/* The agent that runs the campaign (agent.js): a face in the corner, the balloon of a note that comes in, and all the notes. The face has the right corner.
+   On a small screen it has the left one, because the button "Contents" is at the right. Indigo says that the note is from now: an older balloon has only a tint.
+   Nothing in it moves when no note came. The dock has no size. */
+#dock{position:fixed; z-index:6; right:16px; bottom:22px; font-size:.95rem; --tint:color-mix(in srgb,var(--agent) 9%,#fff); --lift:0 1px 2px rgba(20,20,60,.10),0 10px 34px rgba(20,20,70,.20)} .toc-button #dock{left:18px; right:auto; bottom:16px}
+#dock button{font:inherit; color:inherit; cursor:pointer} #dock :focus-visible{outline:3px solid color-mix(in srgb,var(--agent) 55%,#fff); outline-offset:2px} #dock.calm,#dock.calm *,#dock.calm ::before,#dock.calm ::after{animation:none!important; transition:none!important}
+.agent-face{--disc:var(--agent); --front:#fff; --top:#e6e8fd; --side:#c3c7f5; --mark:var(--agent); position:relative; flex:none; display:block; width:60px; height:60px; border-radius:50%; background:var(--disc)} .agent-face svg{display:block; width:100%; height:100%; overflow:visible}
+.agent-front{fill:var(--front); stroke:var(--front)} .agent-top{fill:var(--top); stroke:var(--top)} .agent-side{fill:var(--side); stroke:var(--side)} .agent-eyes{fill:var(--mark)} .agent-mouth{fill:none; stroke:var(--mark); stroke-linecap:round} .agent-light,.agent-glow{fill:#25c263} .agent-glow{opacity:.28}
+:is(.agent-head,.agent-eyes,.agent-mouth,.agent-glow){transform-box:fill-box; transform-origin:50% 50%} .calls .agent-head{animation:agent-hop .55s var(--ease) 2} .talks .agent-mouth{animation:agent-mouth .34s ease-in-out infinite alternate} .talks .agent-eyes{animation:agent-blink 2.4s .3s infinite} .talks .agent-glow{animation:agent-glow .9s ease-in-out infinite alternate}
+@keyframes agent-hop{40%{transform:translateY(-5px) rotate(-5deg)}} @keyframes agent-mouth{to{transform:scaleY(1.35)}} @keyframes agent-blink{0%,90%,100%{transform:none} 95%{transform:scaleY(.1)}} @keyframes agent-glow{to{opacity:.6; transform:scale(1.35)}}
+/* The logo has its own colors, so its label is white in the two themes. */
+.agent-logo{flex:none; display:inline-grid; place-items:center; width:14px; height:14px} .agent-logo svg{display:block; width:100%; height:100%}
+.agent-tag{display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 8px 0 6px; border-radius:6px; background:#fff; color:#22211f; box-shadow:0 0 0 1px rgba(11,11,11,.14); font-size:.78rem; font-weight:600; line-height:1; white-space:nowrap}
+#dock .agent-open{position:relative; display:block; padding:0; border:0; border-radius:50%; background:none; box-shadow:var(--lift); transition:scale .2s var(--ease)} .agent-open:hover{scale:1.05} .agent-open:active{scale:.96}
+.agent-chip{position:absolute; right:-7px; bottom:-5px; display:grid; place-items:center; width:24px; height:24px; border-radius:7px; background:#fff; box-shadow:0 0 0 1px rgba(11,11,11,.10),0 1px 4px rgba(0,0,0,.22)}
+.agent-unread{position:absolute; top:-4px; right:-4px; min-width:22px; height:22px; padding:0 6px; border-radius:11px; background:var(--ink); color:var(--plane); box-shadow:0 0 0 2px var(--plane); font-size:.8rem; font-weight:700; line-height:22px; text-align:center}
+[data-view=chat] .agent-open svg{display:none} [data-view=chat] .agent-open .agent-face::after{content:""; position:absolute; inset:0; width:14px; height:14px; margin:auto; border:solid #fff; border-width:0 2.6px 2.6px 0; transform:translateY(-4px) rotate(45deg)}
+#dock .goes,#dock .goes *{pointer-events:none} #dock .goes{animation:agent-goes .2s ease-in both} @keyframes agent-goes{to{opacity:0}} @keyframes agent-comes{from{opacity:0; transform:scale(.5)}} @keyframes agent-opens{from{opacity:0; transform:translateY(14px) scale(.9)}}
+@media (prefers-color-scheme:dark){#dock{--tint:#26273f; --lift:0 1px 2px rgba(0,0,0,.5),0 14px 40px rgba(0,0,0,.6)}}
+/* The quote above the words of a note, with a bar at its side: the test that ran when the agent wrote it, and its result. */
+.agent-at{margin:0 0 9px; padding:1px 0 2px 11px; border-left:3px solid color-mix(in srgb,currentColor 55%,transparent); font-size:.88rem; line-height:1.35; overflow-wrap:anywhere} .agent-at b{font-weight:600} .agent-result{display:block; opacity:.84} .agent-result:empty{display:none}
+.agent-top-note .agent-at{margin-bottom:12px} .agent-old .agent-at{margin-bottom:8px; border-color:var(--agent-line); font-size:.82rem} .agent-say p:last-child{margin:0}
+/* The balloon of the last note. */
+.agent-balloon{position:absolute; right:0; bottom:80px; width:348px; padding:13px 16px 14px; border-radius:20px; background:var(--tint); color:var(--ink); filter:drop-shadow(0 1px 1px rgba(20,20,60,.12)) drop-shadow(0 10px 22px rgba(20,20,70,.20)); transform-origin:calc(100% - 30px) calc(100% + 12px); animation:agent-comes .42s var(--ease)} .fresh .agent-balloon{background:var(--agent); color:#fff}
+.agent-balloon::after{content:""; position:absolute; right:20px; bottom:-11px; width:20px; height:12px; background:inherit; clip-path:path('M20 0H2C8 2 13 11 20 12C17 8 18 4 20 0Z')} .agent-balloon header{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin:0 30px 7px 0; font-size:.86rem} .agent-balloon header b{font-size:.95rem; font-weight:650}
+.agent-age{opacity:.78} .fresh .agent-age{display:none} .agent-live{display:none; align-items:center; gap:6px; font-weight:700} .fresh .agent-live{display:inline-flex} .agent-live::before{content:""; width:7px; height:7px; border-radius:50%; background:currentColor}
 /* The words come in as the live text of a model does: in a color, and then in the color of the text. */
-.agent-words{margin:5px 0 0; font-size:1.06rem; line-height:1.45; text-wrap:pretty; overflow-wrap:anywhere} .agent-word{opacity:0; color:#aeb5ff} .agent-word.in{opacity:1; color:inherit; transition:opacity .22s,color .9s .5s}
-.agent-note footer{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:2px 14px; margin-top:10px} .agent-phase{font-size:.86rem; opacity:.8}
-#dock .agent-history{display:inline-flex; align-items:center; gap:7px; min-height:34px; padding:4px 13px; border:1px solid rgba(255,255,255,.42); border-radius:99px; background:none; font-size:.88rem; font-weight:600} #dock :is(.agent-history,.agent-shut):hover{background:rgba(255,255,255,.17)}
-#dock .agent-shut{display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:50%; background:none} .agent-history i,.agent-shut svg{display:block; width:14px; height:14px} :is(.agent-history,.agent-shut) svg{fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
-/* The time until the note closes: OPEN_MS in agent.js. */
-.agent-drain{position:absolute; left:0; right:0; bottom:0; height:3px; background:rgba(255,255,255,.5); transform-origin:0 50%; transform:scaleX(0)} .told .agent-drain{animation:agent-drain 20s linear both} .held .agent-drain,.agent-note:has(:focus-visible) .agent-drain{animation-play-state:paused} @keyframes agent-drain{from{transform:scaleX(1)} to{transform:scaleX(0)}}
-.agent-all{display:flex; flex-direction:column; max-height:min(560px,calc(100dvh - 120px))} .agent-all>header{flex:none; display:grid; grid-template-columns:38px minmax(0,1fr) 34px; gap:0 12px; align-items:center; padding:12px 12px 12px 14px} .agent-all>header small{display:block; font-size:.82rem; line-height:1.35; opacity:.84}
-.agent-scroll{flex:0 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:4px 20px 18px; background:var(--surface); color:var(--ink)} #dock .agent-scroll:focus-visible{outline-color:var(--agent)}
+.agent-words{position:relative; margin:0; font-size:1rem; line-height:1.45; text-wrap:pretty; overflow-wrap:anywhere} .agent-word{opacity:0; color:#8f95e8} .fresh .agent-word{color:#c3c7f5} #dock .agent-word.in{opacity:1; color:inherit} #dock.talks .agent-word.in{transition:opacity .22s,color .4s .2s}
+.agent-dots{display:none; position:absolute; left:1px; top:.5em; gap:5px} .calls .agent-dots{display:flex} .agent-dots b{width:7px; height:7px; border-radius:50%; background:currentColor; animation:agent-dot 1s infinite} .agent-dots b:nth-child(2){animation-delay:.15s} .agent-dots b:nth-child(3){animation-delay:.3s} @keyframes agent-dot{0%,60%,100%{opacity:.4} 30%{opacity:1; transform:translateY(-3px)}}
+#dock .agent-more{min-height:32px; margin:7px 0 -4px -9px; padding:4px 9px; border:0; border-radius:8px; background:none; font-size:.88rem; font-weight:600; text-decoration:underline; text-underline-offset:3px} #dock :is(.agent-more,.agent-shut):hover{background:color-mix(in srgb,currentColor 14%,transparent)}
+#dock .agent-shut{display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:9px; background:none} .agent-shut svg{width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round} .agent-balloon .agent-shut{position:absolute; top:6px; right:6px}
+/* All the notes: the last one is large, and the older ones are balloons below it. */
+.agent-chat{position:fixed; margin:0; right:16px; bottom:98px; display:flex; flex-direction:column; width:392px; height:min(660px,calc(100dvh - 122px)); overflow:hidden; border-radius:20px; background:var(--agent); color:#fff; box-shadow:0 0 0 1px var(--line),var(--lift); transform-origin:calc(100% - 30px) 100%; animation:agent-opens .34s var(--ease)}
+.agent-chat>header{flex:none; display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:0 13px; align-items:start; padding:16px 12px 10px 18px} .agent-chat>header p{margin:3px 0 0; font-size:.86rem; line-height:1.35} .agent-chat h2{display:flex; flex-wrap:wrap; align-items:center; gap:4px 9px; margin:0; font-size:1.12rem; font-weight:650; line-height:1.3; letter-spacing:0; color:inherit}
+.agent-chat .agent-face{--disc:#fff; --front:var(--agent); --top:#b4b9f4; --side:#8f95e8; --mark:#fff; width:52px; height:52px}
+.agent-thread{flex:1; min-height:0; display:flex; flex-direction:column; overflow-y:auto; overscroll-behavior:contain} #dock .agent-thread:focus-visible{outline-offset:-3px} .agent-top-note{padding:4px 22px 22px} .agent-top-note .agent-words{font-size:1.2rem; line-height:1.42}
+.agent-old{flex:1; padding:6px 18px 20px; border-radius:20px 20px 0 0; background:var(--surface); color:var(--ink)} .agent-old h3{margin:18px 0 8px; font-size:.86rem; font-weight:650; color:var(--ink-2)} .agent-old ol{list-style:none; margin:0; padding:0} .agent-old li{display:grid; grid-template-columns:3rem minmax(0,1fr); gap:0 4px; margin-bottom:9px} .agent-old time{padding-top:10px; font-size:.84rem; color:var(--muted)}
+.agent-say{width:fit-content; margin:0; padding:11px 15px 12px; border-radius:5px 18px 18px; background:var(--tint); font-size:.92rem; line-height:1.43; text-wrap:pretty; overflow-wrap:anywhere} .agent-old .agent-tag{margin:5px 0 4px 4px} .agent-chat>footer{flex:none; padding:11px 18px 12px; border-top:1px solid var(--line); background:var(--surface); font-size:.83rem; line-height:1.4; color:var(--muted)}
+.toc-button .agent-balloon{left:0; right:auto; bottom:80px; width:min(360px,calc(100vw - 36px)); transform-origin:28px calc(100% + 12px)} .toc-button .agent-balloon::after{left:18px; right:auto; transform:scaleX(-1)} .toc-button .agent-chat{left:18px; right:auto; bottom:92px; transform-origin:28px 100%} .agent-shade{display:none}
+@media (max-width:760px){.agent-shade{display:block; position:fixed; inset:0; background:rgba(0,0,0,.45)} .toc-button .agent-chat{left:0; right:0; bottom:0; width:auto; height:88dvh; border-radius:22px 22px 0 0; animation-name:agent-sheet} [data-view=chat] .agent-open{visibility:hidden}} @keyframes agent-sheet{from{transform:translateY(100%)}}
+/* The cursor of the agent, in #dock: the mark on the target, the balloon and the arrow. Only the balloon takes the pointer. guide.js gives the places. */
+.guide{position:fixed; inset:0; overflow:hidden; pointer-events:none} .guide>*{position:absolute; left:0; top:0}
+[data-view=points] .agent-open:not(:focus-visible){opacity:0; pointer-events:none}
+.guide-mark{width:0; height:0; opacity:0; transition:opacity .2s} .marks .guide-mark{opacity:1} .guide-mark svg{position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible}
+.guide-mark path{fill:none; stroke:var(--agent-line); stroke-width:3; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1} .marks .guide-mark path{stroke-dashoffset:0; transition:stroke-dashoffset .6s ease-in-out}
+.guide-cursor{width:0; height:0} .guide-cursor svg{position:absolute; left:-2px; top:-2px; width:27px; height:27px; overflow:visible; transform-origin:2px 2px; transition:transform .45s var(--ease)} .guide-cursor path{fill:var(--agent); stroke:#fff; stroke-width:1.8; stroke-linejoin:round}
+[data-side=up] .guide-cursor svg{transform:rotate(45deg)} [data-side=down] .guide-cursor svg{transform:rotate(-135deg)}
+.guide-label{position:absolute; left:17px; top:19px; padding:4px 12px; border-radius:99px; background:var(--agent); color:#fff; font-size:.84rem; font-weight:600; white-space:nowrap; box-shadow:var(--lift); transition:opacity .16s} .says .guide-label{opacity:0}
+.guide-tap{position:absolute; left:-22px; top:-22px; width:44px; height:44px; border:3px solid var(--agent-line); border-radius:50%; opacity:0} .marks .guide-tap{animation:guide-tap .6s ease-out 2} @keyframes guide-tap{from{opacity:.9; transform:scale(.2)} to{opacity:0; transform:scale(1.25)}}
+.guide-tell{width:min(370px,calc(100vw - 24px)); pointer-events:auto} #dock .guide-tell .agent-balloon{position:relative; left:0; right:auto; bottom:0; width:auto; transform-origin:50% 100%} .guide-tell .agent-balloon::after{display:none}
+#dock [data-corner=tl] .agent-balloon{border-top-left-radius:5px; transform-origin:0 0} #dock [data-corner=tr] .agent-balloon{border-top-right-radius:5px; transform-origin:100% 0} #dock [data-corner=bl] .agent-balloon{border-bottom-left-radius:5px; transform-origin:0 100%} #dock [data-corner=br] .agent-balloon{border-bottom-right-radius:5px; transform-origin:100% 100%}
+#dock .guide-show{display:none; align-items:center; gap:7px; min-height:36px; margin:10px 8px 0 0; padding:4px 15px; border:0; border-radius:99px; background:var(--agent); color:#fff; font-size:.9rem; font-weight:650} #dock.fresh .guide-show{background:#fff; color:#3a3fae} #dock .far .guide-show{display:inline-flex}
+.guide-show svg{width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round} .up .guide-show svg{transform:rotate(180deg)}
+#dock .agent-show{min-height:36px; margin:12px 0 0; padding:4px 15px; border:0; border-radius:99px; background:#fff; color:#3a3fae; font-size:.9rem; font-weight:650} #dock .agent-show[hidden]{display:none}
+/* The same notes in a part of the page. */
 .agent-rows h3{margin:16px 0 4px; font-size:.86rem; font-weight:650; color:var(--ink-2)} .agent-rows ol{list-style:none; margin:0; padding:0} .agent-rows li{display:grid; grid-template-columns:3.3rem minmax(0,1fr); padding:10px 0; border-top:1px solid var(--line); font-size:.95rem} .agent-rows time{color:var(--muted)}
-.agent-rows p{margin:0; max-width:84ch; text-wrap:pretty; overflow-wrap:anywhere} .agent-rows small{display:block; margin-top:2px; font-size:.84rem; color:var(--muted)} .agent-rows .agent-logo{display:inline-grid; width:18px; height:18px; margin-right:6px; vertical-align:-4px; box-shadow:0 0 0 1px var(--line)}
-#agent-notes-role{margin:0; font-size:.88rem; color:var(--ink-2)} #dock.calm,#dock.calm *,#dock.calm ::before{animation:none!important; transition:none!important}
-@media (max-width:760px){.agent-pill .agent-age{display:none} .agent-note .agent-who{flex-basis:100%} .agent-note .agent-text{grid-column:2/4; grid-row:1; padding-right:6px} .agent-note .agent-shut{grid-column:3; grid-row:1} .agent-note header{padding-right:30px} .agent-scroll{padding-inline:16px}}
+.agent-rows p{margin:0; max-width:84ch; text-wrap:pretty; overflow-wrap:anywhere} .agent-rows small{display:block; margin-top:2px; font-size:.84rem; color:var(--muted)} .agent-rows .agent-logo{width:18px; height:18px; margin-right:6px; padding:3px; border-radius:5px; background:#fff; vertical-align:-4px; box-shadow:0 0 0 1px var(--line)}
+#agent-notes-role{margin:0; font-size:.88rem; color:var(--ink-2)}
 /* The result (result.js). In the words of a campaign, a bar for each side, and what the statistics say. */
 #result h2{font-size:1.25rem; letter-spacing:-.01em} #result h2 span{margin-left:8px; font-size:.88rem; font-weight:400; letter-spacing:0; color:var(--muted)}
 .compare{display:grid; gap:26px; margin-top:20px}
@@ -251,9 +275,9 @@ section{margin-top:40px}
 #top,#data{transition:opacity .4s}
 body.lost :is(#top,#data){opacity:.4}
 /* A recording that opens. The parts of the step keep their place, with no old data in them. Another campaign has no place yet. */
-body.opening #data>:is(#engine,#charts,#test,#measured){border-radius:12px; background:color-mix(in srgb,var(--ink) 5%,transparent)}
-body.opening:not(.lost,.local) #data>:is(#engine,#charts,#test,#measured){animation:opens 1.6s ease-in-out infinite} @keyframes opens{50%{opacity:.45}}
-body.opening #data>:is(#engine,#charts,#test,#measured)>*{visibility:hidden}
+body.opening #data>:is(#engine,#steps,#charts,#test,#measured){border-radius:12px; background:color-mix(in srgb,var(--ink) 5%,transparent)}
+body.opening:not(.lost,.local) #data>:is(#engine,#steps,#charts,#test,#measured){animation:opens 1.6s ease-in-out infinite} @keyframes opens{50%{opacity:.45}}
+body.opening #data>:is(#engine,#steps,#charts,#test,#measured)>*{visibility:hidden}
 body.opening .phase.open:not(.opens){background:none} .phase.opens{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 body.fresh :is(#top,#data,#toc){display:none}
 #again{font:inherit; font-size:.9rem; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:5px 14px; min-height:36px; cursor:pointer} #again:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
@@ -570,6 +594,60 @@ canvas{display:block; width:100%}
 @media (max-width:760px){.checked .stages{min-height:84px}}
 @media (max-width:599px){#verdict-body>.open-it span{display:none} #verdict-body>.is:is(.right,.wrong) span{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}}  /* the sign and the number are enough */
 
+/* The runs of decode-profile (profile.js): first what the test measures and what each mark is, then a dot for each writing step.
+   A request in the engine (#lanes) has the class `lane` too, so each rule here starts with `.lanes-of`. */
+#steps header{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 20px; min-height:34px} #steps .filter{flex-wrap:wrap; align-items:center; margin:0} #steps .what{margin:6px 0 4px; max-width:84ch; color:var(--ink-2)} #steps .what b{font-weight:650; color:var(--ink)}
+.how{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:14px 28px; margin:18px 0 0; padding:14px 0 0; border-top:1px solid var(--line); font-size:.9rem} .how dt{display:flex; align-items:center; gap:8px; font-weight:650} .how dd{margin:2px 0 0; color:var(--ink-2); line-height:1.4}
+.how i{flex:none; display:block} .how .dot{width:9px; height:9px; border-radius:50%; background:var(--write)} .how .mean{width:3px; height:16px; border-radius:1px; background:var(--ink)} .how :is(.change,.tps){display:none}
+.lanes-of{--lane:minmax(150px,250px) minmax(0,1fr) 74px 74px 92px; margin-top:22px} .lanes-of.alone{--lane:minmax(150px,250px) minmax(0,1fr) 74px 92px} .lanes-of h3{margin:16px 0 2px; font-size:.95rem; font-weight:650}
+.lanes-of .lane{display:grid; margin:0; grid-template-columns:var(--lane); gap:0 14px; align-items:center; min-height:36px; font-size:.9rem; line-height:1.25} .lanes-of .lane>:nth-child(n+3){text-align:right; white-space:nowrap} .lanes-of .lane b{font-weight:650} .lanes-of .lane .bad{color:var(--fail)} .lanes-of .lane .tps,.lanes-of .reference .change{color:var(--ink-2)} .lanes-of .lane .change{font-weight:650} .lanes-of .reference .change{font-weight:400}
+.lanes-of .lane.names{color:var(--ink-2); font-size:.84rem} .lanes-of .lane.names span{font-weight:400} .lanes-of .lane svg{display:block; stroke:none; width:100%; height:34px; overflow:visible} .lanes-of .lane circle{fill:var(--write); fill-opacity:.5} .lanes-of .reference circle{fill:var(--done); fill-opacity:.7} .lanes-of .lane .mean{stroke:var(--ink); stroke-width:3; stroke-linecap:round}
+.lanes-of .ticks .dots{position:relative; height:20px} .lanes-of .ticks i{position:absolute; transform:translateX(-50%); font-style:normal; font-size:.78rem; color:var(--muted); white-space:nowrap}
+#steps .runs{display:flex; gap:2px; margin:10px 0 0} .runs i{flex:1; height:10px; border-radius:2px; background:var(--empty)} .runs .old{background:var(--right)} .runs .now{background:var(--ink)}
+#steps .not{margin:18px 0 0; font-size:.9rem; font-weight:650} .limits{margin:4px 0 0; padding-left:1.2em; max-width:96ch; font-size:.9rem; color:var(--ink-2)} .limits li{margin:2px 0}
+@media (max-width:760px){.lanes-of,.lanes-of.alone{--lane:84px 84px minmax(0,1fr)} .lanes-of .lane{padding:6px 0} .lanes-of .lane>.who{grid-column:1/-1} .lanes-of .lane>.dots{grid-column:1/-1; grid-row:3; margin:2px 10px} .lanes-of .lane>:nth-child(n+3){text-align:left} .lanes-of .lane.names>:nth-child(-n+2),.lanes-of .ticks>:first-child{display:none}}
+
+/* How far each change moves the predictions (predictions.js): a bar for each run, against the noise of the engine. */
+.moves{--lane:minmax(170px,270px) minmax(0,1fr) 92px 92px 104px} .moves rect{fill:var(--read)} .moves .noise rect{fill:var(--done)} .moves .over rect{fill:var(--fail)} .moves .over b{color:var(--fail)} .moves .soft{color:var(--ink-2)}
+.moves .limit{stroke:var(--ink); stroke-width:2; stroke-dasharray:4 3} .moves .zero{stroke:var(--station)} .moves .ticks .top{color:var(--ink); font-weight:650}
+.how :is(.moved,.noise){width:18px; height:10px; border-radius:2px; background:var(--read)} .how .noise{background:var(--done)} .how .rule{width:0; height:16px; border-left:2px dashed var(--ink)}
+#steps .found{margin:20px 0 0; font-size:1.02rem; font-weight:650} #steps .found.over{color:var(--fail)}
+@media (max-width:760px){.moves{--lane:repeat(3,minmax(0,1fr))} .moves .lane>:nth-child(n+3){white-space:normal}}
+
+/* A scenario with tools (scene.js). The path, the details and the conversation have a fixed height and scroll inside, so the page below them stays
+   in its place when another scenario comes. */
+#scene{--path:16.5rem; --more:10.5rem} #scene-now{min-height:1.5em; margin:0 0 14px; line-height:1.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink-2)}
+.scene-top{display:flex; align-items:center; gap:8px} .scene-top h2{flex:1; display:flex; align-items:center; gap:9px; min-width:0; margin:0} .scene-top h2>span:nth-child(2){min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.scene-top em{flex:none; font-style:normal; font-size:.9rem; font-weight:600; color:var(--fail)} .scene-top em.right{color:var(--ok)}
+.scene-top button{flex:none; font:inherit; font-size:.84rem; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:3px 11px; min-height:32px; cursor:pointer} .scene-top button[aria-pressed=true]{background:var(--ink); border-color:var(--ink); color:var(--plane)}
+.badge{flex:none; display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--fail); color:var(--plane)} .badge.right{background:var(--ok)} .badge.half{background:linear-gradient(to right,var(--fail) 50%,transparent 50%); box-shadow:inset 0 0 0 1.5px var(--fail)}
+.badge svg{width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:2.8; stroke-linecap:round; stroke-linejoin:round}
+.part.tool{display:inline-block; width:11px; height:11px; border:1.5px solid var(--ink); border-radius:3px; background:none} #scene-cost{margin:2px 0 8px} #scene-cost b{font-weight:500; color:var(--ink)} #scene-cost .part.think{width:20px; height:4px; border:0; border-radius:2px; background:var(--think)}
+#scene-path,#scene-more,.talk-box{overflow-y:auto} #scene-path{height:var(--path); padding:2px} #scene-more{height:var(--more); margin-top:10px} #scene-talk{height:calc(var(--path) + var(--more) + 10px)} .question .talk-box{max-height:30rem; margin-top:16px}
+:is(#scene-path,#scene-talk).below{-webkit-mask-image:linear-gradient(#000 calc(100% - 2.6em),transparent); mask-image:linear-gradient(#000 calc(100% - 2.6em),transparent)}
+#scene-more:not([hidden]){display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); align-content:start; gap:12px 34px; padding:12px 18px; border-radius:12px; background:color-mix(in srgb,var(--ink) 4%,var(--plane)); font-size:.88rem} #scene-more.below{box-shadow:inset 0 -18px 14px -14px color-mix(in srgb,var(--ink) 22%,transparent)}
+:is(#scene-more,.ended-as,.dialog) h3{margin:0 0 3px; font-size:.84rem; font-weight:500; color:var(--ink-2)} :is(#scene-more,.ended-as,.dialog) :is(p,ul,ol){margin:0 0 6px; white-space:pre-wrap; overflow-wrap:anywhere} :is(#scene-more,.dialog) :is(ul:not(.aims,.tool-names),ol:not(.turns)){padding-left:1.4em}
+:is(#scene-more,.dialog) :is(pre,code){font:.8rem/1.5 var(--model); white-space:pre-wrap; overflow-wrap:anywhere} #scene-more pre{margin:0} .dialog pre{margin:0; padding:8px 12px; border-radius:8px; background:color-mix(in srgb,var(--ink) 5%,var(--plane))} .dialog pre.error{background:color-mix(in srgb,var(--fail) 9%,var(--plane))}
+:is(#scene-more,.dialog) .notes-of{font:.8rem/1.6 var(--model); color:var(--ink-2)}
+:is(#scene-more,.ended-as,.dialog) :is(.aims,.tool-names,.turns),.turns,.walk{list-style:none; padding:0; margin:0} .aims li{display:grid; grid-template-columns:16px minmax(0,1fr); gap:8px; padding:2px 0; margin:0} .aims svg{width:14px; height:14px; margin-top:4px; color:var(--ok); fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round} .aims .no{font-weight:600} .aims .no svg{color:var(--fail)}
+.walk{display:flex; flex-wrap:wrap; align-items:flex-start; row-gap:16px} .walk>li{display:flex; align-items:flex-start; max-width:100%} .stops{display:grid; gap:6px; min-width:0}
+.leg{position:relative; flex:none; height:38px; margin-inline:7px} .leg i{position:absolute; left:0; top:17px; width:100%; height:4px; border-radius:2px; background:var(--think)} .leg.none i{top:18px; height:1.5px; background:var(--station)} .leg small{position:absolute; left:50%; top:22px; transform:translateX(-50%); font-size:.75rem; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums}
+.stop{display:block; width:max-content; max-width:min(240px,calc(100vw - 164px)); min-height:38px; padding:7px 11px; border:1px solid transparent; border-radius:9px; background:var(--surface); color:var(--ink); font:inherit; font-size:.84rem; line-height:1.4; text-align:left; cursor:pointer}
+.stop b{display:flex; align-items:center; gap:7px; font-weight:600} .stop>span:not(.badge){display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; color:var(--ink-2); overflow-wrap:anywhere}
+.stop.call{border-color:color-mix(in srgb,var(--ink) 40%,transparent)} .stop.call :is(b,span){display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap} .stop.call b{font:600 .8rem/1.5 var(--model)} .stop.call>span{font:.76rem/1.5 var(--model)} .stop .back{margin-top:3px; padding-top:3px; border-top:1px solid var(--line)} .stop.bad{border-color:var(--fail)} .stop.bad .back{color:var(--fail)}
+.stop.person{background:color-mix(in srgb,var(--read) 11%,var(--surface))} .stop.answer{background:color-mix(in srgb,var(--write) 11%,var(--surface))} .stop.final{display:flex; align-items:center; gap:8px; background:none}
+.stop:hover{border-color:var(--ink-2)} .stop[aria-pressed=true]{border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink)}
+.dialog{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:18px 36px; font-size:.92rem} .asked-of{display:grid; gap:14px; align-content:start}
+.tool-names{display:flex; flex-wrap:wrap; gap:5px} .tool-names li{margin:0; padding:1px 8px; border:1px solid var(--line); border-radius:6px; font:.76rem/1.6 var(--model); color:var(--muted); overflow-wrap:anywhere} .tool-names .used{border-color:var(--ink); color:var(--ink); font-weight:600}
+.turns{display:grid; gap:12px; align-content:start} .turns>li{display:grid; grid-template-columns:20px minmax(0,1fr); gap:0 10px; margin:0} .turns>li>.part{margin-top:6px} .turns .by{margin:0; font-size:.8rem; color:var(--muted)} .turns .call{font:.84rem/1.6 var(--model)}
+.ended-as{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:12px 34px}
+.scene-so-far{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 16px} #scene-one:not([hidden])+.scene-so-far{margin-top:22px} .scene-so-far span{font-size:.88rem; color:var(--muted); font-variant-numeric:tabular-nums}
+#scene-skills{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr)); gap:12px 30px; margin-top:10px} .skill.wide{grid-column:1/-1} .skill header{display:flex; justify-content:space-between; gap:10px; font-size:.84rem} .skill header b{font-weight:500} .skill header span{color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums} .skill.bad header span{color:var(--fail); font-weight:600}
+.spots{display:flex; flex-wrap:wrap; gap:3px; margin-top:4px} .spots button{flex:1 1 15px; max-width:40px; height:16px; padding:0; border:0; border-radius:2px; background:var(--station); cursor:pointer} .wide .spots button{max-width:none} .spots button:hover:enabled,.spots .open{outline:2px solid var(--ink); outline-offset:1px}
+.spots .wrong,.scene-key .wrong{background:var(--fail)} .spots .half,.scene-key .half{background:linear-gradient(to top,var(--fail) 50%,var(--station) 50%)} .spots .failed{background:none; box-shadow:inset 0 0 0 1px var(--muted)} .spots .wait{background:color-mix(in srgb,var(--empty) 55%,transparent); cursor:default} .spots .now{background:var(--ink); animation:waits 1.6s ease-in-out infinite} body.local .spots .now{animation:none}
+.scene-key{margin-top:12px; padding:0} .scene-key i{width:14px; height:12px; border-radius:2px; background:var(--station)}
+@media (max-width:760px){#scene{--path:22rem; --more:13rem} .scene-top{flex-wrap:wrap} .scene-top h2{flex:1 1 100%} #scene-cost{display:grid; grid-template-columns:max-content minmax(0,1fr); margin:8px 0 10px} #scene-cost>span{white-space:nowrap} .scene-so-far :is(h2,span){flex:1 0 100%} .dialog{grid-template-columns:minmax(0,1fr)}}
+
 .charts{display:grid; grid-template-columns:repeat(3,1fr); gap:28px}
 /* The title and the value have the same height with any value: a change of height moves the chart away from the pointer. A narrow chart has them in two lines. */
 .chart{container-type:inline-size} .chart h2{display:flex; justify-content:space-between; gap:10px; align-items:baseline; white-space:nowrap}
@@ -596,6 +674,7 @@ td{text-align:right; padding:8px 0 8px 18px; border-bottom:1px solid var(--line)
 th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
 th:first-child,td:first-child{padding-left:0}
 td.bad{color:var(--fail); font-weight:600}
+.profile caption{text-align:left; color:var(--ink-2); padding-bottom:6px} .profile :is(th,td):nth-child(2){text-align:right}
 .none:not(.is){color:var(--muted); padding:12px 0; margin:0}
 
 .question{border-bottom:1px solid var(--line)}
@@ -811,6 +890,20 @@ body.local *,body.local *::before,body.local *::after{transition:none!important;
         <span class="unseen" id="verdict-said" aria-live="polite"></span>
       </aside>
     </section>
+    <section id="scene" aria-label="The scenarios of this test" hidden>
+      <p id="scene-now"></p>
+      <div id="scene-one" hidden>
+        <div class="scene-top"><h2 id="scene-name"></h2><button id="scene-view" type="button" hidden></button><button id="scene-hold" type="button" aria-pressed="false">Pause to read</button></div>
+        <div class="stages" id="scene-cost"></div>
+        <div id="scene-path" tabindex="0" role="region" aria-label="The steps of the scenario"></div>
+        <div id="scene-more" tabindex="0" role="region" aria-label="The details of a step"></div>
+        <div id="scene-talk" class="talk-box" tabindex="0" role="region" aria-label="The conversation" hidden></div>
+      </div>
+      <header class="scene-so-far"><h2>Scenarios so far</h2><span id="scene-score"></span></header>
+      <div id="scene-skills"></div>
+      <ul class="key scene-key"><li><i></i>Right</li><li><i class="half"></i>Right in part: half of the points</li><li><i class="wrong"></i>Wrong</li></ul>
+    </section>
+    <section id="steps" aria-label="Time of one writing step" hidden></section>
     <section class="charts" id="charts" aria-label="Speed and memory of this step" hidden></section>
     <section id="mac" hidden></section>
     <div id="track" hidden>
@@ -823,7 +916,7 @@ body.local *,body.local *::before,body.local *::after{transition:none!important;
     </div>
     <section id="result" hidden></section>
     <section id="test" hidden>
-      <h2>Questions of this test</h2>
+      <h2 id="test-title">Questions of this test</h2>
       <p class="sub" id="score"></p>
       <div class="filter" role="group" aria-label="Questions to show"><button id="all"></button><button id="wrong"></button></div>
       <div id="questions"></div>
@@ -910,9 +1003,13 @@ body.local *,body.local *::before,body.local *::after{transition:none!important;
 <script src="/replay.js"></script>
 <script src="/pause.js"></script>
 <script src="/check.js"></script>
+<script src="/scene.js"></script>
 <script src="/cost.js"></script>
 <script src="/speed.js"></script>
+<script src="/profile.js"></script>
+<script src="/predictions.js"></script>
 <script src="/result.js"></script>
+<script src="/guide.js"></script>
 <script src="/agent.js"></script>
 <script>
 'use strict';
@@ -1013,12 +1110,12 @@ function testAt(t) {
   const step = store.data?.step, all = (step?.records ?? []).filter(r => r.kind === 'question' || r.kind === 'case');
   if (!all.length && !step?.questions.length) return null;
   const rows = all.filter(r => (!clock.replay || r.t == null || r.t <= t) && !verdict.hides(r.question)), unit = all[0]?.kind === 'case' ? 'scenario' : 'question';
-  const none = rows.filter(r => r.failed || r.empty).length, count = value => rows.filter(r => !r.failed && !r.empty && (r.correct ?? null) === value).length;
+  const part = rows.filter(r => r.partial && !r.failed).length, none = rows.filter(r => r.failed || r.empty).length, count = value => rows.filter(r => !r.failed && !r.empty && (r.correct ?? null) === value).length;
   const of = step.questions.length || all.at(-1).of || (step.ended == null ? null : all.length);
-  return {rows, unit, done: rows.length, of, right: count(true), wrong: count(false), none, open: count(null),
+  return {rows, unit, done: rows.length, of, right: count(true), wrong: count(false), part, none, open: count(null),
     text: `${fmt(rows.length)}${of ? ` of ${fmt(of)}` : ''} ${unit}${(of ?? rows.length) === 1 ? '' : 's'} ${unit === 'question' ? 'answered' : 'done'}`};
 }
-const countsOf = test => `${fmt(test.right)} right, ${fmt(test.wrong)} wrong${test.none ? `, ${fmt(test.none)} with no answer` : ''}${test.open ? `, ${fmt(test.open)} not graded` : ''}`;
+const countsOf = test => `${fmt(test.right)} right, ${fmt(test.wrong)} wrong${test.part ? ` (${fmt(test.part)} right in part)` : ''}${test.none ? `, ${fmt(test.none)} with no answer` : ''}${test.open ? `, ${fmt(test.open)} not graded` : ''}`;
 const ungraded = test => test.open && !test.right && !test.wrong ? `${fmt(test.open)} not graded` : null;  // a test with no grade has no right answer to count
 
 /* The words at the top. */
@@ -1052,8 +1149,9 @@ function words(t, lanes) {
     if (talk.now) [title, since] = [verdict.title ?? asking(talk.now), null];
   } else if (talk.now && situation?.key !== 'no_data') [title, detail, since] = [verdict.title ?? asking(talk.now), '', null];
   else if (clock.replay) [title, detail, since] = ['Recording of the step', 'This engine reports no live progress.', null];
+  const scenario = scene.now(), parts = [];  // its name is in #scene-now, which has always one line
+  if (scenario) [title, detail, since] = [`Working on scenario ${scenario.question}`, '', null];
   title = rest.title() ?? title;
-  const parts = [];
   const current = clock.replay || (step && store.data.campaign?.current === step.id), test = current && testAt(t);
   let {who, where} = step && current ? placeOfStep(store.data.campaign, step) : {};
   if (current && step?.model && (step.model.known || !who)) {  // the server says the model, and the title of the step can have more words
@@ -1061,8 +1159,10 @@ function words(t, lanes) {
     [who, where] = [step.model.name, [where, ...more].filter(Boolean).join(', ')];
   }
   if (wide.matches && route.view !== 'cards') where = where?.replace(/, \d+ (problems|scenarios)\b/, '');  // the phases are above and say it
-  if (who && /^(Reading|Thinking|Writing)/.test(title)) title = `${who} is ${title[0].toLowerCase()}${title.slice(1)}${/question \d+$/.test(title) && test?.of ? ` of ${fmt(test.of)}` : ''}`;
+  if (who && /^(Reading|Thinking|Writing|Working)/.test(title)) title = `${who} is ${title[0].toLowerCase()}${title.slice(1)}${/(question|scenario) \d+$/.test(title) && test?.of ? ` of ${fmt(test.of)}` : ''}`;
   else if (who && situation?.key === 'load' && !clock.replay) title = `Loading ${who}`;
+  else if (who && title === IDLE && !clock.replay && step.live_text && !step.live)  // the live text starts with the first question
+    title = `${who} is ready. The test prepares its ${test?.done ? 'next' : 'first'} question`;
   else if (who && title === IDLE) title = `${who} has no large request now`;  // the gap between two requests is short: the model stays in its place
   else if (who) parts.push(`${who}.`);
   if (step && current && (clock.replay || situation?.key !== 'dead')) {
@@ -1072,7 +1172,7 @@ function words(t, lanes) {
   }
   const {campaign} = store.data, coming = !clock.replay && campaign?.live && situation?.key === 'checking' && campaign.steps.find(s => s.status === 'pending');
   if (coming) parts.push(`Next: ${nameOf(campaign, coming).full}.`);
-  if (test && !(wide.matches && route.view !== 'cards')) parts.push(verdict.counts ? `${test.text}.` : `${test.text}, ${ungraded(test) ?? `${fmt(test.right)} right`}.`);
+  if (test && !(wide.matches && route.view !== 'cards')) parts.push(verdict.counts || !$('scene').hidden ? `${test.text}.` : `${test.text}, ${ungraded(test) ?? `${fmt(test.right)} right`}.`);
   if (situation?.until && !clock.replay && situation.until > now) parts.push(`At least ${span(situation.until - now)} more.`);
   else if (since != null) parts.push(situation && ['stopped', 'dead', 'done'].includes(situation.key) && !clock.replay ? `Since ${day(since)}.` : `${upper(span(now - since))} in this state.`);
   if (detail) parts.push(detail);
@@ -1138,7 +1238,7 @@ function drawHead() {
 const withData = new Map();  // the campaign and the ids of its steps that have a recording
 const FEW = 6;  // recordings in the list before "Show all"
 const VIEWS = {scroll: 'Scroll', groups: 'Groups', small: 'Small groups', cards: 'Cards', row: 'One row', list: 'List'};  // the page starts with the first one
-const route = {key: null, ready: false, every: false, view: Object.keys(VIEWS)[0], past: null, rest: null, width: 0, center: null};  // past, rest: the campaign whose earlier or later phases are all on the page
+const route = {key: null, ready: false, every: false, view: Object.keys(VIEWS)[0], past: null, rest: null, width: 0, center: null, nodes: new Map()};  // past, rest: the campaign whose earlier or later phases are all on the page. nodes: the phases that the view shows now
 try { if (VIEWS[localStorage.getItem('phases')]) route.view = localStorage.getItem('phases'); } catch { /* this browser keeps nothing: the view holds until the page closes */ }
 const linkTo = (campaign, step) => `#replay=${encodeURIComponent(campaign.id)}/${encodeURIComponent(step.id)}`;
 /* The names in the index are for the people who run the campaign: a visitor does not know the slots and the arms. */
@@ -1164,7 +1264,7 @@ function lookOf(campaign, s, shown, test) {
   if (clock.replay && s.id === shown?.id) return {kind: 'watch', icon: 'play', says: 'You are watching', took};
   if (s.id === campaign.current && campaign.live) {
     const now = s.id === shown?.id ? test : s.answers && {of: s.answers.of, done: doneIn(s.answers)};
-    const far = now?.of ? `${fmt(now.done)} of ${fmt(now.of)} questions` : s.parts_total ? `${fmt(s.parts_done)} of ${fmt(s.parts_total)} parts` : s.parts_done ? `${fmt(s.parts_done)} done` : s.started != null ? `since ${hour(s.started)}` : '';
+    const far = now?.of ? `${fmt(now.done)} of ${fmt(now.of)} ${now.unit ?? 'question'}s` : s.parts_total ? `${fmt(s.parts_done)} of ${fmt(s.parts_total)} parts` : s.parts_done ? `${fmt(s.parts_done)} done` : s.started != null ? `since ${hour(s.started)}` : '';
     return {kind: 'live', icon: 'light', says: `Live${far && `, ${far}`}`, took: far, link: clock.replay ? `#campaign=${encodeURIComponent(campaign.id)}` : null};
   }
   if (s.status === 'interrupted' && rest.lent()?.next === s.id) return {kind: 'held', says: 'Paused', status: 'pending', ended: null};  // it did not fail: it runs again after the pause
@@ -1288,7 +1388,11 @@ function phasesNow(campaign, all) {
   });
 }
 /* The parts of a phase, and its shapes: with everything, narrow, a line of the list, an entry of a group, a card, and only a name. */
-const base = (p, shape, attributes, ...children) => el(p.link ? 'a' : 'div', {class: `phase ${shape}${p.kind}${p.here ? ' open' : ''}`, href: p.link, ...attributes}, ...children);
+function base(p, shape, attributes, ...children) {
+  const node = el(p.link ? 'a' : 'div', {class: `phase ${shape}${p.kind}${p.here ? ' open' : ''}`, href: p.link, ...attributes}, ...children);
+  if (p.id != null) route.nodes.set(p.id, node);  // the phase in the middle of the groups can have two nodes: the larger one comes last
+  return node;
+}
 const trackOf = (p, ...over) => el('span', {class: 'track', 'aria-hidden': 'true'}, barOf(p.tally, p.part), ...over);
 const goOf = p => p.link ? el('span', {class: 'go', 'aria-hidden': 'true'}, icon('play'), el('span', {class: 'time'}, p.go)) : null;
 const farIn = p => farOf(p.steps, p.part);
@@ -1426,6 +1530,7 @@ function drawPhases(campaign, all) {
   for (const name of Object.keys(VIEWS)) box.classList.toggle(`as-${name}`, name === route.view);
   box.classList.toggle('with-speeds', phases.some(p => p.speeds));
   box.style.removeProperty('--slim');
+  route.nodes = new Map();
   box.replaceChildren(...(phases.length ? addResult(campaign, DRAW[route.view](phases, keep, campaign), keep) : []));
   const center = phases.length && route.view === 'scroll' ? `${campaign.id}/${outcome.on() ? 'result' : (phases.find(p => p.watch) ?? phases[currentOf(phases)]).id}` : null;
   const place = center && `${center} ${route.width}`;  // the row stays where a person moved it, until the phase or the width changes
@@ -1463,8 +1568,9 @@ const shortOf = c => c?.name ?? c?.title ?? '';
 const inTracker = c => ({href: `${TRACKER}#q=${encodeURIComponent(`id:${c.id}`)}`, target: '_blank', rel: 'noopener noreferrer'});
 function needsOf(c) {  // what must happen before the campaign can run
   const has = word => c.waiting_for.includes(word), after = has('campaign') ? `after ${c.after.join(' and ') || 'another campaign'}` : '';
-  const needs = [has('user') && el('b', {}, 'a decision'), has('scripts') && 'scripts', has('install') && 'installation'].filter(Boolean);
-  if (!needs.length) return el('span', {class: 'needs'}, after ? upper(after) : c.waiting_for.length ? 'Not ready' : 'Ready to run');
+  const needs = [(has('user') || c.readiness === 'approval') && el('b', {}, 'a decision'), has('scripts') && 'scripts', has('install') && 'installation'].filter(Boolean);
+  if (c.readiness === 'ready') return el('span', {class: 'needs'}, el('b', {}, 'Ready to start'));
+  if (!needs.length) return el('span', {class: 'needs'}, after ? upper(after) : 'In preparation');
   return el('span', {class: 'needs'}, 'Needs ', ...[...needs, after].filter(Boolean).flatMap((word, i) => i ? [', ', word] : [word]));
 }
 const placeOf = c => c.place == null ? icon('wait') : el('span', {class: 'place'}, String(c.place));
@@ -1700,10 +1806,11 @@ const SQUARES = [64, 128, 256, 512], DOTS = [1, 2, 5, 10, 20, 50, 100, 200, 500,
 const LIVE_DOTS = [1, 2, 3, 4, 5, 8, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, ...DOTS.filter(n => n > 150)];  // small steps: the dots of now come as fast as they can
 const LANE = {read: ['read', 'Reading'], write: ['write', 'Writing'], wait: ['wait', 'Waiting'], done: ['right', 'Finished'], free: ['wait', 'Free']};
 const middle = values => { const v = [...values].sort((a, b) => a - b), n = v.length; return n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2; };
-/* The median answer until this time: of the test, or of the requests that ended when the step has no test. Fewer than three answers have none. */
+/* The median answer until this time: of the test, or of the requests that ended when the step has no test. Fewer than three answers have none.
+   A request with `at_least` is not in it: the samples do not have the end of its answer. */
 function medianAt(t) {
   const test = testAt(t)?.unit === 'question' ? testAt(t) : null;  // a scenario has many requests
-  const sizes = test ? test.rows.map(r => r.output).filter(n => n != null) : store.data.step.requests.filter(r => r.end != null && r.end <= t).map(r => r.points.at(-1)[2]);
+  const sizes = test ? test.rows.map(r => r.output).filter(n => n != null) : store.data.step.requests.filter(r => r.end != null && r.end <= t && !r.at_least).map(r => r.points.at(-1)[2]);
   return sizes.length < 3 ? null : {tokens: middle(sizes), of: test ? 'test' : 'step'};
 }
 const strip = {key: null, unit: 1, at: 0, moving: false};  // unit: the tokens of one dot on the screen, which goes to its new value in half a second
@@ -1788,7 +1895,8 @@ function drawLane(L, r, t, most, last) {
     L.node.setAttribute('class', `lane ${phase}`); L.s.replaceChildren(sign(LANE[phase][0])); motion.word(L.b, LANE[phase][1]);
   }
   motion.number(L.reads, !r ? '' : done < r.prompt - 20 ? `${fmt(done)} of ${fmt(r.prompt)} tokens` : `${fmt(r.prompt)} tokens read`);
-  motion.number(L.out, [written >= 1 && `${fmt(Math.floor(written))} tokens written`, times, cached >= 1024 && `${fmt(cached)} from the cache`].filter(Boolean).join(', '));
+  const least = phase === 'done' && !most.tokens && r.at_least;
+  motion.number(L.out, [written >= 1 ? `${least ? 'at least ' : ''}${fmt(Math.floor(written))} tokens written` : least && 'answer not measured', times, cached >= 1024 && `${fmt(cached)} from the cache`].filter(Boolean).join(', '));
 }
 function drawLanes(t, lanes) {
   const {requests, engine, short_requests, more_requests, live} = store.data.step, talks = !$('talk').hidden;
@@ -1941,19 +2049,32 @@ const TABLES = {
     ['First token', r => r.failed ? 'failed' : secs(r.ttft_ms)], ['Answer tokens', r => fmt(r.output)], ['Writing speed', r => r.write_tps == null ? '' : `${fmt(r.write_tps)} tokens/s`]],
   tool: [['Session', r => r.session], ['Tool', r => r.tool ?? 'none'], ['Turn', r => fmt(r.turn)], ['Prompt tokens', r => fmt(r.prompt)], ['From the cache', share],
     ['Result', r => r.failed ? 'failed' : r.correct == null ? '' : r.correct ? 'right' : 'wrong']],
+  predictions: [['What ran', r => r.group ? `${r.group}: ${r.side ?? ''}` : r.side], ['Distance (KL)', r => r.failed ? 'failed' : predictions.distance(r)], ['Same first choice', r => predictions.same(r)]],
   case: [['Scenario', r => r.case], ['Result', r => r.failed ? 'no answer' : r.correct == null ? '' : r.correct ? 'right' : r.partial ? 'wrong, right in part' : 'wrong'],
     ['Requests', r => fmt(r.turns)], ['Prompt tokens', r => fmt(r.prompt)], ['Answer tokens', r => fmt(r.output)], ['Time', r => r.time_s == null ? '' : span(r.time_s)]],
 };
+/* The runs of decode-profile: a line for each side and a column for each number of rows. Two runs of the same give their mean. */
+function profileTable(runs) {
+  const nameOfRun = r => r.group ? `${r.group}: ${r.side ?? ''}` : r.side, sides = [...new Set(runs.map(nameOfRun))], sizes = [...new Set(runs.map(r => r.rows))].sort((a, b) => a - b);
+  return el('table', {class: 'profile'}, el('caption', {}, 'Time of one writing step, in milliseconds. Less is better. In each step, the model checks a fixed number of tokens.'),
+    el('thead', {}, el('tr', {}, el('th', {}, 'What ran'), ...sizes.map(n => el('th', {}, `${fmt(n)} token${n === 1 ? '' : 's'}`)))),
+    el('tbody', {}, ...sides.map(side => el('tr', {}, el('td', {}, side ?? ''), ...sizes.map(n => {
+      const own = runs.filter(r => nameOfRun(r) === side && r.rows === n), good = own.filter(r => !r.failed && r.wall_ms != null);
+      if (!good.length) return el('td', {class: own.length ? 'bad' : null}, own.length ? 'failed' : '');
+      return el('td', {}, `${(good.reduce((sum, r) => sum + r.wall_ms, 0) / good.length).toFixed(2)}${good.length > 1 ? `, mean of ${fmt(good.length)}` : ''}`);
+    })))));
+}
 function drawTables(t) {
-  const {records, other_records} = store.data.step, shown = records.filter(r => r.kind !== 'question').filter(r => !clock.replay || r.t == null || r.t <= t).reverse();
+  const {records, other_records} = store.data.step, shown = records.filter(r => r.kind !== 'question' && !(r.kind === 'case' && r.question != null)).filter(r => !clock.replay || r.t == null || r.t <= t).reverse();
   $('tables').replaceChildren(...Object.entries(TABLES).filter(([kind]) => shown.some(r => r.kind === kind)).map(([kind, columns]) =>
     el('table', {}, el('thead', {}, el('tr', {}, ...columns.map(c => el('th', {}, c[0])))),
       el('tbody', {}, ...shown.filter(r => r.kind === kind).map(r => el('tr', {}, ...columns.map(c => {
         const value = c[1](r) ?? '';
         return el('td', {class: /^(failed|wrong|no answer)/.test(value) ? 'bad' : null}, value);
-      })))))));
+      })))))), ...(shown.some(r => r.kind === 'profile') ? [profileTable(shown.filter(r => r.kind === 'profile').reverse())] : []));
+  const nothing = store.data.step.server === false ? 'This step uses no model server. It has no result yet that this page can read.' : 'No measurement has finished yet.';
   const other = other_records ? `${fmt(other_records)} record${other_records > 1 ? 's' : ''} of another kind.` : '';
-  text($('none'), shown.length ? other : other || 'No measurement has finished yet.');
+  text($('none'), shown.length ? other : other || nothing);
   $('none').hidden = !$('none').textContent;
   $('measured').hidden = !shown.length && !other && !!testAt(t);
 }
@@ -1971,6 +2092,7 @@ function questionRow(number) {
 async function openQuestion(row) {
   if (!row.node.open || row.seen === row.result) return;
   const answered = row.seen = row.result, key = rows.key, [campaign, step] = key;
+  if (rows.unit === 'scenario' && !answered) return row.body.replaceChildren(el('p', {class: 'facts'}, 'The texts of this scenario come when it ends.'));
   const failed = () => { row.seen = undefined; row.body.replaceChildren(el('p', {}, 'The text did not load. Close the question and open it again.')); };
   let data;
   try {
@@ -1980,7 +2102,7 @@ async function openQuestion(row) {
   if (rows.key !== key || row.seen !== answered) return;  // another step, or the answer came in the meantime
   if (!data) return failed();
   row.data = data;
-  showTexts(row);
+  if (data.scenario) row.body.replaceChildren(...scene.block(data.scenario)); else showTexts(row);
 }
 const trimmed = (text, code) => code ? text?.trimEnd().replace(/^### Question:\s*/, '').replace(/### Answer: \(use the provided format with backticks\)$/, '') : text;
 function questionNodes(text, code) {  // the question of the live text
@@ -2034,13 +2156,15 @@ function place(root, nodes) {  // to move a node takes the focus away
 }
 function drawQuestions(t) {
   const test = testAt(t), {campaign, situation, step} = store.data;
-  $('test').hidden = test?.unit !== 'question';
+  $('test').hidden = !test || (test.unit === 'scenario' && !step.skills?.length);  // another test with tasks has only its table
   if ($('test').hidden) return;
   text($('score'), `${test.text}: ${countsOf(test)}.`);
   if (rows.key?.join() !== [campaign.id, step.id, step.started].join()) Object.assign(rows, {key: [campaign.id, step.id, step.started], nodes: new Map()});
   rows.test = test.rows.at(-1)?.test ?? null;
-  const known = new Map(step.questions.map(q => [q.question, q])), done = new Map(test.rows.map(r => [r.question, r]));
-  const numbers = known.size ? [...known.keys()] : Array.from({length: test.of ?? 0}, (_, i) => i + 1);
+  const unit = rows.unit = test.unit, scenario = unit === 'scenario' ? scene.now() : null;
+  text($('test-title'), `${upper(unit)}s of this test`);
+  const known = new Map(unit === 'scenario' ? [...test.rows, ...scenario ? [scenario] : []].map(r => [r.question, {name: r.name, detail: r.skill}]) : step.questions.map(q => [q.question, q])), done = new Map(test.rows.map(r => [r.question, r]));
+  const numbers = unit === 'scenario' ? step.skills.flatMap(([, own]) => own).sort((a, b) => a - b) : known.size ? [...known.keys()] : Array.from({length: test.of ?? 0}, (_, i) => i + 1);
   const left = numbers.filter(n => !done.has(n));
   const goes = clock.replay ? t < clock.end : step.ended == null && campaign.live && campaign.current === step.id;
   const writes = goes && (clock.replay || ['measure', 'no_engine'].includes(situation?.key));
@@ -2049,8 +2173,8 @@ function drawQuestions(t) {
     if (!rows.nodes.has(number)) rows.nodes.set(number, questionRow(number));
     const row = rows.nodes.get(number), r = done.get(number) ?? null, now = writes && number === first[0], q = known.get(number);
     const state = r ? r.failed || r.empty ? 'failed' : r.correct == null ? 'open' : r.correct ? 'right' : 'wrong' : now ? 'now' : 'wait';
-    const said = {failed: r?.empty ? 'No answer' : 'Failed', open: 'Not graded', right: 'Right', wrong: 'Wrong', now: 'Answering now'}[state] ?? (first.includes(number) ? 'Next' : goes ? 'Waiting' : 'No answer');
-    const iconSays = state === 'right' || state === 'wrong', cost = [iconSays ? '' : said, r?.cut ? 'cut at the limit' : '', r?.output == null ? '' : `${fmt(r.output)} tokens`, r?.time_s == null ? '' : span(r.time_s)];
+    const said = {failed: r?.empty ? 'No answer' : 'Failed', open: 'Not graded', right: 'Right', wrong: 'Wrong', now: unit === 'scenario' ? 'Running now' : 'Answering now'}[state] ?? (first.includes(number) ? 'Next' : goes ? 'Waiting' : 'No answer');
+    const iconSays = state === 'right' || state === 'wrong', cost = [iconSays ? '' : said, r?.cut ? 'cut at the limit' : '', r?.partial ? 'right in part' : '', r?.calls == null ? '' : `${fmt(r.calls)} call${r.calls === 1 ? '' : 's'}`, r?.output == null ? '' : `${fmt(r.output)} tokens`, r?.time_s == null ? '' : span(r.time_s)];
     if (row.state !== said) {
       row.state = said;
       row.parts[1].setAttribute('title', said);
@@ -2076,18 +2200,18 @@ function drawQuestions(t) {
   const all = $('questions').children.length, key = `${campaign.id}/${step.id}`;  // a click on the button is for one test
   $('questions').classList.toggle('few', rows.every !== key);
   $('every').hidden = rows.every === key || all <= 10;
-  text($('every'), `Show all ${fmt(all)} questions`);
+  text($('every'), `Show all ${fmt(all)} ${unit}s`);
   $('every').onclick = () => { rows.every = key; draw(true); };
   $('nowrong').hidden = !rows.wrong || wrong.length > 0;
   $('rest').hidden = rows.wrong || !rest.length;
   const one = rest.length === 1;
-  text($('more'), `${fmt(rest.length)} ${goes ? 'more ' : ''}question${one ? '' : 's'} ${goes ? one ? 'waits' : 'wait' : one ? 'has no answer' : 'have no answer'}`);
+  text($('more'), `${fmt(rest.length)} ${goes ? 'more ' : ''}${unit}${one ? '' : 's'} ${goes ? one ? 'waits' : 'wait' : one ? 'has no answer' : 'have no answer'}`);
 }
 
 for (const [id, only] of [['all', false], ['wrong', true]]) $(id).onclick = () => { rows.wrong = only; draw(true); };
 
 /* The contents. The address has the state of the page after #, so a click moves the page and does not change the address. */
-const wide = matchMedia('(min-width:1100px)'), PARTS = {pause: 'Pause', engine: 'Live', charts: 'Speed', mac: 'The Mac now', track: 'Phases', result: 'Result', test: 'Questions', measured: 'Measurements', recordings: 'Recordings', 'agent-notes': 'Agent Notes', pauses: 'Pauses', tech: 'Technical Details', others: 'Other Campaigns'};
+const wide = matchMedia('(min-width:1100px)'), PARTS = {pause: 'Pause', engine: 'Live', scene: 'Last scenario', steps: 'Writing steps', charts: 'Speed', mac: 'The Mac now', track: 'Phases', result: 'Result', test: 'Questions', measured: 'Measurements', recordings: 'Recordings', 'agent-notes': 'Agent Notes', pauses: 'Pauses', tech: 'Technical Details', others: 'Other Campaigns'};
 let aim = null;  // the part that the person chose: the page can be too short to put it at the top
 const showContents = on => { $('toc').classList.toggle('shown', on); $('toc-open').setAttribute('aria-expanded', on); };
 const contents = Object.entries(PARTS).map(([id, name]) => {
@@ -2108,9 +2232,12 @@ function drawContents(t) {
   const {campaign, step} = store.data, test = testAt(t), phases = campaign ? phasesOf(campaign) : [], done = doneOf(phases);
   const speed = step && charts[1].rows(step).findLast(p => p[0] <= t && p[1] != null)?.[1], n = campaign ? recordingsOf(campaign, campaign.steps).length : 0;
   const values = {engine: !test?.of ? '' : test.done >= test.of ? `${fmt(test.of)} ${test.unit}${test.of === 1 ? '' : 's'}` : `${upper(test.unit)} ${fmt(Math.min(test.done + 1, test.of))} of ${fmt(test.of)}`, charts: speed == null ? '' : `${fmt(speed)} tokens/s`, track: `${done} of ${phases.length} done`, result: campaign?.closed ? 'Final' : 'Partial',
-    test: test ? ungraded(test) ?? `${fmt(test.right)} right, ${fmt(test.wrong)} wrong` : '', recordings: n ? `${fmt(n)} to watch` : '', 'agent-notes': $('agent-notes-brief').textContent};
+    scene: scene.last, test: test ? ungraded(test) ?? `${fmt(test.right)} right, ${fmt(test.wrong)} wrong` : '', recordings: n ? `${fmt(n)} to watch` : '', 'agent-notes': $('agent-notes-brief').textContent};
   for (const c of contents) { c.button.hidden = $(c.id).hidden; text(c.value, values[c.id] ?? ''); }
+  text(contents.find(c => c.id === 'test').label, test?.unit === 'scenario' ? 'Scenarios' : PARTS.test);
   text(contents.find(c => c.id === 'engine').label, clock.replay ? 'Recording' : campaign?.live ? 'Live' : 'Last test');
+  text(contents.find(c => c.id === 'charts').label, drawn.blank ? 'Memory' : PARTS.charts);
+  text(contents.find(c => c.id === 'steps').label, step && predictions.has(step) ? 'Predictions' : PARTS.steps);
   text(contents.find(c => c.id === 'mac').label, clock.replay ? 'The Mac' : PARTS.mac);
   markContents();
 }
@@ -2163,8 +2290,8 @@ function draw(force) {
   $('mode').classList.toggle('quiet', !clock.replay && ['no_data', 'paused'].includes(data.situation?.key));
   if (!document.body.classList.contains('lost')) { text($('say'), title); drawSub(where, sub); drawModel(named); document.title = `${over ? RESULT : title} | Benchmark Campaign`; }
   text($('when'), engineTitle(t)); $('when').hidden = !$('talk').hidden;
-  rest.draw(force); agent.draw(force);
-  if (same) { drawn.second = second; return; }
+  rest.draw(force);
+  if (same) { drawn.second = second; agent.draw(force); return; }
   const count = step ? step.speed.findLastIndex(p => p[0] <= t) + step.memory.findLastIndex(p => p[0] <= t) : 0;
   const seen = step ? step.records.filter(r => r.t == null || r.t <= t).length : 0;
   const slow = force || drawn.revision !== revision || drawn.count !== count || drawn.seen !== seen || innerWidth !== drawn.width;
@@ -2179,18 +2306,19 @@ function draw(force) {
     drawTech();
     drawOthers();
     if (test) {
-      const silent = !step.engine && (step.ended != null || data.situation?.key === 'no_engine'), blank = silent && !textsOf(step).length;  // an engine with no live progress has only the speeds of its records
-      $('charts').className = `charts${blank ? ' one-of' : ''}`;
+      const silent = step.server === false || !step.engine && (step.ended != null || data.situation?.key === 'no_engine'), blank = silent && !textsOf(step).length;  // an engine with no live progress has only the speeds of its records
+      $('charts').className = `charts${blank ? ' one-of' : ''}`; drawn.blank = blank;
       for (const c of charts) if (c.svg.clientWidth) drawChart(c, t);
-       drawTables(t); drawQuestions(t);
-    } else $('test').hidden = true;
-    drawContents(t);
+      profile.draw(step, t); predictions.draw(step, t); drawTables(t); drawQuestions(t);
+    } else $('test').hidden = $('steps').hidden = true;
   }
+  agent.draw(force);  // after the parts that a note can point at
+  if (slow) drawContents(t);
   if (clock.replay) {
     $('seek').value = t;
     text($('clock'), `${clockText(parts.before + t - clock.start)} of ${clockText(parts.before + clock.end - clock.start + parts.after)}`);
   }
-  drawn = {t, revision, count, seen, second, width: innerWidth, now: data.situation?.key};
+  drawn = {t, revision, count, seen, second, width: innerWidth, now: data.situation?.key, blank: drawn.blank};
 }
 function drawTalk(seconds) {
   const {campaign, step, situation} = store.data ?? {};
@@ -2202,7 +2330,7 @@ let before = performance.now();
 function frame(now) {
   const seconds = Math.min(1, (now - before) / 1000);
   before = now;
-  try { clock.tick(seconds); drawTalk(seconds); verdict.draw(seconds); draw(); enter.draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
+  try { clock.tick(seconds); drawTalk(seconds); verdict.draw(seconds); scene.draw(); draw(); guide.draw(); enter.draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
 }
 function schedule() {  // without motion, one look in a second is enough
   if (still() && !(clock.replay && clock.playing)) setTimeout(() => requestAnimationFrame(frame), 1000);
@@ -2293,7 +2421,7 @@ async function startReplay(campaign, step, mine) {
   clock.end = Math.max(s.ended ?? -Infinity, ...(times.length ? [lastSample(s)] : []), clock.start + 1);
   clock.t = clock.start;
   $('seek').min = clock.start; $('seek').max = clock.end;
-  drawn = {}; thoughts.clear(); talk.reset(); replayed.reset(); verdict.reset();
+  drawn = {}; thoughts.clear(); talk.reset(); replayed.reset(); verdict.reset(); scene.reset();
   found(); store.put(data); more(); enter.comes();
   $('play').disabled = $('seek').disabled = false;
   setPlaying(true);
@@ -2313,7 +2441,7 @@ function go() {
   if (!starts) enter.leaves();
   source?.close(); source = null; calm();
   document.body.classList.remove('ended');
-  store.data = null; drawn = {}; thoughts.clear(); talk.reset(); replayed.reset(); verdict.reset(); agent.reset();
+  store.data = null; drawn = {}; thoughts.clear(); talk.reset(); replayed.reset(); verdict.reset(); scene.reset(); agent.reset();
   const [, kind, rest] = location.hash.match(/^#(replay|campaign)=(.+)$/) ?? [], [campaign, step] = (rest ?? '').split('/').map(decodeURIComponent);
   named = kind ? campaign : null;
   clock.replay = kind === 'replay';
@@ -2442,13 +2570,14 @@ async function look() {
 addEventListener('hashchange', go);
 addEventListener('online', () => { if (!clock.replay && failures) connect(wanted); });
 addEventListener('resize', () => draw(true));
+document.addEventListener('scroll', () => { if (still()) guide.draw(); }, {passive: true, capture: true});  // without motion, the next picture comes only after a second
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { listen(); look(); } });
 setInterval(listen, 5000);
 setInterval(count, 500);
 setInterval(look, LOOK_MS);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });
 $('talk-hold').onclick = () => { talk.toggle(); if (clock.replay) setPlaying(!talk.held); }; $('talk-open').onclick = talk.expand; $('talk-all').onclick = talk.whole;
-$('talk-open').prepend(icon('down')); verdict.listen(); agent.listen();
+$('talk-open').prepend(icon('down')); verdict.listen(); scene.listen(); addEventListener('resize', scene.resize); agent.listen();
 for (const id of ['recordings-brief', 'agent-notes-brief', 'pauses-brief', 'tech-brief', 'others-brief']) $(id).after(icon('down'));
 setSpeed(30); colors(); layout(); enter.listen(); go(); schedule();
 </script>

@@ -8,6 +8,11 @@ on:
       # The inputs of the campaign tracker, which the workflow builds.
       - 'bench/*/campaign.yaml'
       - 'bench/backlog.yaml'
+      # The plan, the scripts and the records of the weights say if a campaign is ready to start.
+      - 'bench/*/*.md'
+      - 'bench/*/scripts/**'
+      - 'tools/scripts/rig-weights.tsv'
+      - 'tools/scripts/rig-drivers/manifest.tsv'
       - 'tools/campaigns/**'
       - 'tools/reports/stacks.yaml'
       # The frame of the tracker, which is the frame of every public page.

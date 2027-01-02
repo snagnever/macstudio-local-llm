@@ -132,6 +132,17 @@ def test_an_engine_with_no_status_page(campaign):
     assert situation(campaign.step(), last=now + 20, now=now + 20, engine=False)["key"] == "no_engine"
 
 
+def test_sushi_has_live_progress(campaign):
+    """Sushi 2.0.0 has another status page than Splash, and the page said that it had no progress."""
+    now, samples = time.time(), lines("sushi-status.jsonl")[:12]
+    campaign.step(stage_since=now - 90)
+    rows = [{**row, "t": now - 5 * (len(samples) - 1 - i)} for i, row in enumerate(samples)]
+    (campaign.dir / FILES["engine_status"]).write_text("".join(json.dumps(row) + "\n" for row in rows))
+    data = reader.View().snapshot()
+    assert data["situation"]["key"] == "measure" and data["step"]["engine"]
+    assert data["step"]["requests"][0]["points"][-1][1:] == [16384, 0]
+
+
 def test_before_the_first_sample_nothing_is_said_about_the_engine(campaign):
     found = situation(campaign.step(), last=time.time(), engine=False)
     assert (found["key"], found["detail"]) == ("measure", "")
@@ -620,6 +631,124 @@ def test_the_count_of_a_test_with_scenarios(campaign):
     assert reader.campaign_state("alpha")["campaign"]["steps"][0]["answers"] == {"right": 2, "wrong": 2, "none": 1, "open": 0, "of": 5}
 
 
+def scenario(n, status, **fields):
+    """The line that tool-eval-bench writes at the end of a scenario."""
+    return {"event": "scenario_result", "scenario_id": f"TC-{n:02}", "status": status, "points": 2, "index": n - 1, "total": 112,
+            "duration_seconds": 44.5, **fields}
+
+
+@pytest.fixture
+def scenarios(campaign):
+    """A step of tool_eval.py that runs: its records come only at its end."""
+    campaign.step(started=1000.0, parts={"scenarios": {"plan": [], "done": 3, "current": "TC-04", "total": 112, "resumes": True}})
+    (campaign.dir / "logs/lines").mkdir(exist_ok=True)
+    with (campaign.dir / FILES["line_log"]).open("a") as f:
+        f.write(">>> ready after 1.0 s\n")
+    campaign.add("line_log", {"event": "scenario_start", "scenario_id": "TC-01", "title": "Direct Match", "category": "A", "index": 0, "total": 112},
+                 scenario(1, "pass"), scenario(2, "partial"), scenario(3, "fail", wall_end=1200.0))
+    return campaign
+
+
+def test_a_scenario_has_its_result_before_the_end_of_the_test(scenarios):
+    shown = reader.View().snapshot()
+    assert shown["campaign"]["steps"][0]["answers"] == {"right": 1, "wrong": 2, "none": 0, "open": 0, "of": 112}
+    records = shown["step"]["records"]
+    assert [(r["kind"], r["test"], r["case"], r["correct"], r["partial"], r["time_s"], r["of"], r["t"]) for r in records] == [
+        ("case", "tool-eval-bench", "TC-01", True, False, 44.5, 112, None), ("case", "tool-eval-bench", "TC-02", False, True, 44.5, 112, None),
+        ("case", "tool-eval-bench", "TC-03", False, False, 44.5, 112, 1200.0)]
+    assert shown["step"]["other_records"] == 0 and [(r["question"], r["name"], r["skill"]) for r in records][0] == (1, "Direct Match", "Tool selection")
+
+
+TRACE = {"raw_response": "model=m\nscenario=TC-04 Units\nprompt=Which\nunits?\n\nassistant=starting\navailable_tools=get_weather, send_email\ntool_choice=auto\n"
+         "assistant_turn_1=[tool_calls_only]\nassistant_reasoning_1=Look first.\ntool_calls_requested=get_weather, get_weather\n"
+         "tool_call=get_weather {\"city\": \"Paris\"}\ntool_call=get_weather {\"city\": \"Rome\"}\ntool_result={\"city\": \"Paris\", \"days\": [1, 2]}\n"
+         "tool_result={\"error\": \"No such city\"}\nassistant_turn_2=Which one?\nuser_follow_up_1=Paris.\nassistant_turn_3=It is 8 C.\n\n- cold\n"
+         "final_answer=It is 8 C.\nverdict=partial\nsummary=x\nnote=y",
+         "expected": "Use the units.", "turn_ms": [1500.4, 300, 900], "summary": "It read /Users/me/x.", "turns": 3, "prompt_tokens": 90, "completion_tokens": 20,
+         "note": "Milestones: ✓ read the weather; ✗ used the units"}
+
+
+@pytest.mark.parametrize("ended", [False, True])
+def test_the_texts_of_a_scenario(scenarios, ended):
+    """The log has them right after the scenario, and the records at the end."""
+    if ended:
+        scenarios.add("records", {**TRACE, "benchmark": "tool-eval-bench", "case_id": "TC-04", "category": "B", "status": "partial", "correct": False,
+                                  "elapsed_s": 44.5, "wall_end": 1300.0})
+        scenarios.state.end_step("b1", 0)
+    else:
+        scenarios.add("line_log", scenario(4, "partial", category="B", wall_end=1300.0, trace=TRACE))
+    found = reader.question("alpha", "b1", 4)["scenario"]
+    steps = found.pop("steps")
+    assert found == {"name": "Units", "skill": "Parameter precision", "state": "half", "ask": "Which\nunits?", "tools": ["get_weather", "send_email"],
+                     "want": "Use the units.", "did": "It read x.", "goals": [[True, "read the weather"], [False, "used the units"]],
+                     "time_s": 44.5, "read": 90, "written": 20, "grader": None}
+    assert [step["by"] for step in steps] == ["model", "model", "person", "model"]
+    assert steps[0] == {"by": "model", "time_s": 1.5, "think": "Look first.", "say": "", "calls": [
+        {"tool": "get_weather", "input": {"city": "Paris"}, "gave": '{"city": "Paris", "days": [1, 2]}', "brief": "days: 2", "error": False},
+        {"tool": "get_weather", "input": {"city": "Rome"}, "gave": '{"error": "No such city"}', "brief": "No such city", "error": True}]}
+    assert steps[2] == {"by": "person", "say": "Paris."} and steps[3]["say"] == "It is 8 C.\n\n- cold" and steps[3]["time_s"] == 0.9
+
+
+def test_a_scenario_with_no_texts(scenarios):
+    """An older tool_eval.py writes only the result in the log."""
+    found = reader.question("alpha", "b1", 3)["scenario"]
+    assert (found["state"], found["steps"], found["ask"], found["want"]) == ("wrong", [], None, None)
+    assert reader.question("alpha", "b1", 4) is None
+
+
+def test_the_scenario_of_now_and_the_map(scenarios):
+    view = reader.View()
+    step = view.snapshot()["step"]
+    assert step["scenario"] is None
+    assert [name for name, _ in step["skills"]][-1] == "Hard mode" and sorted(n for _, ns in step["skills"] for n in ns) == list(range(1, 113))
+    scenarios.add("line_log", {"event": "scenario_start", "scenario_id": "TC-04", "title": "Units", "category": "B", "index": 3, "total": 112})
+    assert view.poll()[1]["step"]["fields"]["scenario"] == {"question": 4, "name": "Units", "skill": "Parameter precision"}
+    scenarios.add("line_log", scenario(4, "pass", trace=TRACE))
+    _, data = view.poll()
+    assert data["step"]["fields"]["scenario"] is None
+    assert [(r["name"], r["skill"], r["output"], r["calls"]) for r in data["step"]["add"]["records"]] == [("Units", "Parameter precision", 20, 2)]
+
+
+def test_a_new_scenario_comes_as_an_update(scenarios):
+    view = reader.View()
+    scenarios.add("line_log", scenario(4, "pass"))
+    kind, data = view.poll()
+    assert kind == "update" and [r["case"] for r in data["step"]["add"]["records"]] == ["TC-04"]
+
+
+@pytest.mark.parametrize("empty", [True, False])
+def test_the_records_of_the_end_replace_the_scenarios_of_the_log(scenarios, empty):
+    if empty:  # with_server.py empties the file at the start
+        (scenarios.dir / FILES["records"]).touch()
+    view = reader.View()
+    assert len(view.snapshot()["step"]["records"]) == 3
+    scenarios.add("records", *({"benchmark": "tool-eval-bench", "case_id": f"TC-{n:02}", "status": "pass", "correct": True, "wall_end": 1100.0 + n,
+                                "prompt_tokens": 10, "completion_tokens": 5} for n in (1, 2)))
+    view.poll()
+    shown = view.snapshot()
+    assert [(r["case"], r["output"]) for r in shown["step"]["records"]] == [("TC-01", 5), ("TC-02", 5)]
+    assert shown["campaign"]["steps"][0]["answers"] == {"right": 2, "wrong": 0, "none": 0, "open": 0, "of": 2}
+
+
+def test_a_test_that_failed_keeps_the_scenarios_of_the_log(scenarios):
+    scenarios.state.end_step("b1", 1)
+    assert [r["case"] for r in reader.replay("alpha", "b1")["step"]["records"]] == ["TC-01", "TC-02", "TC-03"]
+
+
+def test_the_scenarios_of_the_log_have_no_tokens_to_compare(scenarios):
+    """A scenario with no tokens is not a request that failed."""
+    step = scenarios.document()["steps"][0]
+    _, grades, _, used = reader.graded(scenarios.dir, step)
+    assert len(grades) == 3 and used == {}
+
+
+def test_the_log_of_another_step_is_not_read(campaign):
+    campaign.step(started=1000.0)
+    (campaign.dir / "logs/lines").mkdir(exist_ok=True)
+    campaign.add("line_log", scenario(1, "pass"))
+    assert reader.campaign_state("alpha")["campaign"]["steps"][0]["answers"] is None
+
+
 def test_the_records_of_an_ended_step_are_read_once(campaign, monkeypatch):
     campaign.step()
     campaign.add("records", asked(1, True))
@@ -866,6 +995,180 @@ def test_the_sensors_outside_the_campaign_are_not_read(campaign, tmp_path):
     assert reader.View().snapshot()["mac"] is None
 
 
+# A step that runs a program and no model server: with_server.py writes no file for it
+
+def without_server(campaign, name="b1", **fields):
+    return campaign.step(name, stage=None, files={"line_log": f"logs/lines/{name}.log"}, **fields)
+
+
+def test_a_step_with_no_server_has_the_memory_of_the_sensors(campaign):
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    sensors(campaign, sensor(now - 105, wired=1), sensor(now - 95, wired=20.04), sensor(now - 90, wired=None))
+    view = reader.View()
+    step = view.snapshot()["step"]
+    assert step["server"] is False and step["speed"] == [] and step["memory"] == [[now - 95, 20]]
+    sensors(campaign, sensor(now - 5, wired=41.9))
+    kind, change = view.poll()
+    assert kind == "update" and change["step"]["add"] == {"memory": [[now - 5, 41.9]]}
+
+
+def test_the_memory_of_a_step_with_no_server_stops_at_its_end(campaign):
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    sensors(campaign, sensor(now - 95, wired=20))
+    view = reader.View()
+    campaign.state.end_step("b1", 0)
+    campaign.edit(lambda d: campaign.find(d, "b1").update(ended=now - 50))
+    sensors(campaign, sensor(now - 55, wired=30), sensor(now - 45, wired=5))
+    view.poll()
+    assert view.snapshot()["step"]["memory"] == reader.View().snapshot()["step"]["memory"] == [[now - 95, 20], [now - 55, 30]]
+
+
+def test_the_kept_sensors_give_the_memory_of_a_step_that_ended(campaign):
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    campaign.state.end_step("b1", 0)
+    sensors(campaign, sensor(now - 5, wired=9))  # a new queue replaced the rows of the step
+    campaign.edit(lambda d: campaign.find(d, "b1").update(ended=now - 50))
+    kept = reader.state.sensors_path(reader.state.recordings() / campaign.dir.name, "b1")
+    kept.parent.mkdir(parents=True)
+    kept.write_text(json.dumps(sensor(now - 95, wired=20)) + "\n")
+    assert reader.View().snapshot()["step"]["memory"] == [[now - 95, 20]]
+
+
+def test_a_step_gets_its_server_later(campaign):
+    """A script can work before it starts with_server.py. The memory then comes from the file of the run only."""
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    sensors(campaign, sensor(now - 95, wired=20))
+    view = reader.View()
+    campaign.state.step("b1", stage="wait_memory", run="r", files=FILES)
+    campaign.add("memory", {"t": int(now - 10), "wired_gb": 60})
+    view.poll()
+    step = view.snapshot()["step"]
+    assert step["server"] is True and step["memory"] == [[int(now - 10), 60]]
+
+
+@pytest.mark.parametrize("fields", [{"run": "r"}, {"server_command": "splash serve"}, {"stage": "load"}, {"files": {"records": "results/r.jsonl"}}])
+def test_a_step_with_a_sign_of_a_server(campaign, fields):
+    campaign.step(**{"stage": None, "files": {}, **fields})
+    assert reader.View().snapshot()["step"]["server"] is True
+
+
+# decode-profile of Splash runs with no server, and the steps of a phase share the file of its records
+
+def profile(t, arm="base", rows=2, ms=20.5, name="cycles", campaign=None, **fields):
+    row = {"pack": "oq", "arm": arm, "rows": rows, "record_type": "profile", "command": ["/a/b"], "wall_start": t - 60, "wall_end": t, "error": None, "wall_ms": ms, **fields}
+    with (campaign.dir / f"results/{name}.jsonl").open("a") as f:
+        f.write(json.dumps(row) + "\n")
+
+
+def shown_runs(step):
+    return [(r["side"], r["rows"], r["wall_ms"], r["failed"]) for r in step["records"]]
+
+
+def test_the_runs_of_decode_profile_come_while_the_step_runs(campaign):
+    now = time.time()
+    profile(now - 200, campaign=campaign)  # an earlier step of the same file
+    without_server(campaign, started=now - 100)
+    view = reader.View()
+    assert view.snapshot()["step"]["records"] == []
+    profile(now - 50, campaign=campaign)
+    view.poll()
+    step = view.snapshot()["step"]
+    assert shown_runs(step) == [("oq base", 2, 20.5, False)] and step["server"] is False and step["other_records"] == 0
+    assert "/a/b" not in json.dumps(step)
+    profile(now - 1, name="cycles", arm="all", ms=None, error="exit 1: no memory", campaign=campaign)
+    kind, change = view.poll()
+    assert kind == "update" and [r["failed"] for r in change["step"]["add"]["records"]] == [True]
+    profile(now, arm="all", side=1, campaign=campaign)
+    view.poll()
+    assert shown_runs(view.snapshot()["step"]) == shown_runs(reader.View().snapshot()["step"])
+
+
+def test_the_steps_of_one_file_have_their_own_runs(campaign):
+    now = time.time()
+    for name, start in (("b1", now - 300), ("b2", now - 200)):
+        without_server(campaign, name, started=start)
+        campaign.state.end_step(name, 0)
+        campaign.edit(lambda d: campaign.find(d, name).update(ended=start + 90))
+        profile(start + 80, arm=name, campaign=campaign)
+    without_server(campaign, "b3", started=now - 50)  # it has no run
+    assert [shown_runs(reader.replay("alpha", name)["step"]) for name in ("b1", "b2")] == [[("oq b1", 2, 20.5, False)], [("oq b2", 2, 20.5, False)]]
+    assert [s["id"] for s in reader.steps()[0]["steps"]] == ["b1", "b2"]
+
+
+def test_a_run_can_have_a_name_for_the_reader(campaign):
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    (campaign.dir / "results/a.jsonl").write_text(json.dumps({"record_type": "checks", "wall_end": now}) + "\n")  # another kind of file
+    profile(now, campaign=campaign, **{"repeat": 1})
+    path = campaign.dir / "results/cycles.jsonl"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "name": "oQ4e, no change"}) + "\n")
+    assert shown_runs(reader.View().snapshot()["step"]) == [("oQ4e, no change", 2, 20.5, False)]
+
+
+@pytest.mark.parametrize("steps, seen", [([22.041, 21.9], [22.04, 21.9]), (None, None), ([], None), ([22, "x"], None), ([22, 0], None), ([22.0] * 513, None)])
+def test_a_run_can_have_the_time_of_each_step(campaign, steps, seen):
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    profile(now, campaign=campaign, name="cycles", group="oQ4e", reference=True, tokens_per_cycle=1.62, context=32768, steps_ms=steps)
+    (run,) = reader.View().snapshot()["step"]["records"]
+    assert run["steps"] == seen and (run["group"], run["reference"], run["kept"], run["context"]) == ("oQ4e", True, 1.62, 32768)
+
+
+def test_the_copy_of_a_campaign_has_the_runs_of_decode_profile(campaign):
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    profile(now - 50, campaign=campaign)
+    campaign.state.end_step("b1", 0)
+    recordings.save(campaign.dir)
+    shutil.rmtree(campaign.dir)
+    assert shown_runs(reader.replay("alpha", "b1")["step"]) == [("oq base", 2, 20.5, False)]
+
+
+# A program of Splash compares the predictions of each change with the ones of no change. It has no server too
+
+def predictions(campaign, t, arm="noise", **fields):
+    row = {"record_type": "predictions", "pack": "gsq", "arm": arm, "options": ["--secret"], "wall_start": t - 40, "wall_end": t, "error": None, "positions": 258,
+           "kl": 0.0016676, "kl_max": 0.0136, "same_first_choice": 0.98837, **fields}
+    with (campaign.dir / "results/predictions.jsonl").open("a") as f:
+        f.write(json.dumps(row) + "\n")
+
+
+def test_the_predictions_of_each_change(campaign):
+    now = time.time()
+    predictions(campaign, now - 200, "earlier")  # another step of the same file
+    without_server(campaign, started=now - 100)
+    predictions(campaign, now - 50, name="No change, prompt read in smaller parts", group="GSQ-RCO, about 3 bits", noise=True, limit=2.0)
+    predictions(campaign, now - 10, "st16", kl=None, same_first_choice=None, positions=None, error="exit 1: no memory")
+    step = reader.View().snapshot()["step"]
+    noise, failed = step["records"]
+    assert {k: noise[k] for k in ("kind", "side", "group", "noise", "limit", "kl", "same", "places", "failed")} == {
+        "kind": "predictions", "side": "No change, prompt read in smaller parts", "group": "GSQ-RCO, about 3 bits", "noise": True, "limit": 2.0, "kl": 0.0016676,
+        "same": 0.98837, "places": 258, "failed": False}
+    assert (failed["side"], failed["noise"], failed["limit"], failed["kl"], failed["failed"]) == ("gsq st16", False, None, None, True)  # the fields of the page are optional
+    assert step["server"] is False and step["other_records"] == 0 and "--secret" not in json.dumps(step)
+
+
+def test_the_copy_of_a_campaign_has_the_predictions(campaign):
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    predictions(campaign, now - 50)
+    campaign.state.end_step("b1", 0)
+    recordings.save(campaign.dir)
+    shutil.rmtree(campaign.dir)
+    assert [r["kl"] for r in reader.replay("alpha", "b1")["step"]["records"]] == [0.0016676]
+
+
+def test_the_plan_of_the_predictions_has_its_names(campaign):
+    """The page shows a row for each run that is still to come, before the first record."""
+    without_server(campaign, started=time.time() - 9)
+    campaign.state.part("b1", "predictions", plan=["No change, prompt read in smaller parts", "State in BF16", "a/../b_c"], done=0, current="GPU alone")
+    assert reader.View().snapshot()["step"]["progress"] == {"of": 3, "done": 0, "now": "GPU alone", "names": ["No change, prompt read in smaller parts", "State in BF16", "other"]}
+
+
 # The parts of a step: an engine with no live progress has nothing else to show
 
 def test_the_parts_of_a_step(campaign):
@@ -873,6 +1176,14 @@ def test_the_parts_of_a_step(campaign):
     assert reader.View().snapshot()["step"]["plan"] is None
     campaign.state.part("b1", "s1", plan=["cold", "identical", "append"], done=1, current="identical")
     assert reader.View().snapshot()["step"]["plan"] == {"names": ["cold", "identical", "append"], "done": 1}
+
+
+def test_the_progress_of_a_step_with_many_parts(campaign):
+    campaign.step()
+    assert reader.View().snapshot()["step"]["progress"] is None
+    campaign.state.part("b1", "runs", plan=[f"run {n}" for n in range(12)], done=4, current="oQ4e: no change, 2 tokens")
+    step = reader.View().snapshot()["step"]
+    assert step["progress"] == {"of": 12, "done": 4, "now": "oQ4e: no change, 2 tokens"} and step["plan"] is None
 
 
 @pytest.mark.parametrize("parts", [{"s1": 8}, {"s1": 2, "s2": 2}])
@@ -949,6 +1260,14 @@ def test_the_text_comes_while_the_model_writes(campaign):
     assert view.poll() is None
     live = view.snapshot()["step"]["live"]
     assert live["thinking"] == "Let me see." and live["answer"] == "B" and live["ended"] is True
+
+
+def test_the_page_knows_that_a_step_writes_its_live_text_before_the_first_question(campaign):
+    campaign.step(started=time.time() - 60)
+    assert reader.View().snapshot()["step"]["live_text"] is False
+    campaign.step(files=TEXTS, started=time.time() - 60)
+    step = reader.View().snapshot()["step"]
+    assert step["live_text"] is True and step["live"] is None
 
 
 def test_the_next_question_replaces_the_text(campaign):
@@ -1721,7 +2040,7 @@ def test_a_note_comes_in_the_next_look_and_only_then(campaign):
     assert view.snapshot()["notes"] == []
     note(campaign, "Não cabe: 128k.", t=10.0)
     kind, change = view.poll()
-    assert (kind, change["notes"]) == ("update", [{"t": 10.0, "agent": "claude", "text": "Não cabe: 128k.", "phase": "a"}])
+    assert (kind, change["notes"]) == ("update", [{"t": 10.0, "agent": "claude", "text": "Não cabe: 128k.", "phase": "a", "at": None}])
     assert "notes" not in (view.poll() or (None, {}))[1]
     note(campaign, "It runs again.", t=20.0)
     assert [n["text"] for n in view.poll()[1]["notes"]] == ["Não cabe: 128k.", "It runs again."]
@@ -1737,6 +2056,34 @@ def test_a_note_shows_no_folder_and_a_broken_one_is_left_out(campaign):
     first, last = reader.View().snapshot()["notes"]
     assert first["text"].startswith("The log is a.log now.") and len(first["text"]) == reader.NOTE_MAX
     assert (last["agent"], last["phase"]) == (None, None)
+
+
+TARGETS = [{"kind": "question", "id": 12, "step": "b1", "started": 5.0}, {"kind": "chart", "id": "writing", "t": 9.0, "step": "b1", "started": 5.0},
+           {"kind": "phase", "id": "a"}, {"kind": "part", "id": "test"}, {"kind": "part", "id": "timer"}]
+
+
+@pytest.mark.parametrize("at", TARGETS)
+def test_a_note_keeps_its_target(campaign, at):
+    campaign.step()
+    note(campaign, "Look.", at={**at, "more": "x"})
+    assert reader.View().snapshot()["notes"][0]["at"] == at  # and no other field
+
+
+@pytest.mark.parametrize("at", [
+    7, [], {}, {"kind": "word", "id": "x"}, {"kind": ["part"], "id": "test"}, {**TARGETS[0], "id": "12"}, {**TARGETS[0], "id": True}, {**TARGETS[0], "id": 0},
+    {**TARGETS[0], "started": None}, {**TARGETS[0], "step": 3}, {**TARGETS[1], "id": "power"}, {**TARGETS[1], "t": "9"}, {"kind": "phase", "id": 7},
+    {"kind": "phase", "id": "x" * 400}, {"kind": "part", "id": "charts"}, {"kind": "part", "id": "result"}, {"kind": "part", "id": ["test"]}])
+def test_a_wrong_target_does_not_lose_the_note(campaign, at):
+    campaign.step()
+    note(campaign, "Look.", at=at)
+    [found] = reader.View().snapshot()["notes"]
+    assert (found["text"], found["at"]) == ("Look.", None)
+
+
+def test_the_page_knows_each_chart_that_the_command_writes():
+    """rig.py and reader.py run apart, so each one has the names. Both read the names of the elements from note_targets.py."""
+    source = (Path(reader.__file__).parents[1] / "rig.py").read_text()
+    assert re.search(r"^CHARTS = (\(.*?\))", source, re.M)[1].replace('"', "'") == repr(reader.NOTE_CHARTS)
 
 
 def test_the_notes_change_with_the_campaign_and_a_recording_has_them(campaign, tmp_path):

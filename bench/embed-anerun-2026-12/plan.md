@@ -8,7 +8,7 @@
 Neural Engine não tirou nada mensurável. **A vantagem é deixar a GPU livre para o driver, não a velocidade.**
 
 **Situação:** só o embedding foi medido por nós, com um servidor de teste próprio, em [embed-model-2026-12](../embed-model-2026-12/results/summary.md).
-Nada mais foi baixado, instalado ou medido. O rig tem o macOS 26.6.2.
+Nada mais foi baixado, instalado ou medido. O rig tem o macOS 26.7.5.
 
 ## Usos e engines
 
@@ -39,7 +39,7 @@ Requisitos lidos em 26/12 nos repositórios e na documentação dos projetos.
 | 1 | Embedding com o ANERun | Plano e limites prontos, abaixo | Sim do usuário e fila do rig livre |
 | 2 | Transcrição, com WhisperKit ou FluidAudio | Ideia `speech-neural-engine` do [backlog](../backlog.yaml) | O usuário confirmar o uso; plano com limites |
 | 3 | Decisões curtas, como escolher o modelo que recebe um pedido | Ideia `short-decisions-neural-engine` do backlog | Tarefa definida; teste de qualidade; plano com limites |
-| 4 | Texto com o Gemma 4 E2B | Espera o macOS 27. É a ideia `gemma4-e2b-neural-engine` do backlog | Decisão do usuário sobre o macOS 27 |
+| 4 | Texto com um modelo pequeno | Ideia `gemma4-e2b-neural-engine` do backlog, ampliada em 01/01/2027: Gemma 4 E2B na CPU e modelo da Apple com o apfel, no macOS 26. O Gemma 4 E2B no Neural Engine espera o macOS 27 | Plano com limites; decisão do usuário sobre o macOS 27 só para o Neural Engine |
 
 **Só a frente 1 roda nesta campanha.** A campanha fecha com o veredito do ANERun. As frentes 2 a 4 são ideias do backlog, por decisão do usuário em 26/12.
 

@@ -834,8 +834,11 @@ def test_from_another_machine_the_note_keeps_its_agent(rig, noted, tmp_path, mon
     monkeypatch.setenv("RIG_REPO", "main")
     assert rig.main(["note", "It's ready."]) == 0
     assert rig.shlex.split(sent[0]) == ["python3", "main/tools/scripts/rig.py", "note", "--agent=claude", "It's ready."]
+    assert rig.main(["note", "--at", "question:12", "Ready."]) == 0
+    assert rig.shlex.split(sent[1])[2:] == ["note", "--agent=claude", "--at", "question:12", "Ready."]
+    assert rig.main(["note", "--at", "word:x", "Ready."]) == 64 and len(sent) == 2
     monkeypatch.delenv("CLAUDECODE")
-    assert rig.main(["note", "No agent."]) == 64 and len(sent) == 1
+    assert rig.main(["note", "No agent."]) == 64 and len(sent) == 2
 
 
 def test_a_note_has_the_phase_of_the_test_that_runs_or_of_the_last_one(rig, noted):
@@ -938,3 +941,113 @@ def test_from_another_machine_the_notes_are_deleted_on_the_rig(rig, noted, tmp_p
     monkeypatch.setenv("RIG_REPO", "main")
     assert rig.main(["notes", "--delete", "a1b2c3d4"]) == 0
     assert rig.shlex.split(sent[0]) == ["python3", "main/tools/scripts/rig.py", "notes", "--delete", "a1b2c3d4"]
+
+
+def aimed(noted, **fields):
+    """The campaign runs one test, s1 of the phase p1, since ten minutes ago. No step uses the phase p2."""
+    noted.index.apply(lambda d: d.update(current="s1", phases=[{"id": "p1", "title": "Speed"}, {"id": "p2", "title": "Quality"}],
+                                         steps=[{**d["steps"][0], "id": "s1", "phase": "p1", "started": time.time() - 600, "ended": None, **fields}]))
+
+
+@pytest.mark.parametrize("target, at", [("question:12", {"kind": "question", "id": 12}), ("phase:p1", {"kind": "phase", "id": "p1"}),
+                                        ("part:test", {"kind": "part", "id": "test"}), ("part:timer", {"kind": "part", "id": "timer"})])
+def test_a_note_points_at_a_place(rig, noted, target, at):
+    aimed(noted)
+    assert rig.main(["note", "--agent", "claude", "--at", target, "Look."]) == 0
+    found = noted.rows()[0]["at"]
+    if at["kind"] == "question":
+        assert found.pop("step") == "s1" and abs(found.pop("started") - (time.time() - 600)) < 5
+    assert found == at
+
+
+@pytest.mark.parametrize("target, ago", [("chart:writing", 0), ("chart:writing@4", 360), ("chart:memory@9.5", 30)])
+def test_a_chart_target_has_a_time(rig, noted, target, ago):
+    aimed(noted)
+    assert rig.main(["note", "--agent", "claude", "--at", target, "Look."]) == 0
+    at = noted.rows()[0]["at"]
+    assert set(at) == {"kind", "id", "t", "step", "started"}
+    assert at["step"] == "s1" and abs(time.time() - ago - at["t"]) < 5
+
+
+def test_a_chart_target_with_no_minute_in_a_test_that_ended_is_its_end(rig, noted):
+    aimed(noted, ended=(end := time.time() - 60))
+    noted.index.apply(lambda d: d.update(current=None))
+    assert rig.main(["note", "--agent", "claude", "--at", "chart:reading", "Look."]) == 0
+    assert noted.rows()[0]["at"]["t"] == end
+    assert rig.main(["note", "--agent", "claude", "--at", "chart:reading@9.5", "Look."]) == 64  # the test ran for 9 minutes
+
+
+@pytest.mark.parametrize("target", ["", "question", "question:0", "question:x", "question:12@3", "chart:power", "chart:writing@", "chart:writing@-1",
+                                    "chart:writing@nan", "chart:writing@11", "phase:gone", "phase:p2", "phase:", "part:charts", "part:engine", "part:", "word:x"])
+def test_a_target_that_the_page_cannot_find_is_refused(rig, noted, capsys, target):
+    aimed(noted)
+    assert rig.main(["note", "--agent", "claude", "--at", target, "Look."]) == 64
+    assert not noted.file.exists() and capsys.readouterr().err
+
+
+def test_a_wrong_target_says_the_right_ones(rig, noted, capsys):
+    aimed(noted)
+    assert rig.main(["note", "--agent", "claude", "--at", "word:x", "Look."]) == 64
+    said = capsys.readouterr().err
+    for form in ("question:<number>", "chart:<reading|writing|memory>[@<minute>]", "phase:<id>", "part:<name>", "rig note --targets"):
+        assert form in said
+    assert rig.main(["note", "--agent", "claude", "--at", "phase:gone", "Look."]) == 64
+    assert "p1" in (said := capsys.readouterr().err) and "p2" not in said
+    assert rig.main(["note", "--agent", "claude", "--at", "chart:writing@11", "Look."]) == 64
+    assert "10.0 minutes" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("target", ["question:1", "chart:writing"])
+def test_a_target_in_a_test_needs_a_test_that_started(rig, noted, target):
+    aimed(noted, started=None)
+    assert rig.main(["note", "--agent", "claude", "--at", target, "Look."]) == 64 and not noted.file.exists()
+
+
+@pytest.fixture
+def live_page(rig, monkeypatch):
+    """The live page of the rig. It sends a snapshot first, as the real one, and keeps the connection open."""
+    asked = []
+
+    class Page(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.path)
+            self.send_response(200)
+            self.end_headers()
+            pause = {"since": 1.0, "until": 9.0, "before": None, "next": None}
+            data = {"now": 2.0, "campaign": {"live": True, "phases": [], "steps": []}, "situation": {"key": "cooldown", "pause": pause}, "mac": None, "step": None}
+            self.wfile.write(f"event: snapshot\ndata: {json.dumps(data)}\n\n".encode())
+            self.wfile.flush()
+            self.rfile.read(1)      # until the command closes the connection
+
+        def log_message(self, *_):
+            pass
+
+    page = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
+    threading.Thread(target=page.serve_forever, args=(0.02,), daemon=True).start()
+    monkeypatch.setattr(rig, "LIVE", f"http://127.0.0.1:{page.server_port}")
+    yield asked
+    page.shutdown()
+
+
+def test_the_targets_are_what_the_page_shows_now(rig, noted, live_page, capsys):
+    assert rig.main(["note", "--targets"]) == 0
+    now, later = capsys.readouterr().out.split("\nNot on the page now")
+    assert live_page == ["/api/events?campaign=alpha"]
+    assert "alpha" in now and "part:timer" in now and "part:test" in later and "part:timer" not in later
+
+
+def test_the_targets_have_all_the_names_when_the_page_does_not_answer(rig, noted, capsys, monkeypatch):
+    monkeypatch.setattr(rig, "LIVE", "http://127.0.0.1:9")
+    assert rig.main(["note", "--targets"]) == 0
+    said = capsys.readouterr().out
+    assert "does not answer" in said and "part:timer" in said and "part:test" in said and "question:<number>" in said
+
+
+@pytest.mark.parametrize("words", [[], ["--targets", "Look."], ["--targets", "--at", "part:timer"]])
+def test_a_note_has_a_text_or_asks_for_the_targets(rig, noted, capsys, words):
+    assert rig.main(["note", "--agent", "claude", *words]) == 64
+    assert not noted.file.exists() and "--targets" in capsys.readouterr().err
+
+
+def test_a_note_with_no_target_has_no_field_for_it(rig, noted):
+    assert rig.main(["note", "--agent", "claude", "Look."]) == 0 and "at" not in noted.rows()[0]

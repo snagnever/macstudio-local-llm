@@ -18,6 +18,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   campaign come from its `campaign.yaml`. See [The words of a campaign](#the-words-of-a-campaign).
 - **The title of the test and the two lines below it** say what the model does now, the phase, and the time and the number of answers. They have a reserved
   height, so the page below does not move when their words change. Between two requests, the title keeps the model: "... has no large request now".
+  A quality test with live text can take some seconds to send its first question. Until then, the title is "... is ready. The test prepares its first
+  question", or "its next question" when the test goes on and has answers.
 - **The band at the top** says "Live" or "Recording of <date>", the short name of the campaign, and the phase of now with a small part for
   each phase. A click on the phase goes to the list of the phases. The band is blue when the campaign runs, dark for a recording and plain when
   nothing runs or the data stops. It goes away with the scroll. "Go to live" shows only in a recording or on another campaign. When nothing runs,
@@ -42,18 +44,40 @@ opened there shows a warning and does not animate, but the browser still draws i
   the answer or the test. During the pause the band says "Paused", the phase has the sign of a pause, and the test that waits is not a failed test.
   "Pauses for a Person" lists all of them, with the time of the request, the start and how long each one took. It is in the recordings too. A queue with tools from
   before 2026-12-31 shows the request and the pause, and has no list.
-- **The agent that runs the campaign** has a pill at the bottom of the screen, with its logo and its name. It shows the notes that the agent writes with
-  [`rig note`](../../../docs/rig-operations.md#the-notes-of-the-agent). With no note, there is no pill.
-  - **A new note** comes in about 1 second. The pill calls, opens and shows the words one by one. It closes after 20 s, and it stays open while the pointer or the
-    keyboard is on it. When two notes come together, it shows only the last one, and the history has both.
-  - **A click** opens the last note, and "History" opens all of them. "Notes from Claude", a closed part of the page, has the same list.
-  - **With no activity** the pill closes to the logo: after 8 s, or at once when the last note is older than 10 minutes.
-  - **The page knows the agent only by its notes.** It does not say that the agent works now: the time is the time of the last note.
-  - **After the end of the campaign and in a recording** there is no pill. The list stays on the page, with all the notes of the campaign.
-  - **The name is the program that the agent runs in,** not its model. Claude, Codex, Qwen and OpenCode have a logo. Another name has a robot. To add an agent, add
+- **The agent that runs the campaign** has a face in the right corner of the screen: a Mac Studio, the same one for every agent. It shows the notes that the
+  agent writes with [`rig note`](../../../docs/rig-operations.md#the-notes-of-the-agent). With no note, there is no face. On a screen below 1,100 px the face is in the left
+  corner, because the button "Contents" is at the right.
+  - **A new note** opens a balloon beside the face: three dots, and then the words one by one. It closes after 20 s, and it stays open while the pointer or the
+    keyboard is on it. When two notes come together, it shows only the last one. A note older than 10 minutes opens no balloon.
+  - **A note with a place** (`rig note --at`) points at it. The face calls, and the cursor of the agent leaves it and goes to the question, the point of a chart, the
+    phase or the part. There it draws a line by hand around the place, and the balloon opens beside it. After 20 s, with the cross or with Escape, the cursor goes back.
+    - **The page does not scroll by itself.** When the place is outside of the screen, the cursor waits at the edge on its side, and the balloon has the button
+      "Show me". It waits at the title of the part when a filter, a closed list or the view of the phases hides the place. "Show me" opens only what hides it.
+    - **When the page does not have the place,** the note opens beside the face. This happens with a test that ended or started again, with a point of a chart that
+      has no value, and in the pause between two tests. A new note with another place moves the cursor from place to place.
+    - **"Show on the page"** in the conversation points again at the place of the last note, when the page still has it.
+    - **With less motion,** and on the Mac Studio itself, the mark, the cursor and the balloon are there at once.
+    - A recording does not point.
+  - **A number on the face** counts the notes that came since the page opened and that the person did not open.
+  - **A click on the face** opens all the notes: the last one in large letters, and the older ones in balloons below it. The same button, the cross and Escape
+    close them. On a phone they are a sheet over the page. "Notes from Claude", a closed part of the page, has the same notes with the phase of each one.
+  - **A quote above the words of each note,** with a bar at its side, has the test that ran when the agent wrote it, or the last one before it. When the last test of
+    a phase had finished, the quote has the whole phase. "failed" or "stopped" comes after the name of a test that did not finish well.
+  - **The result of that test** is below its name, in the words of the phases: the right answers, the speeds with their verdict, or the number of measurements,
+    with the time. It is the final result, also when the test ended after the note. A test that still runs says how far it is now.
+  - **Indigo and "Live"** say that the note is less than 60 s old. An older balloon has only a tint.
+  - **The page knows the agent only by its notes.** It does not say that the agent works now: the time is the time of the last note. The green light is a part of
+    the drawing of the Mac Studio, and it pulses only while a note comes in.
+  - **After the end of the campaign and in a recording** there is no face. The list stays on the page, with all the notes of the campaign.
+  - **The label is the program that the agent runs in,** not its model. Claude, Codex, Qwen and OpenCode have a logo. Another name is only text. To add an agent, add
     its variable to `AGENTS` in `rig.py`, and its logo and its name to `agent.js`. The logos are trademarks of their companies, only to say who writes.
   - **A visitor with a link reads the notes too.**
 - **The three charts** are what matters most for a model: the reading speed, the writing speed and the memory in use. They do not depend on the sensors.
+  - **Sushi reads a prompt in blocks** of up to 16,384 tokens, and tells nothing until a block ends. At about 680 tokens/s, the progress moves every 24 s, and it
+    is 0 until the end of the first block. The reading speed has one value for each block, with the time that the engine measured. The line goes from one
+    value to the next, and between them the page says "last".
+  - **The last block of Sushi** has its speed at the first sample of the answer: the age of the request without its time of writing. When another request wrote
+    since the sample before, that time is not known. The speed is then the mean of the whole prompt, and it shows at the end of the answer.
 - **"The Mac now"** is a row of low gray lines below them, with the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests) for the last
   10 minutes: the temperature of the chip, the power of the GPU and the use of the GPU. They have no scale: the value is
   beside the name. A time of more than 20 s with no value is a gap in the line.
@@ -76,6 +100,43 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **An engine with no live progress,** such as oMLX, shows the parts of the test: the ones that ended with their speeds, the one of now with its time, and the next ones.
   A test with types of text (`decode_probe.py`) has too many parts for that. Its charts then come from the records: a line for the time
   of each new prompt, and the writing speed at the end of each answer. An answer shows only after its end.
+- **A step with no model server,** such as a program of an engine that compares predictions, has no speeds. The page shows one chart, the memory of the Mac from
+  the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests), and says that there is no result that it can read. Only
+  [`with_server.py`](../../bench/with_server.py) gives the speeds and the records to the page.
+  - **The runs of `decode-profile` are one exception.** The service finds them in `results/*.jsonl` of the campaign: the records with `record_type` `profile`
+    whose `wall_end` is in the time of the step. The script writes each one when its run ends, and then the page shows it.
+  - **"Time of one writing step"** has a dot for each writing step of a run, a black line for the mean, and the numbers: the mean time, the change against
+    the reference, and the same result in tokens/s. The dots are the GPU time of each step. The mean is the time by the clock, `wall_ms`, which a campaign uses to decide.
+    Above the dots, the page says what a step is and what each mark is. Below them, it says what the numbers do not say: the number of runs, the fixed number of
+    tokens, and a scale that does not start at zero. Buttons choose the number of tokens in each step.
+  - **The fields of a record** that the page reads:
+
+    | Field | Content | Without it |
+    |---|---|---|
+    | `rows`, `wall_ms`, `wall_end`, `error` | the tokens that the model checks in a step, the mean time of a step, the end of the run, and its failure or `null` | the run has no number |
+    | `steps_ms` | the GPU time of each step, in the order of the output of `decode-profile` (`fused gpu ms in order`), at most 512 | only the table of "Measurements", with the means |
+    | `name` | the name of the side. A code means nothing to a reader | `pack` and `arm` |
+    | `group` | what the sides of one comparison share, such as the quantized pack | one list with no title |
+    | `reference` | `true` in the runs of the side that the others are compared with, in each `group` | no change in % |
+    | `tokens_per_cycle`, `context` | the tokens that a step kept on average, and the length of the prompt | no speed, or no length |
+
+  - **The run in progress** comes from `state.py part` with one `--key`: the `plan` has the name of each run, `current` the one that runs and `done` how many ended.
+  - **Each step has its own table.** The page does not compare the rounds of a phase.
+  - **A step that compares predictions is the other exception.** It answers how far each change of an engine moves the predictions of the model. The service finds
+    its records in the same way, with `record_type` `predictions`. "How far each change moves the predictions" has a bar for each run: the mean distance (KL divergence)
+    as a multiple of the noise, which is the distance of the engine with no change. A line shows the limit of the campaign, and a sentence says which changes are in it.
+    It is not a test of quality, and the page says so. The fields of a record:
+
+    | Field | Content | Without it |
+    |---|---|---|
+    | `kl`, `wall_end`, `error` | the mean distance from the engine with no change, the end of the run, and its failure or `null` | the run has no number |
+    | `noise` | `true` in the run of the engine with no change that gives the noise, one for each `group` | only the table of "Measurements", with the distances |
+    | `limit` | the limit of the campaign, as a multiple of the noise, such as `2.0` | no line, and no sentence about the limit |
+    | `same_first_choice`, `positions` | the share of the places where the most probable token is the same, from 0 to 1, and the number of places | no "Same first choice" |
+    | `name`, `group` | as for `decode-profile` | `pack` and `arm`, or one list with no title |
+
+    Before the first record, the script announces its runs with `state.py part --key predictions`. The `plan` has at most 24 names, equal to the `name` of the records, and
+    the page shows a row for each one. A `current` that is not in the `plan` is the run that the others are compared with. A run of an earlier try of the step does not show.
 - **"Result so far"** is a table that compares the models that answered the same questions, while the campaign runs. The tests that did not start are below it.
   The speed tests are there too: a bar for each side, a dot for each start of the engine, and what the numbers say ([how](#how-the-speed-tests-are-compared)).
 - **"Final Result"** is the last phase of a campaign. It waits while the campaign runs. When the campaign is finished, the page opens on it: the result comes
@@ -99,7 +160,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   campaign tracker.
 - **"All Benchmark Campaigns"**, at the end of that part, opens a list with three groups. "Now" has the campaign that runs and the ones that wait
   for their next test. "Next" has the campaigns that did not start: the number is the order of the list `next` in
-  [`bench/backlog.yaml`](../../../bench/backlog.yaml), and a campaign with a gray circle is not in that list. "Finished" has all the finished ones.
+  [`bench/backlog.yaml`](../../../bench/backlog.yaml), and a campaign with a gray circle is not in that list. At the right, "Ready to start" marks an approved campaign with nothing missing in its files.
+  The other rows say what the campaign needs ([how it is calculated](../../../.claude/skills/campaign-manifest/SKILL.md#readiness)). "Finished" has all the finished ones.
   "Watch 3 recordings" marks a campaign that has recordings, and a click opens it. When there is only one recording, the click plays it.
 - **The colors of the models** in the result are blue, pink, olive, violet and ochre, in the order of the queue. A model
   has the same color in the whole page, and its name is always beside it. After the fifth model, the bars are gray. When the sides of a `plain_result`
@@ -138,7 +200,9 @@ opened there shows a warning and does not animate, but the browser still draws i
 
 - **The bar of a quality test** has the right answers in blue, the wrong ones in graphite and the questions with no answer with stripes. A question
   has no answer when its request failed, or when the model reached the token limit before the first text of the answer. When the test ended, the
-  questions that it did not reach count there too. A gray part has no grade, or no result yet: tool-eval-bench writes its results only at its end.
+  questions that it did not reach count there too. A gray part has no grade, or no result yet.
+  tool-eval-bench writes its records only at its end, so the page reads the result and the texts of each scenario in the log of the line until then.
+  A scenario that the server failed is wrong there, and the records of the end correct it.
   A slow light goes over the empty part of the live bar. The bar grows one time, and then the light is its only movement.
 - **"62% done"**, above the bar of the live phase, is always visible, but not in the view "Cards". It counts the questions of all the steps of the
   phase, also of the steps that did not start. A phase with no quality test counts its steps. When the live step does not say how far it is, the label has its time.
@@ -247,7 +311,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   with more than 200 questions has only the count.
   - The counts, the map and the list wait until the tests came in on the page. They need the record of the question, so the line can show the result
     a little before them.
-  - Only a live test with a grader has the line and the map. A probe, a tool loop, tool-eval-bench and a test with no grades do not have it.
+  - Only a live test with a grader has the line and the map. A probe, a tool loop and a test with no grades do not have it. tool-eval-bench has
+    [its own drawing](#the-scenarios-of-tool-eval-bench).
 
   The page shows what it knows and does not guess a reason:
 
@@ -259,6 +324,23 @@ opened there shows a warning and does not animate, but the browser still draws i
   | An older record, with no `grade_detail` | right or wrong, with the reason that the record has. It can have the number of the test, but not the input and the outputs |
 
   A recording has none of them. There, an open question in the list shows the result and the reason.
+- <a id="the-scenarios-of-tool-eval-bench"></a>**The scenarios of tool-eval-bench** show in live and in a recording. The data of a scenario comes when it ends: the page does not
+  show the turns of the scenario of now.
+  - The first line is the scenario of now. Below it is the last one that ended, with its result and its cost.
+  - **The path** has one box for each step: what the person asks, each tool with its input and its result in one line, the answer and the result. Tools that the
+    model called in one turn are in one column. The length of a green line is the time of the model in that turn.
+  - **The panel below the path** has what the test wants, what the model did and the goals. A click on a box shows its input, all that the tool gave and the thinking there. A
+    second click brings the result back.
+  - "Show the conversation" has the same steps as texts, in the place of the path and the panel. The browser keeps the choice.
+  - A click on a box, on a mark of the map or on "Pause to read" holds that scenario. "Follow again" goes to the last one.
+  - **The page keeps its height.** The path, the panel and the conversation have a fixed height with scroll inside, and a dim edge says that there is more text. The heights are
+    `--path` and `--more` of `#scene` in `index.html`: with the 112 scenarios of a real test, about 80% of them need no scroll on a wide screen.
+  - **"Scenarios so far"** has a mark for each scenario, by skill. Red is wrong, half red is right in part, an outline has no answer, black is the one of now and a pale one did not
+    start. A scenario that is right in part counts as wrong in the counts, and gives 1 of its 2 points.
+  - The list "Scenarios of this test" has the same texts for each scenario.
+  - Two scenarios have a grader that can reject a right answer. The page says it beside their result. The list is `GRADER` in `scenarios.py`, and a test compares it with
+    `INVALID` of `tool_eval_compare.py`.
+  - The record of an older `tool_eval.py` has no times of the turns and does not say what the test wants. During the test, its log has only the results, and the texts come at the end.
 - **The squares and the dots** are the tokens of a request. A blue square is a part of the prompt that the model has read, a pale one came from
   the cache, and a gray one is not read yet. A dot is what the model writes: open for the thinking, full for the answer. Below the drawing,
   the legend says how many tokens one square and one dot are: 64 to 1,024 for a square and 1 to 5,000 for a dot. The largest prompt of the step gives the size of a square. The
@@ -269,6 +351,9 @@ opened there shows a warning and does not animate, but the browser still draws i
   step. Live, it has room for the median answer, so an answer of the usual length fills most of it. When the live answer is longer, a
   dot becomes more tokens and the strip gets narrower slowly. After three answers, a black line marks the median answer of the test so far. In
   a step with no test, it is the median of the drawn requests that ended. The page says when the answer of now has two times the median or more.
+- **The length of an answer that ended between two samples** comes from the counter of the engine. When two requests or more ended between the two samples,
+  the counter does not tell the part of each one. The page then says "at least N tokens written", or "answer not measured" when the last sample had
+  no token, until a record gives the exact number. These answers are not in the median of the step.
 - **The light beside "Live":** a blue ring leaves it while the campaign runs and new data comes. It is gray and does not move when the
   connection is lost or the samples stop. The light and the bars do not move when the system of the reader asks for less motion, nor on the Mac Studio.
 - **State of a question:** a blue check is a right answer, a red cross is a wrong one, and a light that blinks is the question that the
@@ -281,9 +366,10 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **Small requests:** the page draws a request when its prompt has 2,000 tokens or its answer has 200. It only counts the others.
 
 It shows the steps only of the campaigns that write the [run index](../../bench/README.md#the-run-index), `logs/state.json`. For a campaign that ran
-before the index existed, [`index_past.py`](../../bench/README.md#the-index-of-an-old-campaign) writes it from the logs. Splash gives the
-progress of each request. For another engine, the page shows the steps, the memory and the results, and says that there is no live
-progress. The live text works with oMLX too.
+before the index existed, [`index_past.py`](../../bench/README.md#the-index-of-an-old-campaign) writes it from the logs. Splash and Sushi give the
+progress of each request, when the campaign starts `with_server.py` with their status page: `--status-path /status` for Splash, and
+`--status-path /metrics.json` for Sushi (2.0.0 was tested). For another engine, the page shows the steps, the memory and the results, and says that there is no live
+progress. The live text works with oMLX too. To add an engine, write a function beside `sushi_of()` in `reader.py` that gives the same fields as `sample_of()`.
 
 It shows the texts of a quality test, whose questions are public, and with the live text also the thinking of the model. Every person
 who can open the page can read them. It does not show the texts of other prompts and answers, or a campaign without a run index. It takes the
@@ -504,7 +590,7 @@ The files of a step of 8 hours have 120 MB, and the service needs about 5 s on t
 recording is in `~/.cache/rig-live/`, about 140 KB for such a step. Only the user of the rig can read this folder, and you can delete it: the
 service makes each file again.
 
-- A file is used only when the size and the time of each file of the step, the start and the end of the step, and `reader.py` are the same as at
+- A file is used only when the size and the time of each file of the step, the start and the end of the step, `reader.py` and `scenarios.py` are the same as at
   the reading. A copy of the campaign has the same sizes and times, so its recordings do not need another reading.
 - The names, the state and the results of the campaign are not in it. They are read each time.
 - The file of the live text is not in it, and the service does not read it when a recording opens: it was half of the time. The page asks for the text
@@ -598,7 +684,9 @@ speed.
 |---|---|
 | `server.py` | the web service: the page, the live data and the replay |
 | `reader.py` | reads the run index and the files of a step, and makes the data of the page |
+| `scenarios.py` | reads the texts of a scenario of tool-eval-bench, and has its skills and the scenarios with a wrong grader |
 | `catalog.py` | reads the published list of the campaigns, for the words and the result of each campaign, the next campaigns, the finished ones and the technical details |
+| `note_targets.py` | the names of the elements that a note can point at, and the ones that the page shows now. `rig.py` uses it too: `rig note --targets` reads the first message of `/api/events`. To add an element, add a line here and one in `ELEMENTS` of `guide.js` |
 | `index.html` | the page. No build, and nothing from another server |
 | `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
 | `motion.js` | moves what is new: the squares, the digits, the words of the state and the lines of the live text |
@@ -607,10 +695,14 @@ speed.
 | `replay.js` | gets the live text of a recording in parts, and gives `talk.js` the text of each time |
 | `pause.js` | shows the pause between two tests, the pauses for a person, the parts of a test on an engine with no live progress, and "The Mac now" |
 | `check.js` | shows the check of the answer: the line of the last result, its details, the map, the stage Check and the reason in an open question |
+| `scene.js` | shows a scenario of tool-eval-bench: the path, the result, the conversation and the map by skill |
 | `cost.js` | the words and the marks of a cost, and its two charts. `result.js` puts them in their places |
 | `speed.js` | shows the speed tests in the result: the bars, the numbers of each start and the earlier phases. `result.js` puts them in their place |
+| `profile.js` | shows the runs of `decode-profile`: what a writing step is, a dot for each one, and what the numbers do not say |
+| `predictions.js` | shows how far each change of an engine moves the predictions: a bar for each run against the noise, the limit, and what the numbers do not say |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
-| `agent.js` | shows the agent that runs the campaign: the pill, the note that comes in and the list of its notes |
+| `guide.js` | finds the place on the page that a note of the agent points at (`rig note --at`), and moves the cursor, its mark and the balloon there |
+| `agent.js` | shows the agent that runs the campaign: the face, the note that comes in and all its notes |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
 | `atkinson-next.woff2` | Atkinson Hyperlegible Next, all weights: the words of the page. 48 KB. SHA-256 `6462d06f6f73d6fa7cef0e0a1cfef88c4028bdb67676723bf475c3465581ba76` |
@@ -669,14 +761,14 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/motion.js`, `/enter.js`, `/talk.js`, `/replay.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/result.js`, `/agent.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/enter.js`, `/talk.js`, `/replay.js`, `/pause.js`, `/check.js`, `/scene.js`, `/cost.js`, `/speed.js`, `/profile.js`, `/predictions.js`, `/result.js`, `/guide.js`, `/agent.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |
 | `/api/state?campaign=<id>` | `{now, campaigns, campaign, notes}`: the state of the campaign now, for a page that shows a recording |
 | `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step. 503: other recordings are being read |
-| `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error, thinking, check}`: the texts of one question of a quality test. The page asks for them when a person opens the question. `check` is null when the record has no `grade_detail`, and `thinking` when the test has no live text or the question has no answer |
+| `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error, thinking, check}`: the texts of one question of a quality test. The page asks for them when a person opens the question. `check` is null when the record has no `grade_detail`, and `thinking` when the test has no live text or the question has no answer. For a scenario of tool-eval-bench: `{question, scenario}` |
 | `/api/texts?campaign=<id>&step=<id>&t=<time>` | `{from, next, tries: [{question, text, started, until, ended, read: [[s, done, total, cached]], rows: [[s, 0 or 1, text]]}]}`: the live text of a recording, from the answer of the time `t`. `s` is the seconds from `started`, and 0 is the thinking. The part is good from `from` until `next`, and null is no limit. `ended` is false when the answer did not come. 404: the step has no text |
 | `/api/sensors?campaign=<id>&step=<id>` | the rows of `mac` from the start of the step, also while it runs. 404: the step has none |
 
@@ -687,9 +779,12 @@ Every time is in epoch seconds.
 ```text
 snapshot  = {now, local, campaigns, next, campaign, notes, situation, mac, step}
 campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
-next      = null | [{id, title, name, place, waiting_for, after: [names], next_step}]   null: the list was never read
+next      = null | [{id, title, name, place, waiting_for, after: [names], next_step, readiness: null | "approval" | "preparing" | "ready"}]   null: the list was never read
 campaign  = {id, title, name, live, running, closed, regraded, energy_price: null | {usd_per_kwh, without_taxes}, pauses, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
-notes     = [{t, agent: null | name, text, phase: null | id}]   what the agent wrote with `rig note`, the oldest first. The last 200, at most 280 characters each. `rig notes --delete` takes one away
+notes     = [{t, agent: null | name, text, phase: null | id, at: null | target}]   what the agent wrote with `rig note`, the oldest first. The last 200, at most 280 characters each. `rig notes --delete` takes one away
+  target  = {kind: question, id: number, step, started} | {kind: chart, id: reading | writing | memory, t, step, started} | {kind: phase, id}
+          | {kind: part, id: a name of note_targets.py}   the place that the note points at. `step` and `started` are one try of a test.
+            A target with another form becomes null, and the note stays
 usage     = [{test, unit: "question"|"task", common, all, models: [{model, step, effort, answers, cut, total_written, total_read, written, thinking, time_s,
              tps, right, of, rounds: [{right, of}], again: null | {only: [first, second], of, p, reads}, points: [[tokens, seconds, right, Wh, US$]],
              api, total_api, price: null | {provider, as_of, name, mark: null|"similar"|"base", at_most}, split: {api, energy: null | [right, wrong]},
@@ -710,20 +805,26 @@ pauses    = [{requested, started, ended, next, interrupted, after: null | "goes_
 pause     = {since, until, late, limit_c, before, next, next_s, used}   only in a pause between two tests. before, next: the id of a step, or null
 used      = null | {wh, watts, rows: [[t, chip in C, whole Mac in W]]}   the step `before`: its energy, its mean power and at most 120 points. A value can be null
 mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W, whole Mac in W]]   the last 15 minutes, or the whole test in a recording. A row every 5 s. A value can be null
-step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
-             plan: null | {names, done}, questions: [{question, name, detail}], live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+step      = {id, title, model_id, started, ended, estimate_s, interval_s, server, engine, more_requests, short_requests, other_records,
+             plan: null | {names, done}, progress: null | {of, done, now, names?}, questions: [{question, name, detail}], scenario: null | {question, name, skill}, skills: [[name, [question]]], live_text, live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+live_text = true | false   the step writes its live text. live is null until its first question
 texts     = true | false   in step, only in a recording: /api/texts has its live text
 live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,
              tokens: [[characters, tokens]]}
 check     = null | {question, of, done, state: "checking"|"right"|"wrong"|"open"|"none"|"failed", reason, code}
 reason    = null | {kind: "output", test, input, expected, got, many} | {kind: "error", test, input, expected, error} | {kind: "timeout", test, input, expected}
           | {kind: "choice"|"value", expected, got} | {kind: "missing", what: "code"|"result"} | {kind: "cut"}
-request   = {id, lane, prompt, cached, thinking, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
+request   = {id, lane, prompt, cached, thinking, at_least, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "text", t, session, task: "cold"|name, context, prompt, cached, ttft_ms, output, write_tps, failed}   decode_probe.py. "cold" is the new prompt
+          | {kind: "profile", t, group, side, reference, rows, wall_ms, kept, context, steps: null | [ms], failed}   decode-profile of Splash: the time of one writing step that checks `rows` tokens. kept: the tokens that a step kept on average
+          | {kind: "predictions", t, group, side, noise, limit, kl, same, places, failed}   how far a change moves the predictions. same: the share of the places with the same first choice
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
           | {kind: "question", t, session, test, question, of, prompt, cached, output, thinking, time_s, write_tps, correct, cut, empty, failed}
-          | {kind: "case", t, session, test, case, prompt, cached, output, time_s, turns, correct, partial, failed}     a scenario of tool-eval-bench
+          | {kind: "case", t, session, test, case, of, prompt, cached, output, time_s, turns, correct, partial, failed, question?, name?, skill?, calls?}     a task of a test. Only a
+             scenario of tool-eval-bench has the last four: `question` is its number, and `calls` is null without its texts
+scenario  = {name, skill, state: "right"|"half"|"wrong"|"failed", ask, tools: [name], want, did, goals: [[done, words]], time_s, read, written, grader: null | words, steps}   of /api/question
+  steps   = [{by: "model", time_s, think, say, calls: [{tool, input, gave, brief, error}]} | {by: "person", say}]   empty when the log has no texts. brief: the result of the tool in one line
 update    = {now, campaigns?, next?, campaign?, notes?, situation?, mac?, mac_add?: [new rows], step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
 ```
 
@@ -738,8 +839,13 @@ update    = {now, campaigns?, next?, campaign?, notes?, situation?, mac?, mac_ad
   starts. `next` is the id of that step. `requested` can be null. `ended` is null in the pause of now and in one whose queue died.
 - `mac` is null when the queue writes no sensors or does not run. The service reads only the file that `runner.sensors` of the run index names.
   For a recording, it reads `logs/sensors/<step>.jsonl` of the copy, and then the time of the step in `logs/queue-sensors.jsonl`.
+- `scenario` is the scenario of tool-eval-bench that runs now. `skills` has all the scenarios of its test, also the ones that did not start, and is empty for other tests.
 - `plan` has the parts of a step with one session and at most 6 parts.
+- `server` is false when the step has no sign of `with_server.py` in the run index. Its `memory` then comes from the sensors of the queue.
 - `engine` is false when the engine gives no progress of its requests.
+- `speed` has no row for a sample of Sushi between the ends of two blocks, so the line of the chart does not break. `points` of the request has all the samples.
+- `cached` of a request is exact with Sushi. With Splash it is an estimate until the record comes.
+- `at_least` of a request is true when it ended and nobody knows its last tokens: the answer has at least the tokens of the last of its `points`.
 - `thinking` is the number of tokens of the thinking, or null when no record tells it. `bench2.py` writes 0 also when the engine does not tell it, so a 0
   counts only when `reasoning_chars` is 0 too.
 - `at` is the position in `step.requests` of a new or changed request.

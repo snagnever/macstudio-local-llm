@@ -47,4 +47,7 @@ depends_on:
 - benchmark-standard-2026-12
 superseded_by: null
 parts: []
+old_tests:
+  tool-sessions: 'The plan names the 20 sessions only to record that tool-eval-bench replaced them on 2026-12-31'
+  battery-264: 'The plan names the battery only to say that the campaign does not use it'
 notes: 'Requested by the user on 2026-12-28. It replaces the backlog idea muse-glimmer-15-splash19. The plan and the scripts of stage 1 (screening) are ready and tested without a model; nothing was downloaded or run on the rig. Stage 1 does not need the verdict of benchmark-standard-2026-12, only the free rig. Stage 2 runs the benchmarks that that campaign approves, and stage 3 counts deviations of the agent in Claude Code; their scripts are not written. A stage that fails ends the campaign. Forecast from the numbers of a third party on an M4 Max with 128 GB (Splash 1.9.1): a turn of 1.5 to 1.7 times that of the driver at 128K, so the screening can fail its limit of 1.5. On 2026-12-28 the user approved the download, the rig time of the screening and its limits, 1.5x for the turn and 3.0x for the cold prompt, before any run. On 2026-12-31, before any run, the user chose tool-eval-bench for the tool calls of the screening, in place of the 20 sessions.'

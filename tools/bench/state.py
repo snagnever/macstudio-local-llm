@@ -30,6 +30,7 @@ import sys
 import threading
 import time
 from contextlib import contextmanager
+from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Iterator, Optional
 
@@ -82,6 +83,40 @@ NOTES = "logs/notes.jsonl"  # what the agent of the campaign writes for the live
 def sensors_path(copy: Path, step: str) -> Optional[Path]:
     """The sensors of a step in the copy of its campaign (recordings.py). A step whose name is no file name has none."""
     return copy / "logs/sensors" / f"{step}.jsonl" if re.fullmatch(r"\w[\w.+-]*", str(step)) else None
+
+
+def has_server(step: dict) -> bool:
+    """with_server.py writes its stage, its command and its files in the index. A program that the queue runs alone has only the output of its line."""
+    return bool(step.get("stage") or step.get("run") or step.get("server_command") or set(step.get("files") or {}) - {"line_log"})
+
+
+@lru_cache(maxsize=1024)
+def profile_ends(path: str, *_mark: int) -> tuple[float, ...]:
+    """The end of each run in a file of decode-profile (Splash) or of predictions. The first line tells if it is one. `_mark` changes when the file does."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            first = f.readline()
+            if not re.search(r'"record_type": "(profile|predictions)"', first):
+                return ()
+            return tuple(float(json.loads(line)["wall_end"]) for line in (first, *f) if line.endswith("\n"))
+    except (OSError, ValueError, KeyError, TypeError):
+        return ()
+
+
+def profile_path(campaign: Path, step: dict) -> Optional[Path]:
+    """The file in results/ with the runs of decode-profile, or with the predictions, in the time of this step. The index does not name it, because no
+    with_server.py runs. The steps of a phase can share one file."""
+    start, end = step.get("started"), step.get("ended")
+    if not isinstance(start, (int, float)) or has_server(step):
+        return None
+    for path in sorted((campaign / "results").glob("*.jsonl")):
+        try:
+            info = path.stat()
+        except OSError:
+            continue
+        if not path.is_symlink() and info.st_mtime >= start and any(start <= t and (end is None or t <= end + 1) for t in profile_ends(str(path), info.st_ino, info.st_size, info.st_mtime_ns)):
+            return path
+    return None
 
 
 def valid(document: object) -> bool:

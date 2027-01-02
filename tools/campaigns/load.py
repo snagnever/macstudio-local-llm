@@ -7,6 +7,7 @@ from pathlib import Path
 
 import yaml
 
+from old_tests import check_campaign, check_idea, replaced_tests
 from schema import CLOSED, WAITS, Issue, normalize, validate_backlog_item, validate_campaign, _iso
 
 BACKLOG_WHERE = "bench/backlog.yaml"
@@ -106,6 +107,7 @@ def load_all(repo_root: Path) -> tuple[list[dict], list[dict], list[Issue]]:
     issues: list[Issue] = []
     campaigns: list[dict] = []
     reports_dir = repo_root / "reports"
+    old = replaced_tests(repo_root)
 
     for cdir in campaign_dirs(repo_root):
         where = f"bench/{cdir.name}/campaign.yaml"
@@ -121,6 +123,7 @@ def load_all(repo_root: Path) -> tuple[list[dict], list[dict], list[Issue]]:
             continue
         data = normalize(raw)
         issues.extend(validate_campaign(data, cdir, reports_dir, where))
+        issues.extend(check_campaign(cdir, data, old))
         campaigns.append(data)
 
     backlog: list[dict] = []
@@ -145,6 +148,7 @@ def load_all(repo_root: Path) -> tuple[list[dict], list[dict], list[Issue]]:
             if data.get("notes") is None:
                 data["notes"] = ""
             issues.extend(validate_backlog_item(data, where))
+            issues.extend(check_idea(BACKLOG_WHERE, data, old))
             data["status"] = "idea"
             backlog.append(data)
 

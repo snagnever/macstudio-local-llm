@@ -28,7 +28,9 @@ from functools import lru_cache
 from statistics import fmean, median
 from typing import Callable, ContextManager, Iterator, Optional
 
+import scenarios
 from catalog import CLOSED, WAITS, Catalog, result_of
+from note_targets import ELEMENTS
 
 try:
     import state  # install.sh puts it, energy.py, queue_file.py, secret_filter.py and stats.py beside this file
@@ -48,9 +50,13 @@ TEXTS_KEEP = 200000  # characters in one part of the text of a recording. The la
 TEXT_KEEP = 20000  # characters of the live text that a browser gets when it comes late
 MAC_KEEP_S, MAC_READ = 900, 64_000  # the page draws ten minutes of the sensors, and a whole pause of 12. The first look reads this many bytes, not a file of days
 USED_ROWS, USED_AGAIN_S = 120, 30  # the chart of the test before a pause has at most these points. With no sensors yet, look again after this time
+STEPS_MAX = 512  # the page draws each writing step of a run of decode-profile
+SIDE = r"\w[\w .,:()+-]{0,79}"  # the name of a side, or of a group of them, that a campaign writes for the reader
+NAMES_MAX = 24  # the runs of a step that compares predictions: the page has a row for each one
 PLAN_MAX = 6  # the page draws each part of a step, so a longer plan is only counted
 MIN_TOKENS = 32  # fewer tokens in an interval give no speed
 NOTE_MAX, NOTES_KEEP = 280, 200  # characters of a note of the agent (rig note refuses a longer one), and the notes that the page gets
+NOTE_CHARTS = ("reading", "writing", "memory")  # rig.py has the same names
 REASON_MAX = 300  # characters of each text in the reason of a wrong answer
 WRONG = {"output": ("test", "input", "expected", "got", "many"), "error": ("test", "input", "expected", "error"), "timeout": ("test", "input", "expected"),
          "choice": ("expected", "got"), "value": ("expected", "got"), "missing": ("what",), "cut": ()}  # the fields of each kind
@@ -131,8 +137,10 @@ class Tail:
 
 
 def sample_of(row: dict) -> dict:
-    """A status page of Splash (schemas 8 and 9) without the names of the engine. A field that is absent is None."""
+    """A status page of Splash (schemas 8 and 9) or of Sushi without the names of the engine. A field that is absent is None."""
     page, requests = row.get("status"), None
+    if isinstance(field(page, "counters"), dict):
+        return sushi_of(row)
     if isinstance(field(page, "active_requests"), list):
         requests = []
         for r in page["active_requests"]:
@@ -149,6 +157,30 @@ def sample_of(row: dict) -> dict:
             "write_ms": number(field(page, "metrics", "decode_wall_ms")),
             "reused": number(field(page, "cache", "reused_tokens")), "completed": number(field(page, "requests", "completed")),
             "bytes": number(field(page, "memory_actual", "current_bytes"))}
+
+
+def sushi_of(row: dict) -> dict:
+    """The same for /metrics.json of Sushi 2.0.0. Its counters get a prompt only when the request ends: until then, `part` has the tokens and the
+    ms of the blocks that the request read. Sushi has no total for the cache, because each request tells its own."""
+    page, requests = row.get("status"), None
+    if isinstance(page.get("sessions"), list):
+        requests = []
+        for r in page["sessions"]:
+            if not isinstance(r, dict) or not isinstance(r.get("request_id"), (int, str)) or number(r.get("context_tokens")) is None:
+                continue
+            generated, cached, age = number(r.get("generated_tokens")) or 0, number(r.get("cached_tokens")), number(r.get("elapsed_seconds"))
+            phase = PHASES.get(str(r.get("phase"))) or ("write" if generated else "read")
+            prompt = r["context_tokens"] - generated
+            done, ms = (number(field(r, "prefill", key)) for key in ("processed", "time_ms"))
+            requests.append({"id": r["request_id"], "phase": phase, "prompt": prompt, "done": prompt if phase == "write" else done or 0,
+                             "generated": generated, "cached": cached,
+                             "age": None if age is None or phase != "write" else age * 1000,  # while it reads, it is the age at the end of a block
+                             "part": None if None in (done, ms, cached) else [done - cached, ms]})
+    read_s, write_ns = number(field(page, "histograms", "prefill_time_seconds", "sum")), number(field(page, "counters", "decode_step_ns_total"))
+    return {"t": number(row.get("t")), "requests": requests,
+            "read_tokens": number(field(page, "counters", "prefill_tokens_total")), "read_ms": None if read_s is None else read_s * 1000,
+            "write_tokens": number(field(page, "gauges", "generation_tokens_live")), "write_ms": None if write_ns is None else write_ns / 1e6,
+            "reused": None, "completed": number(field(page, "counters", "requests_success_total")), "bytes": None, "blocks": True}
 
 
 def sensors_of(row: dict) -> Optional[list]:
@@ -249,6 +281,13 @@ def empty(row: dict) -> bool:
     return row.get("finish_reason") == "length" and row.get("correct") is not True and not str(row.get("raw_response", "?") or "").strip()
 
 
+def steps_of(values: object) -> Optional[list[float]]:
+    """The time of each writing step of one run of decode-profile, in ms, in their order. None when the record does not have them all."""
+    if not isinstance(values, list) or not 0 < len(values) <= STEPS_MAX or any((number(v) or 0) <= 0 for v in values):
+        return None
+    return [round(v, 2) for v in values]
+
+
 def record_of(row: dict) -> Optional[dict]:
     """The numbers of one record, or None when the page does not know its kind."""
     common = {"t": number(row.get("wall_end")), "session": name_of(row.get("session_id")), "prompt": number(row.get("prompt_tokens")),
@@ -262,6 +301,16 @@ def record_of(row: dict) -> Optional[dict]:
         ttft = number(row.get("ttft_s"))
         return {"kind": "text", "task": "cold" if row["record_type"] == "cold" else name_of(row.get("task")), "context": number(row.get("context")),
                 **common, "ttft_ms": None if ttft is None else round(ttft * 1000), "write_tps": number(row.get("decode_tps"))}
+    if row.get("record_type") in ("profile", "predictions"):  # a program of Splash with no server
+        side = name_of(row.get("name"), SIDE) or " ".join(filter(None, map(name_of, (row.get("pack"), row.get("arm")))))
+        common = {"side": side or None, "group": name_of(row.get("group"), SIDE), **common}
+    if row.get("record_type") == "predictions":  # how far a change moves the probabilities of the next token
+        return {"kind": "predictions", "noise": row.get("noise") is True, "limit": number(row.get("limit")), "kl": number(row.get("kl")),
+                "same": number(row.get("same_first_choice")), "places": number(row.get("positions")), **common}
+    if row.get("record_type") == "profile":  # decode-profile of Splash: the time of one writing step with a fixed number of rows
+        return {"kind": "profile", "reference": row.get("reference") is True,
+                "rows": number(row.get("rows")), "wall_ms": number(row.get("wall_ms")), "kept": number(row.get("tokens_per_cycle")),
+                "context": number(row.get("context")), "steps": steps_of(row.get("steps_ms")), **common}
     if number(row.get("turn")) is not None:
         correct = row.get("correct")
         return {"kind": "tool", "turn": row["turn"], "tool": name_of(row.get("tool_name"), r"[\w.:-]{1,40}"),
@@ -272,11 +321,15 @@ def record_of(row: dict) -> Optional[dict]:
                 "of": number(row.get("question_of")), "time_s": number(row.get("elapsed_s")), "write_tps": number(row.get("tok_s")),
                 "correct": correct if isinstance(correct, bool) else None, "cut": row.get("finish_reason") == "length",
                 "empty": empty(row), "thinking": thinking_of(row), **common}
-    if row.get("case_id") is not None:  # a scenario of tool-eval-bench, without its texts
+    if row.get("case_id") is not None:  # a scenario of tool-eval-bench, without its texts, or a task of another test
         correct = row.get("correct")
+        at = scenarios.number_of(row["case_id"]) if row.get("benchmark") == "tool-eval-bench" else None
+        more = {} if at is None else {"question": at, "name": cut(row.get("title") or scenarios.title_in(row.get("raw_response")), 120),
+                                      "skill": scenarios.skill_of(row.get("category")), "calls": scenarios.calls_in(row.get("raw_response"))}
         return {"kind": "case", "test": name_of(row.get("benchmark"), r"[\w.-]{1,40}"), "case": name_of(row["case_id"], r"[\w.-]{1,40}"),
+                "of": number(row.get("case_of")),
                 "time_s": number(row.get("elapsed_s")), "turns": number(row.get("turns")),
-                "correct": correct if isinstance(correct, bool) else None, "partial": row.get("status") == "partial", **common}
+                "correct": correct if isinstance(correct, bool) else None, "partial": row.get("status") == "partial", **more, **common}
     return None
 
 
@@ -322,7 +375,11 @@ class Engine:
         self.live = now["requests"] is not None
         completed = growth(before, now, "completed") if before else now["completed"]
         self.finished += completed or 0
-        self.speed.append([now["t"], self.rate(before, now, "read"), self.rate(before, now, "write")])
+        if now.get("blocks"):
+            self.parts(before, now, completed)
+        read, write = self.rate(before, now, "read"), self.rate(before, now, "write")
+        if read is not None or write is not None or not self.in_block(before, now):
+            self.speed.append([now["t"], read, write])
         if now["bytes"] is not None:
             self.memory.append([now["t"], round(now["bytes"] / 1e9, 1)])
         self.follow(before, now, completed)
@@ -332,14 +389,44 @@ class Engine:
     def rate(before: Optional[dict], now: dict, name: str) -> Optional[float]:
         """Tokens over busy time. The counters also have the requests that lived between two samples."""
         tokens, ms = (growth(before, now, f"{name}_{unit}") if before else None for unit in ("tokens", "ms"))
+        if name == "read" and tokens is not None and ms is not None:  # what the open requests read, and the counters do not have yet
+            tokens, ms = (total + sum(r["part"][i] for r in now["requests"] or [] if r.get("part"))
+                          - sum(r["part"][i] for r in before["requests"] or [] if r.get("part")) for i, total in enumerate((tokens, ms)))
         return None if tokens is None or not ms or ms < 0 or tokens < MIN_TOKENS else round(tokens / (ms / 1000), 1)
+
+    @staticmethod
+    def parts(before: Optional[dict], now: dict, completed: Optional[float]) -> None:
+        """A request of Sushi that writes does not tell what it read, so it keeps its last `part`. At its first sample, the whole prompt is read, and
+        the time of the reading is its age without the time of the writing. That is known only when no other request wrote since the sample before."""
+        if not before or before["requests"] is None or now["requests"] is None:
+            return
+        earlier = {r["id"]: r for r in before["requests"]}
+        alone = len(now["requests"]) == 1 and completed == 0 and all(r["phase"] != "write" for r in before["requests"])
+        wrote = growth(before, now, "write_ms")
+        for r in now["requests"]:
+            if r["part"]:
+                continue
+            r["part"] = earlier.get(r["id"], {}).get("part")
+            if r["phase"] == "write" and alone and None not in (wrote, r["age"], r["cached"]):
+                whole = [r["prompt"] - r["cached"], r["age"] - wrote]
+                if all(a > b for a, b in zip(whole, r["part"] or [0, 0])):
+                    r["part"] = whole
+
+    @staticmethod
+    def in_block(before: Optional[dict], now: dict) -> bool:
+        """Sushi reads a block of the prompt after another one, and tells nothing until its end. The line of the chart goes from one to the next."""
+        if not now.get("blocks") or not before:
+            return False
+        earlier = {r["id"]: r["part"] for r in before["requests"] or [] if r["phase"] == "read" and r["part"] and r["part"][1] > 0}
+        return any(r["phase"] == "read" and r["id"] in earlier and r["part"] == earlier[r["id"]] for r in now["requests"] or [])
 
     def follow(self, before: Optional[dict], now: dict, completed: Optional[float]) -> None:
         requests = sorted(now["requests"] or [], key=lambda r: str(r["id"]).zfill(12))
         here = {r["id"] for r in requests}
+        last = self.last_tokens(before, now, completed)
         for key in [k for k in self.open if k not in here]:
-            self.end(key, before["t"] if before else now["t"], now["t"], completed is None or completed > 0)
-        cached = self.share(before, now, requests)
+            self.end(key, before["t"] if before else now["t"], now["t"], completed is None or completed > 0, last)
+        cached = {**self.share(before, now, requests), **{r["id"]: r["cached"] for r in requests if r.get("cached") is not None}}
         self.more_requests = 0
         for r in requests:
             if r["prompt"] < LANE_MIN and r["generated"] < LANE_ANSWER and r["id"] not in self.open:
@@ -357,6 +444,17 @@ class Engine:
                 since = max(request["start"], before["t"]) if before else request["start"]
                 request["phases"].append([since, r["phase"]])
             self.changed.add(at)
+
+    @staticmethod
+    def last_tokens(before: Optional[dict], now: dict, completed: Optional[float]) -> Optional[float]:
+        """The tokens that a request wrote after its last sample: what the counter grew, without the tokens of the other requests. None when
+        more than one request ended, because the counter does not tell the part of each one."""
+        wrote = growth(before, now, "write_tokens") if before else None
+        if wrote is None or completed != 1 or before["requests"] is None or now["requests"] is None:
+            return None
+        earlier, here = ({r["id"]: r["generated"] for r in sample["requests"]} for sample in (before, now))
+        others = sum(generated - earlier.get(key, 0) for key, generated in here.items())
+        return wrote - others if len(earlier.keys() - here.keys()) == 1 and wrote >= others else None
 
     def share(self, before: Optional[dict], now: dict, requests: list[dict]) -> dict:
         """An estimate, because the engine gives only the total: the reused tokens of this interval go to the requests that left
@@ -382,17 +480,19 @@ class Engine:
         start = t - r["age"] / 1000 if r["age"] is not None else (before["t"] + t) / 2 if before else t
         start = min(t, max(start, earliest))
         self.open[r["id"]] = len(self.requests)
-        self.requests.append({"id": r["id"], "lane": lane, "prompt": r["prompt"], "cached": 0, "thinking": None, "start": start, "end": None,
+        self.requests.append({"id": r["id"], "lane": lane, "prompt": r["prompt"], "cached": 0, "thinking": None, "at_least": False, "start": start, "end": None,
                               "points": [[start, 0, 0]], "phases": []})
         return True
 
-    def end(self, key: object, after: float, until: float, complete: bool) -> None:
+    def end(self, key: object, after: float, until: float, complete: bool, last: Optional[float] = None) -> None:
+        """last: the tokens after the last sample. None: nobody knows them, so the answer has at least the tokens of that sample."""
         at = self.open.pop(key)
         request = self.requests[at]
         end = (after + until) / 2
         _, done, generated = request["points"][-1]
         request["end"] = end
-        request["points"].append([end, request["prompt"] if complete else done, generated])
+        request["points"].append([end, request["prompt"] if complete else done, generated + (last or 0)])
+        request["at_least"] = last is None
         self.drawn += complete
         self.changed.add(at)
         if complete:
@@ -414,7 +514,8 @@ class Engine:
                 last = request["points"][-1]
                 following = min((r["start"] for r in self.requests[at + 1:] if r["lane"] == request["lane"]), default=until)
                 request["end"] = last[0] = max(request["points"][-2][0], after, min(until, following, record["t"]))
-                last[2] = max(last[2], record["output"] or 0)
+                if record["output"] is not None:
+                    last[2], request["at_least"] = max(request["points"][-2][2], record["output"]), False
                 if record["cached"] is not None:
                     request["cached"] = record["cached"]
                 request["thinking"] = record.get("thinking")
@@ -765,6 +866,17 @@ def plan_of(step: dict) -> Optional[dict]:
     return {"names": [name_of(name) for name in names], "done": number(field(parts[0], "done")) or 0}
 
 
+def progress_of(step: dict) -> Optional[dict]:
+    """How many parts of a step ended, and the name of the one that runs, for a plan of any length. The runs of decode-profile use it."""
+    parts = list((step.get("parts") or {}).values())
+    names = field(parts[0], "plan") if len(parts) == 1 else None
+    if not isinstance(names, list) or not names:
+        return None
+    found = {"of": len(names), "done": number(field(parts[0], "done")) or 0, "now": name_of(field(parts[0], "current"), r"\w[\w .,:()+-]{0,119}")}
+    # this key tells the page what the step does before the first record
+    return {**found, "names": [name_of(name, SIDE) for name in names]} if "predictions" in step["parts"] and len(names) <= NAMES_MAX else found
+
+
 def estimate(document: dict, step: dict) -> Optional[float]:
     """The time that the step needs, in seconds: the median of the steps of its phase. None when they differ too much."""
     times = [s["ended"] - s["started"] for s in document["steps"]
@@ -918,7 +1030,8 @@ def model_of(name: object) -> Optional[str]:
 
 def files_of(campaign: Path, step: dict) -> dict[str, Path]:
     """The files of a step that the page reads. A quality test writes each answer to `answers` at once, and `records` gets a
-    copy of them at the end. When the index has no `answers`, they are in the folder that tools/bench/README.md gives."""
+    copy of them at the end. When the index has no `answers`, they are in the folder that tools/bench/README.md gives.
+    tool_eval.py writes its records at the end only: until then, `events` is the log of the line (see scenarios_in)."""
     paths = {key: inside(campaign, field(step, "files", key)) for key in ("engine_status", "memory", "records", "answers", "text")}
     folder = None if paths["answers"] else inside(campaign, f"logs/{step.get('run')}-answers")
     if folder:
@@ -929,8 +1042,41 @@ def files_of(campaign: Path, step: dict) -> dict[str, Path]:
     if paths["answers"]:  # bench2.py writes the texts of the questions beside the answers
         texts = paths["answers"].with_name(f"{paths['answers'].stem}_questions.json")
         paths["questions"] = texts if texts.is_file() else None
+    paths["records"] = paths["records"] or state.profile_path(campaign, step)
+    if "scenarios" in (step.get("parts") or {}) and not has_data(paths["records"]):
+        paths["events"] = inside(campaign, field(step, "files", "line_log"))
     again = regraded_of(campaign, step)
     return {key: path for key, path in {**paths, "regraded": again}.items() if path}
+
+
+def has_data(path: Optional[Path]) -> bool:
+    try:
+        return bool(path and path.stat().st_size)
+    except OSError:
+        return False
+
+
+def scenarios_in(rows: list[dict], step: dict, began: Optional[dict] = None) -> list[dict]:
+    """The results of the scenarios in the log of tool_eval.py, in the format of its records. They do not tell a failed server from a
+    wrong answer. The log of an older tool_eval.py has no texts, no tokens and no time. `began` keeps the start of each scenario for the
+    next call: its title is only there."""
+    total = number(field(step, "parts", "scenarios", "total"))  # after an interruption, the total of an event is only what was left
+    began, found = {} if began is None else began, []
+    for row in rows:
+        name = row.get("scenario_id")
+        if not isinstance(name, str):
+            continue
+        if row.get("event") == "scenario_start":
+            began.pop(name, None)  # the last one in the dictionary is the one that started last
+            began[name] = {"title": row.get("title"), "category": row.get("category"), "ended": False}
+        elif row.get("event") == "scenario_result":
+            start, trace = began.setdefault(name, {}), row.get("trace")
+            start["ended"] = True
+            found.append({**(trace if isinstance(trace, dict) else {}), "benchmark": "tool-eval-bench", "case_id": name, "case_of": total,
+                          "title": start.get("title"), "category": row.get("category") or start.get("category"), "status": row.get("status"),
+                          "correct": row.get("status") == "pass", "elapsed_s": row.get("duration_seconds"), "wall_start": row.get("wall_start"),
+                          "wall_end": row.get("wall_end")})
+    return found
 
 
 def regraded_of(campaign: Path, step: dict) -> Optional[Path]:
@@ -1016,7 +1162,7 @@ def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str
     if key in _answers and step.get("ended"):
         return _answers[key][1:]
     paths = files_of(folder, step)
-    path = paths.get("answers") or paths.get("records")
+    path = paths.get("answers") or paths.get("events") or paths.get("records")
     try:
         info = path.stat() if path else None
     except OSError:
@@ -1024,6 +1170,7 @@ def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str
     mark = info and (path, info.st_ino, info.st_size, info.st_mtime_ns)
     if key not in _answers or _answers[key][0] != mark:
         rows = Tail(path).read()[1] if mark else []
+        rows = scenarios_in(rows, step) if path == paths.get("events") else rows
         grades = grades_in(again)
         if step.get("ended") and "answers" in paths:  # with_server.py writes the energy at the end, in the copy of the answers
             spent_by = energy_in(paths.get("records"))
@@ -1031,7 +1178,7 @@ def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str
         rows = [regraded(row, grades) for row in rows if "answers" in paths or (number(row.get("wall_end")) or math.inf) >= step["started"] - 1]
         found, efforts = [r for r in map(record_of, rows) if r], {name_of(row.get("reasoning_effort")) for row in rows} - {None}
         _answers[key] = (mark, count_of(found, len(questions_of(paths.get("questions")))), grades_of(found),
-                         " and ".join(sorted(efforts)) or None, used_by(rows))
+                         " and ".join(sorted(efforts)) or None, {} if path == paths.get("events") else used_by(rows))
     return _answers[key][1:]
 
 
@@ -1499,8 +1646,8 @@ def count_of(records: list[dict], questions: int) -> Optional[dict]:
     if not records and not questions:
         return None
     asked = {r["question"]: r for r in records if r["kind"] == "question"}  # the last answer of a question counts
-    cases = {} if asked else {r["case"]: r for r in records if r["kind"] == "case"}  # tool_eval.py writes them all at the end
-    of = questions or max((r["of"] or 0 for r in asked.values()), default=0) or len(cases) or None
+    cases = {} if asked else {r["case"]: r for r in records if r["kind"] == "case"}
+    of = questions or max((r["of"] or 0 for r in (asked or cases).values()), default=0) or len(cases) or None
     count = {"right": 0, "wrong": 0, "none": 0, "open": 0, "of": of}
     for r in (asked or cases).values() if asked or cases else records:
         if r["failed"] or r.get("empty"):
@@ -1518,15 +1665,24 @@ class Step:
         self.key, paths = self.key_of(campaign, step), files_of(campaign, step)
         if step.get("ended"):
             paths.pop("text", None)  # its file is half of the work, and the page asks for its parts with texts()
+        self.live_text = "text" in paths
         self.answers = "answers" in paths
         self.questions = [short(row) for row in questions_of(paths.pop("questions", None))]
         if self.answers:
             paths["records"] = paths.pop("answers")
+        self.began: dict = {}  # the scenarios of tool-eval-bench that started
+        self.events = "events" in paths  # when the records come, the key of the step changes, and the caller makes a new Step
+        if self.events:
+            paths["records"] = paths.pop("events")
         self.grades = grades_in(paths.pop("regraded", None))
 
         def looking(keep: Callable[[dict], object]) -> Callable[[dict], object]:
             return lambda row: (look(), keep(row))[1]
         self.tails = {name: Tail(path, looking(sample_of if name == "engine_status" else dict)) for name, path in paths.items()}
+        self.server = state.has_server(step)
+        if not self.server:  # no run writes its memory, but the queue does
+            kept = state.sensors_path(state.recordings() / campaign.name, step["id"])
+            self.tails["sensors"] = Tail(kept if step.get("ended") and kept.is_file() else campaign / state.SENSORS, looking(sensors_of))
         self.engine, self.memory, self.records = Engine(), [], []
         self.other, self.finished = 0, False
         self.talk, self.grader = Talk(), Grader()
@@ -1538,9 +1694,10 @@ class Step:
         # with_server.py names the files before it empties them, so they can have the rows of an earlier try. The time of a
         # memory sample has whole seconds.
         self.since = (number(step.get("started")) or 0) - 1
+        self.until = math.inf if self.server else (number(step.get("ended")) or math.inf) + 1  # the steps of a phase can share a file of profiles
 
     def new(self, t: object) -> bool:
-        return number(t) is None or t >= self.since
+        return number(t) is None or self.since <= t <= self.until
 
     @staticmethod
     def key_of(campaign: Path, step: dict) -> tuple:
@@ -1549,6 +1706,7 @@ class Step:
     def read(self, step: dict) -> bool:
         """Read what is new. False: a file started again, and the caller must make a new Step."""
         again, rows = self.tails["records"].read() if "records" in self.tails else (False, [])
+        rows = scenarios_in(rows, step, self.began) if self.events else rows
         rows = [regraded(row, self.grades) for row in rows if self.answers or self.new(row.get("wall_end"))]  # a test goes on after a pause
         found = [record_of(row) for row in rows]
         records = [r for r in found if r]
@@ -1568,6 +1726,11 @@ class Step:
             return False
         self.own_memory = self.own_memory or bool(points)
         self.memory += points
+        again, rows = self.tails["sensors"].read() if "sensors" in self.tails else (False, [])
+        if again:
+            return False
+        start, end = number(step.get("started")) or 0, number(step.get("ended")) or math.inf
+        self.memory += [[row[0], row[4]] for row in rows if row and row[4] is not None and start <= row[0] <= end]
         again, samples = self.tails["engine_status"].read() if "engine_status" in self.tails else (False, [])
         if again:
             return False
@@ -1594,7 +1757,7 @@ class Step:
         if step.get("ended") and not self.finished:
             self.finished = True
             self.engine.finish(step["ended"])
-        times = [rows[-1][0] for rows in (self.memory, self.engine.speed) if rows]
+        times = ([self.memory[-1][0]] if self.memory else []) + ([self.engine.last["t"]] if self.engine.last else [])
         self.last_sample = max(times) if times else None
         return True
 
@@ -1602,9 +1765,20 @@ class Step:
         return {**named(document, step), **self.found(step)}
 
     def found(self, step: dict) -> dict:
-        return {"interval_s": self.engine.interval_s, "engine": self.engine.live, "more_requests": self.engine.more_requests,
+        return {"interval_s": self.engine.interval_s, "server": self.server, "engine": self.engine.live, "more_requests": self.engine.more_requests,
                 "short_requests": self.engine.short_requests, "other_records": self.other,
-                "questions": self.questions, "live": None if step.get("ended") else self.talk.live, "check": self.check(step)}
+                "questions": self.questions, **self.cases(step), "live_text": self.live_text,
+                "live": None if step.get("ended") else self.talk.live, "check": self.check(step)}
+
+    def cases(self, step: dict) -> dict:
+        """The map of the scenarios of tool-eval-bench, and the scenario that the model does now."""
+        own = [r for r in self.records if r["kind"] == "case" and r.get("question") is not None]
+        name, last = next(reversed(self.began.items()), (None, None))
+        total = number(field(step, "parts", "scenarios", "total")) if self.events else len(own)
+        at = scenarios.number_of(name)
+        now = None if step.get("ended") or not last or last["ended"] or at is None else {
+            "question": at, "name": cut(last["title"], 120), "skill": scenarios.skill_of(last["category"])}
+        return {"scenario": now, "skills": scenarios.skills(total, {r["question"]: r["skill"] for r in own}) if self.events or own else []}
 
     def check(self, step: dict) -> Optional[dict]:
         """The check of now, or the last one. The live text has it first. A record that came later replaces a check with no result,
@@ -1626,7 +1800,7 @@ def named(document: dict, step: dict) -> dict:
     return {"id": step["id"], "title": step.get("title") or step["id"], "model_id": model_of(step.get("model_id")),
             "model": catalog.running(document.get("campaign"), model_of(step.get("model_id")), step.get("server_command")),
             "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step),
-            "plan": plan_of(step)}
+            "plan": plan_of(step), "progress": progress_of(step)}
 
 
 def opened(folder: Path, step: dict, look: Callable[[], object] = lambda: None) -> Step:
@@ -1636,6 +1810,23 @@ def opened(folder: Path, step: dict, look: Callable[[], object] = lambda: None) 
         if one.read(step):
             break
     return one
+
+
+def aim(value: object) -> Optional[dict]:
+    """The place of the page that a note points at, or None when it is not one that the page can look for. `rig note --at` writes it."""
+    if not isinstance(value, dict):
+        return None
+    kind, name = value.get("kind"), value.get("id")
+    place = {"kind": kind, "id": name}
+    if kind in ("question", "chart"):  # they belong to one try of a test
+        place.update(step=value.get("step"), started=number(value.get("started")))
+        if kind == "chart":
+            place["t"] = number(value.get("t"))
+        known = name in NOTE_CHARTS if kind == "chart" else isinstance(name, int) and not isinstance(name, bool) and name > 0
+        return place if known and isinstance(place["step"], str) and cut(place["step"]) == place["step"] and None not in place.values() else None
+    if kind == "phase":
+        return place if isinstance(name, str) and name and cut(name) == name else None
+    return place if kind == "part" and isinstance(name, str) and name in ELEMENTS else None
 
 
 class Notes:
@@ -1649,7 +1840,7 @@ class Notes:
         text = cut(secret_filter.hide(no_paths(secret_filter.hide(row["text"])), strict=True), NOTE_MAX) if isinstance(row.get("text"), str) else None
         if number(row.get("t")) is None or not text or not text.strip():
             return None
-        return {"t": row["t"], "agent": cut(row.get("agent"), 24), "text": text, "phase": cut(row.get("phase"))}
+        return {"t": row["t"], "agent": cut(row.get("agent"), 24), "text": text, "phase": cut(row.get("phase")), "at": aim(row.get("at"))}
 
     def read(self) -> list[dict]:
         again, new = self.tail.read()
@@ -1874,6 +2065,18 @@ def thinking_in(path: Optional[Path], wanted: int) -> Optional[str]:
     return None
 
 
+def scenario_texts(paths: dict[str, Path], step: dict, wanted: int) -> Optional[dict]:
+    """The texts of one scenario of tool-eval-bench, or None when it has no result yet."""
+    path = paths.get("events") or paths.get("records")
+    rows = Tail(path).read()[1] if path else []
+    rows = scenarios_in(rows, step) if "events" in paths else rows
+    row = next((row for row in reversed(rows) if row.get("benchmark") == "tool-eval-bench" and scenarios.number_of(row.get("case_id")) == wanted), None)
+    if row is None:
+        return None
+    known, found = record_of(row), scenarios.texts(row)
+    return {"name": known["name"], "skill": known["skill"], **found, "did": no_paths(found["did"]) if isinstance(found["did"], str) else None}
+
+
 def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Optional[dict]:
     """The texts of one question of a quality test and of its answer, or None when the step does not have it."""
     for folder, document in Registry().load():
@@ -1882,7 +2085,10 @@ def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Op
             continue
         paths = files_of(folder, step)
         asked = next((row for row in questions_of(paths.get("questions")) if row["question"] == wanted), None)
-        rows = Tail(paths["answers"]).read()[1] if "answers" in paths else []
+        if "answers" not in paths:
+            scenario = scenario_texts(paths, step, wanted)
+            return scenario and {"question": wanted, "scenario": scenario}
+        rows = Tail(paths["answers"]).read()[1]
         row = next((regraded(row, grades_in(paths.get("regraded"))) for row in reversed(rows) if row.get("question_num") == wanted), None)
         if asked is None and row is None:
             return None
@@ -1907,7 +2113,7 @@ def campaign_state(campaign: Optional[str]) -> Optional[dict]:
             "campaign": campaign_of(document, registry.live(document), folder), "notes": Notes(folder).read()}
 
 
-VERSION = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()  # another reader can find other things in the same files
+VERSION = hashlib.sha256(Path(__file__).read_bytes() + Path(scenarios.__file__).read_bytes()).hexdigest()  # another reader can find other things in the same files
 
 
 def kept() -> Path:

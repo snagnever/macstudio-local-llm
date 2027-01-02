@@ -39,9 +39,9 @@ const rest = (() => {
   const HIGH = 88, WATTS = 130, CHIP = [30, 100], COOL = 38, HOT = 72, ROOM = 74;  // in px, W, and C. HIGH is in index.html too. ROOM: the width of a value
   const upC = c => HIGH * Math.max(0, Math.min(1, (c - CHIP[0]) / (CHIP[1] - CHIP[0])));
   const warm = c => `color-mix(in oklab,var(--chip-hot) ${Math.round(100 * Math.max(0, Math.min(1, (c - COOL) / (HOT - COOL))))}%,var(--chip-cool))`;
-  const valueTag = () => { const words = el('span'), sign = el('i'); return {node: make('span', 'value-of', sign, words), put(said, ink, place) { text(words, said); sign.style.background = ink; Object.assign(this.node.style, {left: 'auto', right: 'auto', ...place}); this.node.hidden = false; }}; };
+  const valueTag = id => { const words = el('span'), sign = el('i'); return {node: make('span', `value-of of-${id}`, sign, words), put(said, ink, place) { text(words, said); sign.style.background = ink; Object.assign(this.node.style, {left: 'auto', right: 'auto', ...place}); this.node.hidden = false; }}; };
   function traceOf(id, label) {
-    const svg = svgNode(label), chip = valueTag(), watts = valueTag();
+    const svg = svgNode(label), chip = valueTag('temp'), watts = valueTag('power');
     return {id, svg, chip, watts, node: make('span', 'trace-of', svg, watts.node, chip.node)};
   }
   /* from, to: the time at the two ends of the bar. top: the power at the top of the chart. */
@@ -166,7 +166,7 @@ const rest = (() => {
     for (const s of SENSORS) {
       Object.assign(s, {big: make('span', 'big'), note: el('small'), svg: svgNode(`${s.full ?? s.name} in the last 10 minutes`)});
       s.mark = markNode('var(--ink-2)');
-      s.box = make('div', 'read-of', make('div', 'top-of', el('h3', {title: s.full}, s.name), s.big), s.svg, s.note, s.mark.node);
+      s.box = make('div', `read-of of-${s.id}`, make('div', 'top-of', el('h3', {title: s.full}, s.name), s.big), s.svg, s.note, s.mark.node);
       s.svg.onpointermove = e => { const box = s.svg.getBoundingClientRect(); pointAt(Math.min(clock.replay ? clock.t : clock.now(), s.stop - WINDOW_S * (1 - (e.clientX - box.left) / (box.width - END))), s.mark.node); };
       s.svg.onpointerleave = () => pointAt(null);
     }

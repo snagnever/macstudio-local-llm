@@ -166,6 +166,8 @@ Keep it current in the same change as the work, at each of these steps:
   `one_off: true`. The build warns about any other name.
 - A campaign in `proposed`, `approved` or `blocked` says what it waits for in `waiting_for` and `next_step`. Use the value `user`
   when it needs an approval or a choice of the user: the tracker lists it under "Waiting for you".
+- **What is ready to start** is calculated, not written: `readiness` joins the status, `waiting_for` and the check of `campaign.py ready`. The tracker and
+  the live page show the same answer ([rules](.claude/skills/campaign-manifest/SKILL.md#readiness)). A `proposed` campaign always waits for the user.
 - Give each campaign a `short_title` of at most 40 characters. The live page of the rig shows it in place of the long title.
 - Give a campaign that runs on the rig a `plain_question` and an `about`: the live page starts with them, and a person with a link does not know the
   project. The rules are in [The words of a campaign](tools/scripts/rig-live/README.md#the-words-of-a-campaign). To close it, give its
@@ -198,6 +200,9 @@ for the session on the rig. Other documents have only the details of one step.
   user did not see.
 - **Use the settings that the maker of the model and the engine recommend:** the sampling, the thinking effort and the engine flags. Write the
   source of each value in the plan, and read it again for each campaign. Write each value that is not the recommended one, and why.
+- **Open [Standard benchmarks](docs/standard-benchmarks.md) and [Tests of the rig](docs/rig-tests.md) two times: before you write or change a
+  plan, and again before the first run.** Compare each test and each limit of the plan with them. A standard can change between the two moments.
+  When one differs with no reason in the plan, correct the plan and show the change to the user before the run.
 - **Before the first run,** `campaign.py ready <id>` lists each TODO of the plan, the empty fields, a dependency that is open or closed, and a
   download with no row in `rig-weights.tsv`. `campaign.py status <id> approved` shows the same list. It does not judge the design.
 
@@ -306,7 +311,8 @@ and a change of model.
 - **To follow a campaign, open the [live page](tools/scripts/rig-live/README.md),** `http://mac-studio:4003/`, on another device and never on the
   Mac Studio itself: a browser uses the GPU that the campaign measures.
 - **The agent that runs a campaign writes notes for the live page** with `rig note "<text>"`: at the start, after each failure or decision, in a
-  pause for a person (the results so far), at the end of each queue, and with the verdict before the campaign closes. The text is in English, for a reader from outside ([rules](docs/rig-operations.md#the-notes-of-the-agent)).
+  pause for a person (the results so far), at the end of each queue, and with the verdict before the campaign closes.
+  Give a note a place with `--at` each time that there is one: a question, a minute of a chart, a phase or another element, such as the timer of a pause. `rig note --targets` lists what the page shows now. In a test of more than 30 minutes, also send 1 to 3 notes about something that a person can see ([when and where](docs/rig-operations.md#the-notes-of-the-agent)). The text is in English, for a reader from outside ([rules](docs/rig-operations.md#the-notes-of-the-agent)).
   The command refuses a text with a key, an internal address, an e-mail address or a home folder. `rig notes` lists the notes, and `rig notes --delete <id>` deletes one: if it had a key, tell the user to replace the key.
 - **To show the live page to a person outside of the tailnet,** use [`share.py`](tools/scripts/rig-live/README.md#share-the-page). Only the user
   decides who gets a link and when the page is open to the internet. A link has a key and the tailnet name: never write one in the repository.
@@ -324,6 +330,8 @@ and a change of model.
   person as they are, start nothing, and wait: the queue goes on after `rig resume`.
 - **Give the rig back as you found it:** the same slot on the same port and no other model. Say the new process number, because a
   campaign that compares runs must record the change.
+- **Docker on the rig has a memory limit of 8 GB.** If your work changed the limit, set it back to 8 GB at the end. The change restarts Docker,
+  so ask the user first ([how](docs/rig-operations.md#the-memory-of-docker)).
 - **Before a campaign:** `rig hold <campaign>`. It stops the model of the panel, locks the panel and reserves
   the rig, also between two queues. If the campaign measures speed, stop the embedding service with
   `~/rig-drivers/embed-service.sh stop`. **After its last queue, with any result:** start the service, run
@@ -617,6 +625,9 @@ also has both sizes in its comparison table, not only in the full stack.
   repository uses, considers or rejected, and [`market.yaml`](tools/reports/atlas/market.yaml) has the public benchmarks with their
   known problems and published scores. When a campaign adopts, drops or rejects a test, update `rig.yaml` in the same change
   ([how](reports/README.md#benchmark-atlas)), and [Tests of the rig](docs/rig-tests.md) when a test starts or stops to be in use.
+- **When a test replaces another one,** add the `replaced` block of the old test in `rig.yaml`, and correct each plan and idea that
+  `tools/campaigns/build.py` then warns about, in the same change ([steps](reports/README.md#when-a-test-replaces-another-one)). A plan links the
+  standard of a test and does not copy its rule.
 - Don't add a new top-level directory without a reason that none of the above
   cover.
 - **At the end of each change to the repository, look for the documents and instructions that it makes old or incomplete.** Update

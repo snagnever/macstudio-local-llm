@@ -525,7 +525,7 @@ def test_kanban_ideas_open_their_details(page):
 
 def test_page_lists_the_campaigns_that_wait_for_the_user(page):
     assert page.index('id="waiting"') < page.index('id="view-table"')
-    assert 'c.waiting_for.includes("user")' in _js_function("renderWaiting")
+    assert 'c.readiness === "approval"' in _js_function("renderWaiting")
     assert "renderWaiting(campaigns)" in page
 
 
@@ -542,16 +542,15 @@ def test_the_waiting_box_hides_and_the_browser_remembers_it(page):
 
 
 NEXT_ITEMS = [
-    {"id": "user", "status": "proposed", "waiting_for": ["user", "install"]},
-    {"id": "scripts", "status": "proposed", "waiting_for": ["scripts"]},
-    {"id": "blocked", "status": "blocked", "waiting_for": ["campaign"]},
-    {"id": "blocked-user", "status": "blocked", "waiting_for": ["user"]},
-    {"id": "ready", "status": "approved", "waiting_for": []},
-    {"id": "approved-install", "status": "approved", "waiting_for": ["install"]},
-    {"id": "running", "status": "running", "waiting_for": []},
-    {"id": "review", "status": "unknown", "waiting_for": []},
+    {"id": "approval", "status": "proposed", "readiness": "approval"},
+    {"id": "blocked-user", "status": "blocked", "readiness": "approval"},
+    {"id": "preparing", "status": "approved", "readiness": "preparing"},
+    {"id": "blocked", "status": "blocked", "readiness": "preparing"},
+    {"id": "ready", "status": "approved", "readiness": "ready"},
+    {"id": "running", "status": "running", "readiness": None},
+    {"id": "review", "status": "unknown", "readiness": None},
     {"id": "idea", "status": "idea"},
-    *({"id": s, "status": s, "waiting_for": []} for s in ("done", "abandoned", "superseded", "standing")),
+    *({"id": s, "status": s, "readiness": None} for s in ("done", "abandoned", "superseded", "standing")),
 ]
 
 
@@ -562,10 +561,10 @@ console.log(JSON.stringify(nextGroups({json.dumps(NEXT_ITEMS)}).map(g => [g.titl
 """
     # Closed and standing campaigns have no next step. The groups that need an action come first.
     assert _run_node(script) == [
-        ["Waiting for you", ["user", "blocked-user"]],
+        ["Waiting for you", ["approval", "blocked-user"]],
         ["Running", ["running"]],
         ["Ready to start", ["ready"]],
-        ["Waiting for scripts, an install or another campaign", ["scripts", "blocked", "approved-install"]],
+        ["Approved, in preparation", ["preparing", "blocked"]],
         ["To review", ["review"]],
         ["Ideas", ["idea"]],
     ]

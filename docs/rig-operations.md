@@ -36,6 +36,7 @@ for all.
 | `rig pause [--line \| --now]` | lend the rig of the running campaign to a person ([below](#use-the-rig-during-a-campaign)) |
 | `rig resume` | give the rig back to that campaign |
 | `rig note "<text>"` | show a note of the agent on the live page ([below](#the-notes-of-the-agent)) |
+| `rig note --targets` | list what the live page shows now, and the target of each element for a note ([below](#point-at-a-place-of-the-page)) |
 | `rig notes`, `rig notes --delete <id>` | list the notes of a campaign with their ids, and delete one or more ([below](#delete-a-note)) |
 
 - `load`, `unload`, `hold` and `resume` ask before they stop a running model. `--yes` answers that question.
@@ -88,20 +89,49 @@ rig note "The model does not fit in memory with a context of 128k. The test runs
 ```
 
 - **When:** the page already shows the tests and their progress, so a note says what the page cannot know: why something happened and what comes next.
+  The last column is the place to point at, with [`--at`](#point-at-a-place-of-the-page).
 
-  | Moment | The note says |
-  |---|---|
-  | The campaign starts, after its first queue starts | what it compares and why |
-  | A failure or a decision | what happened, and what the agent does now |
-  | A person pauses the campaign (`rig pause`) | the results so far, with the number of answers or tests behind them. They are partial, so the note names no winner |
-  | A queue ends | what it measured, and what comes next |
-  | The verdict, before `campaign.py close` | the conclusion with its main number. The pill goes away when the campaign closes |
+  | Moment | The note says | Point at |
+  |---|---|---|
+  | The campaign starts, after its first queue starts | what it compares and why | `part:track`, the phases |
+  | A test shows something: a speed or the memory changes, an answer is empty or cut, several answers in a row are wrong | what a person sees there, and the cause if the files show it | `chart:writing@23`, `question:12` |
+  | A failure or a decision | what happened, and what the agent does now | `phase:<id>` of the test that failed or changes |
+  | A long pause between two tests starts | why the pause is long, and what the next test shows | `part:timer` or `part:next` |
+  | A person pauses the campaign (`rig pause`) | the results so far, with the number of answers or tests behind them. They are partial, so the note names no winner | `part:test` for a quality test, or `phase:<id>` |
+  | A queue ends | what it measured, and what comes next | `phase:<id>` of the phase that it measured |
+  | The verdict, before `campaign.py close` | the conclusion with its main number. The face of the agent goes away when the campaign closes | `phase:<id>` of the phase that decided |
 
   For the results in a pause, read only the files that exist: the person uses the Mac, so run no model and no test.
 - **The text** is in English, at most 280 characters, for a person who does not know the project. Name the model or the engine, and do not write "I". Write no
   path, no key and no name of a person: a visitor with a link reads it. The command refuses a text with a key, an internal address, an e-mail address, the name of a tailnet, a home folder
   or a hexadecimal value of 24 characters or more ([what it finds](../tools/scripts/rig-live/README.md#keys-and-private-data)). It does not find the name of a person or a
   place, another path, or a password that is a usual word.
+- **The page adds the test and its result** above the note, so the text does not need the name of the phase.
+- <a id="point-at-a-place-of-the-page"></a>**A place of the page:** with `--at <target>`, a cursor of the agent goes to that place, marks it, and the note opens beside it.
+
+  ```bash
+  rig note --at chart:writing@23 "At 23 minutes, the writing speed drops. From then on, the context has 100k tokens."
+  ```
+
+  | Target | It points at | Example |
+  |---|---|---|
+  | `question:<number>` | a question or a scenario of the test that runs, or of the last one | `question:12` |
+  | `chart:<chart>` | the value now in `reading`, `writing` or `memory` | `chart:writing` |
+  | `chart:<chart>@<minute>` | the value at that minute of the test, as on the axis. A decimal is possible | `chart:writing@23` |
+  | `phase:<id>` | a phase of the campaign that has a test, with its id in the queue file | `phase:speed-b` |
+  | `part:<name>` | another element of the page: the timer of a pause, the temperature, the answer that the model writes, a title. `rig note --targets` lists them | `part:timer` |
+
+  - **What is on the page now:** `rig note --targets`. It lists the elements with their targets, the numbers of the questions with the wrong ones, the minutes of the charts and
+    the phases. Run it before you point: you do not need a browser, and it sends nothing to the model. A person can close a part in their browser, so the list is what the page
+    shows at first.
+  - **How often:** point each time that a moment of the table has a place. During a test, look for something to show each time that you check the queue, and send
+    1 to 3 notes for each test of more than 30 minutes, with at least 10 minutes between two. A failure does not wait. When nothing is worth a look, send nothing.
+  - **Where the numbers are:** the number of a question is `question` in its record. The minute of a chart counts from `started` of the step in `logs/state.json`.
+    Only read files: a note is not a reason to send a request to the model or to run a test.
+  - Say a cause only when a file shows it. If not, write what the page shows and "The cause is not known."
+  - Leave out the target when the note is about the campaign as a whole, or about something that is not on the page.
+  - The text must make sense without the cursor: write "In question 12", not "here". The list of the notes and the recordings show only the text.
+  - The limits of the text are the same. When the place is not on the page, the note opens with no cursor.
 - **The agent** is found by itself for Claude Code, Codex, Qwen Code and OpenCode, from the variable that each one sets for its commands. In another program, or when one
   agent runs inside another, the command asks for the name: `rig note --agent <name> "<text>"`.
 - **The campaign** is the one that holds the rig, or the only one that runs. For another one, or after `rig release`: `--campaign <campaign>`. It needs a run index, so send the first note
@@ -171,6 +201,18 @@ ssh vitor@mac-studio "lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(1234|4002|8000|80
   rig, answers "I'm alive!".
 - A campaign with another script name, or between two queues, does not show. Look at the sessions of the Claude app and at the
   [campaign tracker](https://snagnever.github.io/macstudio-local-llm/campaigns.html) too.
+
+## The memory of Docker
+
+**The memory limit of Docker Desktop on the rig is 8 GB (8192 MiB).** The user chose it on 2027-01-01. If a job needs more, such as a large
+build, change the limit, and set it back to 8 GB when the job ends.
+
+- **Why:** the virtual machine of Docker takes memory up to its limit, mostly as file cache, and does not give it back to macOS. With a limit
+  of 26 GiB it held 24 GB, and its 14 containers used 2.2 GB together (2027-01-01). A model that needs most of the 128 GB then has less.
+- **See the limit:** `docker info --format '{{.MemTotal}}'` on the rig gives it in bytes, a little below the setting: about 8.3e9 for 8 GB.
+- **Change the limit:** in Docker Desktop, Settings > Resources, set the memory limit and apply it.
+- **The change restarts Docker and stops its containers.** That includes the `sharp-search` server of each open Claude session. Ask the user
+  first, and do not do it while a measurement runs.
 
 ## After a restart of the Mac
 

@@ -42,11 +42,12 @@ class Node {
   querySelectorAll(names) { return this.children.filter(c => c instanceof Node).flatMap(c => [...(c.matches(names) ? [c] : []), ...c.querySelectorAll(names)]); }
   querySelector(names) { return this.querySelectorAll(names)[0] ?? null; }
   animate(frames, options) { const one = {frames, options, currentTime: 0, cancel() { this.ended = true; }}; (this.moves ??= []).push(one); return one; }
-  getBoundingClientRect() { return {top: this.top ?? 0, left: this.left ?? 0, right: this.right ?? 0, bottom: this.bottom ?? 0, width: 0, height: 0}; }
+  getBoundingClientRect() { return {top: this.top ?? 0, left: this.left ?? 0, right: this.right ?? 0, bottom: this.bottom ?? 0, width: Math.max(0, (this.right ?? 0) - (this.left ?? 0)), height: Math.max(0, (this.bottom ?? 0) - (this.top ?? 0))}; }
+  getClientRects() { for (let one = this; one; one = one.parent) if (one.hidden) return []; return this.gone ? [] : [this.getBoundingClientRect()]; }
   scrollIntoView() { this.seen = (this.seen ?? 0) + 1; }
   getContext() { return brush; }
 }
-Node.prototype.offsetLeft = 0;  // a test can give another one
+Object.assign(Node.prototype, {offsetLeft: 0, offsetWidth: 0, offsetHeight: 0});  // a test can give other ones
 class Text {
   nodeType = 3;
   constructor(data) { this.data = data; }

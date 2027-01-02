@@ -1,5 +1,5 @@
 """The data of the live page. fixtures/rig_live has the real samples of stack-updates-2026-12, run k2c2LL-262144-j3, with
-only the fields that the page uses."""
+only the fields that the page uses. Its sushi-*.jsonl are the same for the engine Sushi."""
 import json
 import os
 import sys
@@ -10,6 +10,8 @@ import pytest
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS / "scripts/rig-live"), str(TOOLS / "bench")]
 import reader  # noqa: E402
+import scenarios  # noqa: E402
+import tool_eval_compare  # noqa: E402
 
 FIXTURE = Path(__file__).with_name("fixtures") / "rig_live"
 
@@ -258,7 +260,163 @@ def test_the_real_step():
     assert e.interval_s == 10
 
 
+# Sushi: another status page. It counts a prompt only when its request ends, and its reading moves one block at a time
+
+def reads(key, prompt, done, seconds, cached=0):
+    """A request that reads. Sushi tells its time only when a block ends."""
+    return {"request_id": key, "phase": "prefill", "context_tokens": prompt, "cached_tokens": cached, "generated_tokens": 0, "elapsed_seconds": seconds,
+            "prefill": {"total": prompt, "cache": cached, "processed": done, "time_ms": seconds * 1000}}
+
+
+def writes(key, prompt, generated, seconds, cached=0):
+    return {"request_id": key, "phase": "decode", "context_tokens": prompt + generated, "cached_tokens": cached, "generated_tokens": generated,
+            "elapsed_seconds": seconds}
+
+
+def sushi(*sessions, read=(0, 0), write=(0, 0), completed=0):
+    """A status page of Sushi. read, write: tokens and seconds since the start of the engine."""
+    return {"counters": {"prefill_tokens_total": read[0], "requests_success_total": completed, "decode_step_ns_total": write[1] * 1e9},
+            "gauges": {"generation_tokens_live": write[0]}, "histograms": {"prefill_time_seconds": {"sum": read[1]}}, "sessions": list(sessions)}
+
+
+def test_sushi_tells_the_request_of_now():
+    e = engine(sushi(), sushi(reads(7, 50000, 30000, 0, cached=30000)), sushi(reads(7, 50000, 46384, 20, cached=30000)),
+               sushi(writes(7, 50000, 90, 27, cached=30000), write=(90, 2)))
+    request, = e.requests
+    assert e.live and (request["prompt"], request["cached"]) == (50000, 30000)
+    assert request["points"] == [[102.5, 0, 0], [105, 30000, 0], [110, 46384, 0], [115, 50000, 90]]
+    assert [name for _, name in request["phases"]] == ["read", "write"]
+
+
+def test_the_reading_of_sushi_has_a_speed_when_a_block_ends():
+    """Nothing between two blocks, so the chart joins them. Before the first one it has a gap: the speed before is of another request."""
+    page = [sushi(reads(1, 40000, done, seconds)) for done, seconds in ((0, 0), (0, 0), (16384, 20), (16384, 20), (16384, 20), (32768, 36))]
+    assert engine(sushi(), *page).speed == [[100, None, None], [105, None, None], [110, None, None], [115, 819.2, None], [130, 1024.0, None]]
+
+
+def test_the_last_block_of_sushi_has_its_speed_when_the_answer_starts():
+    e = engine(sushi(read=(500, 1), write=(60, 2), completed=1), sushi(reads(2, 20000, 16384, 20), read=(500, 1), write=(60, 2), completed=1),
+               sushi(writes(2, 20000, 100, 28), read=(500, 1), write=(160, 4), completed=1),  # 28 s, and 2 s of them wrote
+               sushi(writes(2, 20000, 350, 33), read=(500, 1), write=(410, 9), completed=1),
+               sushi(read=(20500, 27), write=(420, 9.2), completed=2))  # now the counters have the prompt: it does not count again
+    assert [row[1:] for row in e.speed[2:]] == [[602.7, 50.0], [None, 50.0], [None, None]]
+
+
+def test_a_prompt_that_sushi_read_beside_another_answer_has_its_speed_at_its_end():
+    """The samples do not tell how long it read until the counters have it."""
+    e = engine(sushi(writes(1, 3000, 400, 15), read=(0, 0), write=(400, 8)),
+               sushi(writes(2, 4000, 50, 5), read=(3000, 7), write=(500, 10), completed=1),
+               sushi(writes(2, 4000, 300, 10), read=(3000, 7), write=(750, 15), completed=1),
+               sushi(read=(7000, 11), write=(800, 16), completed=2))
+    assert [row[1] for row in e.speed] == [None, 428.6, None, 1000.0]
+
+
+def test_a_new_server_of_sushi_starts_at_zero():
+    e = engine(sushi(reads(3, 40000, 16384, 20), read=(9000, 10), write=(900, 20), completed=2), sushi(),
+               sushi(reads(1, 40000, 16384, 16)))
+    assert e.speed[1] == [105, None, None] and [r["end"] for r in e.requests] == [100, None]
+    assert e.speed[2] == [110, 1024.0, None]
+
+
+def test_a_request_that_sushi_cancelled_is_no_new_server():
+    e = engine(sushi(), sushi(reads(1, 40000, 16384, 20)), sushi(), sushi(reads(2, 40000, 16384, 16)))
+    assert [row[1] for row in e.speed] == [None, 819.2, None, 1024.0]
+    assert e.requests[0]["points"][-1] == [107.5, 16384, 0]  # its prompt is not full
+
+
+def test_a_request_that_ended_between_two_samples_has_all_its_tokens():
+    """The last sample has it at 0 tokens, and the counter of the engine has the other ones. The page showed "Finished" with no answer."""
+    e = engine(sushi(write=(6288, 9), completed=47), sushi(reads(48, 2253, 2097, 1, cached=2097), write=(6288, 9), completed=47),
+               sushi(reads(49, 2600, 0, 0), write=(6438, 12), completed=48))
+    assert e.requests[0]["points"][-1] == [107.5, 2253, 150] and e.requests[0]["at_least"] is False
+
+
+@pytest.mark.parametrize("page", [status, sushi])
+def test_the_tokens_of_the_other_requests_do_not_go_to_the_one_that_ended(page):
+    def writing(key, tokens):
+        return writes(key, 9000, tokens, 9) if page is sushi else (key, "decode", 9000, 9000, tokens)
+    active = (lambda *r: {"active": r}) if page is status else None
+    pages = [([writing(1, 40), writing(2, 70)], (110, 1), 0), ([writing(2, 100), writing(3, 20)], (220, 2), 1)]  # 110 new ones: 30, 20 and 60
+    e = engine(*(page(**active(*r), write=w, completed=c) if active else page(*r, write=w, completed=c) for r, w, c in pages))
+    assert (e.requests[0]["points"][-1][2], e.requests[0]["at_least"]) == (100, False)
+
+
+def test_two_requests_that_ended_between_two_samples_share_an_unknown_total():
+    e = engine(sushi(writes(1, 9000, 40, 9), write=(40, 1)), sushi(write=(300, 5), completed=2))  # a short one lived between the samples
+    assert (e.requests[0]["points"][-1][2], e.requests[0]["at_least"]) == (40, True)
+    e.record(reader.record_of({"scenario": "append", "prompt_tokens": 9000, "cached_tokens": 0, "completion_tokens": 90, "wall_end": 103}))
+    assert (e.requests[0]["points"][-1][2], e.requests[0]["at_least"]) == (90, False)
+
+
+def test_a_request_with_no_later_sample_or_that_was_cancelled_has_the_tokens_of_its_last_sample():
+    cancelled = engine(sushi(writes(1, 9000, 40, 9), write=(40, 1)), sushi(write=(60, 2)))
+    last = engine(sushi(writes(1, 9000, 40, 9), write=(40, 1)))
+    last.finish(104)
+    assert [(e.requests[0]["points"][-1][2], e.requests[0]["at_least"]) for e in (cancelled, last)] == [(40, True)] * 2
+
+
+SUSHI = [("sessions",), ("counters", "prefill_tokens_total"), ("counters", "requests_success_total"), ("counters", "decode_step_ns_total"),
+         ("gauges", "generation_tokens_live"), ("histograms", "prefill_time_seconds"), ("gauges",), ("histograms",)]
+
+
+@pytest.mark.parametrize("path", SUSHI)
+@pytest.mark.parametrize("value", ["absent", None, "text"])
+def test_a_field_that_sushi_does_not_have_removes_only_its_data(path, value):
+    pages = [sushi(), sushi(reads(1, 40000, 16384, 20)), sushi(writes(1, 40000, 300, 40), write=(300, 6)),
+             sushi(read=(40000, 34), write=(350, 7), completed=1)]
+    for page in pages:
+        place = page if len(path) == 1 else page[path[0]]
+        if value == "absent":
+            del place[path[-1]]
+        else:
+            place[path[-1]] = value
+    e = engine(*pages)
+    assert e.live == (path[0] != "sessions")
+    assert any(row[2] for row in e.speed) == (path[-1] not in ("decode_step_ns_total", "generation_tokens_live", "gauges"))
+
+
+@pytest.mark.parametrize("key", ["request_id", "phase", "context_tokens", "cached_tokens", "generated_tokens", "elapsed_seconds", "prefill"])
+def test_a_request_of_sushi_with_a_missing_field_raises_nothing(key):
+    pages = [sushi(reads(1, 40000, 16384, 20)), sushi(writes(1, 40000, 300, 40), write=(300, 6))]
+    for page in pages:
+        page["sessions"][0].pop(key, None)
+    e = engine(sushi(), *pages, sushi(read=(40000, 34), write=(350, 7), completed=1))
+    assert len(e.requests) == (0 if key in ("request_id", "context_tokens") else 1)
+    assert not e.requests or e.requests[0]["cached"] == (None if key == "cached_tokens" else 0)
+
+
+def test_the_real_step_of_sushi():
+    """deepseek-1214-sushi-2026-12, run exact-speed-131072-1. The log of the engine gives 673, 635 and 269 tokens/s for the three long readings."""
+    e = reader.Engine()
+    rows = lines(FIXTURE / "sushi-status.jsonl")
+    for row in rows:
+        e.add(reader.sample_of(row))
+    for row in lines(FIXTURE / "sushi-records.jsonl"):
+        e.record(reader.record_of(row))
+    assert [(r["prompt"], r["cached"]) for r in e.requests] == [(125557, 0), (125557, 125555), (126583, 98304), (126636, 125555)]
+    read = [(round(t - rows[0]["t"]), v) for t, v, _ in e.speed if v]
+    first, later = [v for s, v in read if 30 < s < 215], [v for s, v in read if s >= 215]
+    assert len(first) == 8 and all(560 < v < 730 for v in first)
+    assert len(later) == 3 and all(560 < v < 680 for v in later[:2]) and 260 < later[2] < 280
+    assert all(20 < v < 60 for _, _, v in e.speed if v)
+    joined = [row[1] for row in e.speed if 45 < row[0] - rows[0]["t"] < 212]
+    assert joined == first  # one line from the first block to the last one
+
+
 # record_of
+
+@pytest.mark.parametrize("name", ["", "sushi-"])
+def test_the_counters_give_the_same_tokens_as_the_records(name):
+    e = reader.Engine()
+    for row in lines(FIXTURE / f"{name}status.jsonl"):
+        e.add(reader.sample_of(row))
+    before = [(r["points"][-1][2], r["at_least"]) for r in e.requests]
+    for row in lines(FIXTURE / f"{name}records.jsonl"):
+        e.record(reader.record_of(row))
+    after = [r["points"][-1][2] for r in e.requests]
+    assert all(tokens <= exact if at_least else tokens == exact for (tokens, at_least), exact in zip(before, after))
+    assert name or sum(not at_least for _, at_least in before) >= 2
+
 
 def test_the_record_of_a_probe():
     row = {**lines(FIXTURE / "records.jsonl")[0], "content_head": "secret", "reasoning_tail": "secret", "error": None}
@@ -297,7 +455,7 @@ def test_the_record_of_a_tool_loop():
 
 
 CASE = {"benchmark": "tool-eval-bench", "case_id": "TC-01", "category": "A", "status": "pass", "points": 2, "correct": True, "wall_end": 90.5,
-        "prompt_tokens": 100, "completion_tokens": 7, "elapsed_s": 3.5, "turns": 2, "error": None, "summary": "SECRET", "raw_response": "SECRET"}
+        "prompt_tokens": 100, "completion_tokens": 7, "elapsed_s": 3.5, "turns": 2, "error": None, "summary": "It used /Users/me/file.", "raw_response": "scenario=TC-01 Direct Match\nprompt=SECRET\ntool_call=a {}\ntool_call=b {}"}
 
 
 @pytest.mark.parametrize("row, changed", [({}, {}), ({"status": "partial", "correct": False}, {"correct": False, "partial": True}),
@@ -305,7 +463,8 @@ CASE = {"benchmark": "tool-eval-bench", "case_id": "TC-01", "category": "A", "st
 def test_the_record_of_a_scenario(row, changed):
     assert reader.record_of({**CASE, **row}) == {
         "kind": "case", "t": 90.5, "test": "tool-eval-bench", "case": "TC-01", "session": None, "prompt": 100, "cached": None, "output": 7,
-        "time_s": 3.5, "turns": 2, "correct": True, "partial": False, "failed": False, **changed}
+        "of": None, "time_s": 3.5, "turns": 2, "correct": True, "partial": False, "failed": False, "question": 1, "name": "Direct Match",
+        "skill": "Tool selection", "calls": 2, **changed}
 
 
 def test_a_tool_name_that_the_model_made_up_is_not_shown():
@@ -325,3 +484,25 @@ def test_a_file_that_was_emptied_and_has_the_same_size_starts_again(tmp_path):
     path.write_text('{"t": 2, "wired_gb": 22.2}\n')
     assert tail.read() == (True, [{"t": 2, "wired_gb": 22.2}])
     assert tail.read() == (False, [])
+
+
+def test_the_map_has_only_the_scenarios_of_another_set():
+    """--categories and --scenarios choose other ones, and a later version of the benchmark can have new categories."""
+    assert scenarios.skills(3, {70: "Hard mode", 2: "Tool selection", 900: None}) == [["Tool selection", [2]], ["Hard mode", [70]], ["Other scenarios", [900]]]
+    assert [len(numbers) for _, numbers in scenarios.skills(15, {1: "Tool selection"})] == [3] * 5
+    assert sum(len(numbers) for _, numbers in scenarios.skills(69, {})) == 69
+
+
+def test_the_scenarios_with_a_wrong_grader_are_the_ones_that_a_comparison_leaves_out():
+    assert {f"TC-{n}" for n in scenarios.GRADER} == set(tool_eval_compare.INVALID)
+
+
+def test_a_cut_text_of_a_scenario_has_no_part_of_a_key(tmp_path, monkeypatch):
+    """The value of a key of this Mac is not found in a part of it, so it is hidden before the cut."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(scenarios.secret_filter, "LOOK_S", 0)
+    (tmp_path / ".config/rig-live").mkdir(parents=True)
+    key = "q7" * 12
+    (tmp_path / ".config/rig-live/keys").write_text(key + "\n")
+    assert scenarios.brief("a" * 149 + " " + key, None)[0] == "a" * 149 + " [hidden]"
+    assert scenarios.title_in(f"scenario=TC-01 {'a' * 110} {key}\nprompt=x") == "a" * 110 + " [hidden]"

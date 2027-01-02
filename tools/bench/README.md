@@ -118,6 +118,8 @@ RUN='python3 "$TOOLS/tool_eval.py" --base-url "$BASE_URL" --model "$MODEL_ID" --
 The sampling is the one that Qwen recommends. For a model of another maker, give `--top-p`, `--top-k` and `--min-p`.
 
 Install the benchmark once, with the two commands in the text at the start of the file. An interrupted run goes on in its folder.
+The log of the line gets the result and the texts of each scenario when it ends, and after an interruption also the earlier ones: the live page reads them there. The texts
+come from the database of the benchmark in `--dir`. When the database does not have them, the log has only the result, and the test goes on.
 `tool_eval_compare.py` then gives the verdict. Exit code 3 means that the candidate needs round 2, with `--seed 43`.
 
 **How the queue knows that a test can go on:** each part of the step in the run index has `resumes: true`. `bench2.py --resume` and `tool_eval.py`
@@ -267,7 +269,7 @@ from them. The tools therefore keep a copy on the rig, in `~/.local/share/rig-re
 - **When:** after each line of the queue, at the end of the queue, and after a `with_server.py` with no queue. `rig release` does it too.
   A worktree with tools from before 2026-12-29 makes no copy itself: run `rig save <campaign>`.
 - **What:** `campaign.yaml`, the run index, and each file that the index names for a step that ended. A step that runs waits for its end.
-  A file that a script adds with `state.py file` goes too, and so do the corrected grades in `results/regraded/`
+  A file that a script adds with `state.py file` goes too. So do the [runs of `decode-profile` and the predictions](../scripts/rig-live/README.md#what-it-shows) and the corrected grades in `results/regraded/`
   ([use](../scripts/rig-live/README.md#the-corrected-grades)). They come later: run `rig save <campaign>` after a correction.
 - **The sensors:** the queue has one file for all its steps, so the copy has the rows of each step in `logs/sensors/<step>.jsonl`. The live page shows them in
   the recording. A new queue does not change the ones that were kept.
