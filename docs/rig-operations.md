@@ -101,6 +101,7 @@ rig note "The model does not fit in memory with a context of 128k. The test runs
   For the results in a pause, read only the files that exist: the person uses the Mac, so run no model and no test.
 - **The text** is in English, at most 280 characters, for a person who does not know the project. Name the model or the engine, and do not write "I". Write no
   path, no key and no name of a person: a visitor with a link reads it, and no command removes a note.
+- **The page adds the test and its result** below the note, so the text does not need the name of the phase.
 - <a id="point-at-a-place-of-the-page"></a>**A place of the page:** with `--at <target>`, a cursor of the agent goes to that place, marks it, and the note opens beside it.
 
   ```bash

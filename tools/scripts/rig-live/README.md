@@ -59,6 +59,10 @@ opened there shows a warning and does not animate, but the browser still draws i
   - **A number on the face** counts the notes that came since the page opened and that the person did not open.
   - **A click on the face** opens all the notes: the last one in large letters, and the older ones in balloons below it. The same button, the cross and Escape
     close them. On a phone they are a sheet over the page. "Notes from Claude", a closed part of the page, has the same notes with the phase of each one.
+  - **A line below each note** says which test ran when the agent wrote it: "During" a test, "After" it, or "Before the first test". When the last test of a phase
+    had finished, the line has the whole phase. A green check is a test that finished, a red cross is one that failed or stopped, and a ring is one that ran.
+  - **The result of that test** is in the same place, in the words of the phases: the right answers, the speeds with their verdict, or the number of measurements,
+    with the time. It is the final result, also when the test ended after the note. A test that still runs says how far it is now.
   - **Indigo and "Live"** say that the note is less than 60 s old. An older balloon has only a tint.
   - **The page knows the agent only by its notes.** It does not say that the agent works now: the time is the time of the last note. The green light is a part of
     the drawing of the Mac Studio, and it pulses only while a note comes in.

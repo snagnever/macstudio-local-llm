@@ -1473,6 +1473,28 @@ const SCENARIOS = {
     press('agent-open'); await run(.5); press('agent-shade'); await run(.5); out.shade = dock().view;
     return shown(out);
   },
+  async the_test_of_a_note() {  // six tests in four phases, and a note before, during and after them
+    const answers = (right, wrong, of) => ({right, wrong, none: 0, open: 0, of});
+    const step = (id, phase, started, ended, more) => ({...copy(live.campaign.steps[0]), id, phase, title: `exact: ${id}`, status: ended == null ? 'running' : 'ok', started: started && wall - started, ended: ended && wall - ended, parts_total: null, parts_done: 0, answers: null, ...more});
+    const test = noted(Object.entries({before: 950, alone: 850, first: 750, between: 650, second: 550, whole: 450, broken: 250, now: 50}).map(([text, ago]) => ({t: wall - ago, agent: 'claude', text, phase: null})));
+    const speeds = [{phase: 'p2', sides: [{name: 'A', model: 'nemo'}, {name: 'B', model: 'nemo'}], more: [], measures: [{key: 'turn_tps', context: 32768, prompt: 27000, texts: null, sides: [50, 60].map(mean => ({starts: [mean, mean], mean, state: null})),
+      ratios: [null, {ratio: 1.2, low: .7, high: 2, reads: 'within noise'}]}]}];
+    Object.assign(test.campaign, {speeds, phases: ['Load', 'Speed', 'Tools', 'Code'].map((title, i) => ({id: `p${i + 1}`, title})), steps: [step('s1', 'p1', 900, 880, {answers: answers(4, 1, 5)}),
+      step('s2', 'p2', 800, 700, {answers: answers(6, 0, null)}), step('s3', 'p2', 600, 500), step('s4', 'p3', 400, 300, {status: 'failed', answers: answers(2, 1, 20)}), step('s5', 'p3', 100, null), step('s6', 'p4', null, null, {status: 'planned'})]});
+    const look = () => { const [top] = withClass($('dock'), 'agent-top-note').slice(-1); return [...withClass(top, 'agent-at'), ...withClass(withClass($('dock'), 'agent-old').at(-1), 'agent-at')].map(one => {
+      const [{textContent: result}] = withClass(one, 'agent-result'), [mark] = withClass(one, 'agent-mark');
+      return [one.textContent.slice(0, one.textContent.length - result.length), mark?.class.replace('agent-mark ', '') ?? null, result]; }); };
+    const step5 = async change => { const next = copy(test.campaign); Object.assign(next.steps[4], change); sources[0].send('update', {campaign: next}); await run(1); return look()[0]; };
+    sources[0].send('snapshot', test); await run(1); press('agent-open'); await run(.5);
+    const out = {open: look(), some: await step5({parts_done: 7}), part: await step5({parts_done: 2, parts_total: 5}), asks: await step5({answers: answers(3, 1, 20)}), ended: await step5({status: 'ok', ended: wall, answers: answers(15, 5, 20)})};
+    press('agent-shut'); await run(.5); sources[0].send('update', {notes: [...test.notes, {t: wall + now / 1000, agent: 'claude', text: 'Done.', phase: 'p3'}]}); await run(4);
+    out.balloon = withClass(withClass($('dock'), 'agent-balloon').at(-1), 'agent-at').map(one => one.textContent);
+    const show = async change => { const other = copy(test); change(other); sources[0].send('snapshot', other); await run(1); press('agent-open'); await run(.5); const seen = look()[0] ?? null; press('agent-shut'); await run(.5); return seen; };
+    const clear = d => { for (const s of d.campaign.steps) s.started = s.ended = null; };
+    out.stopped = await show(d => Object.assign(d.campaign.steps[4], {status: 'interrupted', ended: wall - 60}));
+    out.known = await show(d => { clear(d); d.notes.at(-1).phase = 'p2'; }); out.none = await show(d => { d.campaign.steps = []; });
+    return shown(out);
+  },
   async a_note_comes_in() {
     const first = noted(); sources[0].send('snapshot', first); await run(1); const start = dock();
     sources[0].send('update', {notes: [...first.notes, {t: wall + now / 1000, agent: 'claude', text: 'It runs again with 64k.', phase: 'a'}]}); await run(.25);
