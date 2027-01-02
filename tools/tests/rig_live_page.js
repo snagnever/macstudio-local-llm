@@ -1569,6 +1569,15 @@ const SCENARIOS = {
     let home = 0; guide.leave([60, 740], () => { home++; }); const left = [guided('marks'), withClass($('dock'), 'balloon').length]; await run(2, 50);
     return shown({...out, left, home, on: guide.on, gone: withClass($('dock'), 'guide').length});
   },
+  async the_cursor_stays_on_the_screen() {  // it goes up and down along each side of the screen
+    const {title, at} = await titled(), out = {};
+    for (const [side, left] of [['left', 20], ['right', 880]]) for (const [way, from, top] of [['up', 760, 60], ['down', 40, 700]]) {
+      Object.assign(title, {left, right: left + 80, top, bottom: top + 30}); guide.drop(); guide.point(at, {from: [left + 30, from], label: new Node(), arrives: () => new Node(), lost() {}});
+      const all = []; for (let i = 0; i < 24; i++) { await run(.05, 50); all.push(pointer()[0]); }
+      out[`${side}_${way}`] = [Math.min(...all), Math.max(...all)];
+    }
+    return shown(out);
+  },
   async the_cursor_follows_a_scroll() {
     const {title, point, calls} = await titled(), scroll = y => { title.top -= y; title.bottom -= y; }; point(); await run(3, 50);
     const there = pointer(); scroll(100); guide.draw(); const moved = there[1] - pointer()[1];

@@ -98,7 +98,7 @@ const guide = (() => {
   /* A point that follows its place. With a new reason for the place (why), it goes there on a curve. With the same reason, such as in a scroll, it
      is there at once. */
   function glider(bend) {
-    let why = null, last = null, from = [0, 0], start = 0, time = 0;
+    let why = null, last = null, from = [0, 0], start = 0, time = 0, way = 1;
     return {
       put(at) { last = at; why = null; },
       get at() { return last; },
@@ -107,8 +107,9 @@ const guide = (() => {
           from = last && !still() ? [last[0] - want[0], last[1] - want[1]] : [0, 0]; why = reason; start = now();
           const far = Math.hypot(...from);
           time = far < 1 ? 0 : Math.min(1050, 380 + far * .9);
+          way = (want[0] + from[0] / 2 < innerWidth / 2) === from[1] > 0 ? -1 : 1;  // the curve goes to the middle of the screen
         }
-        const part = time ? Math.min(1, (now() - start) / time) : 1, left = 1 - ease(part), aside = part < 1 ? bend * Math.sin(Math.PI * ease(part)) : 0;
+        const part = time ? Math.min(1, (now() - start) / time) : 1, left = 1 - ease(part), aside = part < 1 ? way * bend * Math.sin(Math.PI * ease(part)) : 0;
         last = [want[0] + from[0] * left - from[1] * aside, want[1] + from[1] * left + from[0] * aside];
         return {at: last, done: part === 1};
       },

@@ -20,7 +20,7 @@
   --read:#257de0; --think:#0f9d8a; --hot-think:#0a5f54; --write:#f47230; --hot:#c2410c; --fail:#dc3c3d; --right:#275f98; --wrong:#2b2b29;
   --key:#7c3aad; --string:#0f766e; --number:#b45309; --done:#a09e94; --ok:#15803d;
   --side-1:#275f98; --side-2:#d9609f; --side-3:#6f8f12; --side-4:#7450d8; --side-5:#b07d00;  /* the models, in the order of the queue */
-  --agent:#3a3fae;  /* the agent that runs the campaign: no other part has this color */
+  --agent:#3a3fae; --agent-line:#3a3fae;  /* the agent that runs the campaign: no other part has this color */
   --watts:#85837b; --chip-cool:#c97a98; --chip-hot:#97204f;  /* the energy in a pause: the power, and the chip from cool to hot */
 }
 @media (prefers-color-scheme:dark){
@@ -31,7 +31,7 @@
     --read:#338ced; --think:#16a394; --hot-think:#a5f3e6; --write:#e76624; --hot:#ffd08a; --fail:#ec5a5b; --right:#7fadd9; --wrong:#e6e5df;
     --key:#c69af0; --string:#6cc7b9; --number:#e5a663; --done:#7d7b74; --ok:#4cae6b;
     --side-1:#4f8fcb; --side-2:#e0609f; --side-3:#6f9c2a; --side-4:#9887ef; --side-5:#c98a0a;
-    --agent:#464cc4;
+    --agent:#464cc4; --agent-line:#8f95e8;
     --watts:#6d6a64; --chip-cool:#94506a; --chip-hot:#f08fb2;
   }
 }
@@ -168,11 +168,11 @@ body.replay #toc-open{bottom:84px} body.replay #toc.shown{bottom:138px}
 .guide{position:fixed; inset:0; overflow:hidden; pointer-events:none} .guide>*{position:absolute; left:0; top:0}
 [data-view=points] .agent-open:not(:focus-visible){opacity:0; pointer-events:none}
 .guide-mark{width:0; height:0; opacity:0; transition:opacity .2s} .marks .guide-mark{opacity:1} .guide-mark svg{position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible}
-.guide-mark path{fill:none; stroke:var(--agent); stroke-width:3; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1} .marks .guide-mark path{stroke-dashoffset:0; transition:stroke-dashoffset .6s ease-in-out}
+.guide-mark path{fill:none; stroke:var(--agent-line); stroke-width:3; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1} .marks .guide-mark path{stroke-dashoffset:0; transition:stroke-dashoffset .6s ease-in-out}
 .guide-cursor{width:0; height:0} .guide-cursor svg{position:absolute; left:-2px; top:-2px; width:27px; height:27px; overflow:visible; transform-origin:2px 2px; transition:transform .45s var(--ease)} .guide-cursor path{fill:var(--agent); stroke:#fff; stroke-width:1.8; stroke-linejoin:round}
 [data-side=up] .guide-cursor svg{transform:rotate(45deg)} [data-side=down] .guide-cursor svg{transform:rotate(-135deg)}
 .guide-label{position:absolute; left:17px; top:19px; padding:4px 12px; border-radius:99px; background:var(--agent); color:#fff; font-size:.84rem; font-weight:600; white-space:nowrap; box-shadow:var(--lift); transition:opacity .16s} .says .guide-label{opacity:0}
-.guide-tap{position:absolute; left:-22px; top:-22px; width:44px; height:44px; border:3px solid var(--agent); border-radius:50%; opacity:0} .marks .guide-tap{animation:guide-tap .6s ease-out 2} @keyframes guide-tap{from{opacity:.9; transform:scale(.2)} to{opacity:0; transform:scale(1.25)}}
+.guide-tap{position:absolute; left:-22px; top:-22px; width:44px; height:44px; border:3px solid var(--agent-line); border-radius:50%; opacity:0} .marks .guide-tap{animation:guide-tap .6s ease-out 2} @keyframes guide-tap{from{opacity:.9; transform:scale(.2)} to{opacity:0; transform:scale(1.25)}}
 .guide-tell{width:min(370px,calc(100vw - 24px)); pointer-events:auto} #dock .guide-tell .agent-balloon{position:relative; left:0; right:auto; bottom:0; width:auto; transform-origin:50% 100%} .guide-tell .agent-balloon::after{display:none}
 #dock [data-corner=tl] .agent-balloon{border-top-left-radius:5px; transform-origin:0 0} #dock [data-corner=tr] .agent-balloon{border-top-right-radius:5px; transform-origin:100% 0} #dock [data-corner=bl] .agent-balloon{border-bottom-left-radius:5px; transform-origin:0 100%} #dock [data-corner=br] .agent-balloon{border-bottom-right-radius:5px; transform-origin:100% 100%}
 #dock .guide-show{display:none; align-items:center; gap:7px; min-height:36px; margin:10px 8px 0 0; padding:4px 15px; border:0; border-radius:99px; background:var(--agent); color:#fff; font-size:.9rem; font-weight:650} #dock.fresh .guide-show{background:#fff; color:#3a3fae} #dock .far .guide-show{display:inline-flex}
@@ -596,12 +596,12 @@ canvas{display:block; width:100%}
 .how{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:14px 28px; margin:18px 0 0; padding:14px 0 0; border-top:1px solid var(--line); font-size:.9rem} .how dt{display:flex; align-items:center; gap:8px; font-weight:650} .how dd{margin:2px 0 0; color:var(--ink-2); line-height:1.4}
 .how i{flex:none; display:block} .how .dot{width:9px; height:9px; border-radius:50%; background:var(--write)} .how .mean{width:3px; height:16px; border-radius:1px; background:var(--ink)} .how :is(.change,.tps){display:none}
 .lanes-of{--lane:minmax(150px,250px) minmax(0,1fr) 74px 74px 92px; margin-top:22px} .lanes-of.alone{--lane:minmax(150px,250px) minmax(0,1fr) 74px 92px} .lanes-of h3{margin:16px 0 2px; font-size:.95rem; font-weight:650}
-.lane{display:grid; grid-template-columns:var(--lane); gap:0 14px; align-items:center; min-height:36px; font-size:.9rem; line-height:1.25} .lane>:nth-child(n+3){text-align:right; white-space:nowrap} .lane b{font-weight:650} .lane .bad{color:var(--fail)} .lane .tps,.reference .change{color:var(--ink-2)} .lane .change{font-weight:650} .reference .change{font-weight:400}
-.lane.names{color:var(--ink-2); font-size:.84rem} .lane.names span{font-weight:400} .lane svg{display:block; width:100%; height:34px; overflow:visible} .lane circle{fill:var(--write); fill-opacity:.5} .reference circle{fill:var(--done); fill-opacity:.7} .lane .mean{stroke:var(--ink); stroke-width:3; stroke-linecap:round}
+:where(.lanes-of) .lane{display:grid; grid-template-columns:var(--lane); gap:0 14px; align-items:center; min-height:36px; font-size:.9rem; line-height:1.25} :where(.lanes-of) .lane>:nth-child(n+3){text-align:right; white-space:nowrap} :where(.lanes-of) .lane b{font-weight:650} :where(.lanes-of) .lane .bad{color:var(--fail)} :where(.lanes-of) .lane .tps,.reference .change{color:var(--ink-2)} :where(.lanes-of) .lane .change{font-weight:650} .reference .change{font-weight:400}
+:where(.lanes-of) .lane.names{color:var(--ink-2); font-size:.84rem} :where(.lanes-of) .lane.names span{font-weight:400} :where(.lanes-of) .lane svg{display:block; width:100%; height:34px; overflow:visible} :where(.lanes-of) .lane circle{fill:var(--write); fill-opacity:.5} .reference circle{fill:var(--done); fill-opacity:.7} :where(.lanes-of) .lane .mean{stroke:var(--ink); stroke-width:3; stroke-linecap:round}
 .ticks .dots{position:relative; height:20px} .ticks i{position:absolute; transform:translateX(-50%); font-style:normal; font-size:.78rem; color:var(--muted); white-space:nowrap}
 #steps .runs{display:flex; gap:2px; margin:10px 0 0} .runs i{flex:1; height:10px; border-radius:2px; background:var(--empty)} .runs .old{background:var(--right)} .runs .now{background:var(--ink)}
 #steps .not{margin:18px 0 0; font-size:.9rem; font-weight:650} .limits{margin:4px 0 0; padding-left:1.2em; max-width:96ch; font-size:.9rem; color:var(--ink-2)} .limits li{margin:2px 0}
-@media (max-width:760px){.lanes-of,.lanes-of.alone{--lane:84px 84px minmax(0,1fr)} .lane{padding:6px 0} .lane>.who{grid-column:1/-1} .lane>.dots{grid-column:1/-1; grid-row:3; margin:2px 10px} .lane>:nth-child(n+3){text-align:left} .lane.names>:nth-child(-n+2),.ticks>:first-child{display:none}}
+@media (max-width:760px){.lanes-of,.lanes-of.alone{--lane:84px 84px minmax(0,1fr)} :where(.lanes-of) .lane{padding:6px 0} :where(.lanes-of) .lane>.who{grid-column:1/-1} :where(.lanes-of) .lane>.dots{grid-column:1/-1; grid-row:3; margin:2px 10px} :where(.lanes-of) .lane>:nth-child(n+3){text-align:left} :where(.lanes-of) .lane.names>:nth-child(-n+2),.ticks>:first-child{display:none}}
 
 .charts{display:grid; grid-template-columns:repeat(3,1fr); gap:28px}
 /* The title and the value have the same height with any value: a change of height moves the chart away from the pointer. A narrow chart has them in two lines. */

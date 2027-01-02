@@ -1737,6 +1737,13 @@ def test_a_part_that_opens(page):
     assert page("a_part_that_opens")["marks"] == ["", None, None]
 
 
+def test_the_lanes_of_the_engine_and_of_the_writing_steps_have_their_own_rules():
+    """The two parts use the class "lane". A rule of the second part without .lanes-of makes the engine wider than a phone."""
+    text = (TOOLS / "scripts/rig-live/index.html").read_text()
+    assert len(re.findall(r"(?:^|\})\.lane\{display:grid", text, re.M)) == 1
+    assert ":where(.lanes-of) .lane{display:grid; grid-template-columns:var(--lane)" in text
+
+
 def test_no_movement_changes_the_layout():
     """A movement of a width or of a background makes the browser draw the page again in each picture. On the Mac Studio nothing moves."""
     text = (TOOLS / "scripts/rig-live/index.html").read_text()
@@ -1896,6 +1903,13 @@ def test_the_cursor_goes_to_its_target(page):
     assert found["before"] == [False, 0] and found["after"] == [True, 1]  # the mark and the balloon come when it is there
     assert found["balloon"] == 1 and found["said"] and found["left"] == [False, 0]
     assert (found["home"], found["on"], found["gone"]) == (1, False, 0)  # it goes back, and nothing stays
+
+
+def test_the_cursor_stays_on_the_screen(page):
+    found = page("the_cursor_stays_on_the_screen")  # the curve goes to the middle of the screen, and not out of it
+    assert not found["errors"]
+    for side in ("left_up", "left_down", "right_up", "right_down"):
+        assert 14 <= found[side][0] and found[side][1] <= 986, (side, found[side])
 
 
 def test_the_cursor_follows_a_scroll_at_once_and_waits_at_the_edge(page):
