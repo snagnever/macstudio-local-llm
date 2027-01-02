@@ -1808,13 +1808,28 @@ def test_the_notes_of_the_agent(page):
     assert (found["hidden"], found["title"], found["brief"]) == (False, "Notes from Claude", "2 notes") and found["contents"] == ["2 notes"]
     assert found["role"] == "An AI agent starts the tests, follows them and writes these notes. A person approved the plan."
     assert found["list"] == ["Today", "It does not fit. | Phase 1: Two sessions of 256K", "day", "The campaign starts."]
-    assert (opened["view"], opened["label"], opened["words"], opened["rows"]) == ("chat", "Close the notes", [4, 4], ["The campaign starts."])
-    assert "20 min ago" in opened["text"] and "Phase 1: Two sessions of 256K" in opened["text"] and "A person approved the plan." in opened["text"]
+    assert (opened["view"], opened["label"], opened["words"], opened["rows"]) == ("chat", "Close the notes", [4, 4], ["Before the first testThe campaign starts."])
+    assert "20 min ago" in opened["text"] and "Two sessions of 256K" in opened["text"] and "A person approved the plan." in opened["text"]
     assert found["stays"] == "chat" and calls["calls"] and calls["view"] == "chat" and calls["words"] == [0, 3]
-    assert during["words"] == [3, 3] and during["rows"] == ["It does not fit.", "The campaign starts."] and during["fresh"]
+    assert during["words"] == [3, 3] and during["rows"] == ["Two sessions of 256KRunning nowIt does not fit.", "Before the first testThe campaign starts."] and during["fresh"]
     assert during["heard"] == "Note from Claude, an AI agent: A new one." and during["list"] == "A new one. | Phase 1: Two sessions of 256K"
     assert (found["escape"]["view"], found["escape"]["unread"]) == ("face", None)  # the person saw it
     assert found["twice"] == found["shut"] == found["shade"] == "face"
+
+
+def test_the_test_of_a_note(page):
+    found = page("the_test_of_a_note")
+    assert not found["errors"] and found["open"] == [  # the last note is first
+        ["exact: s5", "Running now"], ["exact: s4, failed", "2 right, 1 wrong, of 20, in 2 min"],
+        ["Speed", "50 → 60 tokens/s. Agent turn, not clear yet"],  # the same words as the phase of the page
+        ["exact: s3", "Took 2 min"], ["exact: s2", "6 measurements in 2 min"], ["exact: s2", "6 measurements in 2 min"],
+        ["Load", "4 right, 1 wrong, of 5, in 20 s"], ["Before the first test", ""]]
+    assert [found[k][1] for k in ("some", "part", "asks")] == ["7 done so far", "2 of 5 parts done so far", "4 of 20 questions done so far"]
+    assert found["ended"] == ["exact: s5", "15 right, 5 wrong, of 20, in 2 min"]  # what the test found, also when it ended after the note
+    assert found["balloon"] == ["Tools, 1 failed17 right, 6 wrong, of 40, in 3 min"]
+    assert found["stopped"][0] == "exact: s5, stopped"  # a test that stopped can run again, so its phase is not done
+    assert found["known"] == ["Phase 2: Speed", ""]  # with no times, the phase of the note is all that the page knows
+    assert found["none"] is None
 
 
 def test_a_note_comes_in(page):

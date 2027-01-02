@@ -25,7 +25,7 @@ const agent = (() => {
   const LIVE_S = 60, RECENT_S = 600;  // the sign "Live", and the age of a note that still opens its balloon
 
   let view = null, panel = null, face = null, button = null;  // what the dock shows: 'face', 'note' (the balloon), 'points' (the balloon is beside the cursor) or 'chat' (all the notes)
-  let ages = [], words = [], parts = null;  // the nodes that change. parts: the nodes of the open conversation that change
+  let ages = [], words = [], results = [], parts = null;  // the nodes that change. results: [the node, its note]. parts: the nodes of the open conversation that change
   let seen = null, drawn = null, rows = null, worn = null, unread = 0;  // seen: the campaign and the time of its last note
   let timers = [], over = false;
   const later = (ms, go) => timers.push(setTimeout(go, ms));
@@ -44,6 +44,37 @@ const agent = (() => {
   const recent = () => clock.now() - last().t < RECENT_S;
   const ageNodes = () => { const one = make('span', 'agent-age', ageOf(last().t)); ages = [one]; return [make('span', 'agent-live', 'Live'), one]; };
   const phaseOf = (note, phases) => { const phase = phases.find(p => p.id === note.phase); return phase ? `Phase ${phase.number}: ${phase.name}` : null; };
+  /* The test that ran when the note came, or the last one that had finished. After the last test of a phase, it is the whole phase. A test that ran
+     again has only its new times. Without any time, the phase of the note is all that the page knows. */
+  function atOf(note, phases) {
+    const began = phases.flatMap(phase => phase.steps.map(step => ({phase, step}))).filter(({step}) => step.started != null && step.started <= note.t);
+    if (!began.length) return {name: phaseOf(note, phases) ?? (phases.length ? 'Before the first test' : null)};
+    const {phase, step} = began.reduce((a, b) => b.step.started >= a.step.started ? b : a), over = s => s.ended != null && s.ended <= note.t, {steps} = phase;
+    const whole = steps.length === 1 || steps.every(s => over(s) && s.status !== 'interrupted'), failed = steps.filter(s => s.status === 'failed').length;
+    const bad = !over(step) ? null : whole && steps.length > 1 ? failed && `${fmt(failed)} failed` : {failed: 'failed', interrupted: 'stopped'}[step.status];
+    return {name: whole ? phase.name : plain(step.title), of: whole ? steps : [step], phase, bad: bad ? `, ${bad}` : null};
+  }
+  /* What these tests found, in the words of the phases of the page. It is the result of the tests, also when they ended after the note. A test that
+     runs says how far it is now. */
+  function resultOf({of, phase}) {
+    if (!of) return '';
+    const {campaign} = store.data, live = of.find(s => s.ended == null);
+    if (live) {
+      const {answers, parts_done: done, parts_total: all} = live;
+      return answers?.of ? `${fmt(doneIn(answers))} of ${fmt(answers.of)} questions done so far` : all ? `${fmt(done)} of ${fmt(all)} parts done so far` : done ? `${fmt(done)} done so far` : 'Running now';
+    }
+    const ended = of.map(s => ({...s, kind: 'ended'})), tally = tallyFor(ended.map(s => ({...s, tally: tallyOf(s, null, null, Infinity)}))), speeds = !tally && of.length === phase.steps.length && speed.inPhase(campaign, phase.id, false);
+    if (speeds) return `${speeds.main}. ${speeds.note}`;
+    const took = span(of.reduce((sum, s) => sum + s.ended - s.started, 0)), score = scoreWords(tally, measuredIn(ended));
+    return score ? `${score}${tally ? ',' : ''} in ${took}` : `Took ${took}`;
+  }
+  /* The quote above the words of a note, with a bar at its side: the test, and its result. */
+  function atNode(note, phases) {
+    const at = atOf(note, phases), {name, bad} = at, result = make('span', 'agent-result', resultOf(at));
+    if (!name) return null;
+    results.push([result, note]);
+    return make('p', 'agent-at', make('b', '', name, bad), result);
+  }
   const held = (box = $('dock')) => !!box?.contains(document.activeElement);  // the keyboard is in it
   const inUse = () => over || held(view === 'points' ? $('dock').querySelector('.guide-tell') : $('dock')) && document.activeElement.matches(':focus-visible');
 
@@ -64,7 +95,7 @@ const agent = (() => {
     const {campaign} = store.data, all = notes(), many = writers().length > 1, phases = phasesOf(campaign);
     $('agent-notes').hidden = !all.length;
     if (!all.length) return;
-    const key = JSON.stringify([campaign.id, campaign.closed, all, phases.map(p => [p.id, p.number, p.name]), date(clock.now())]);
+    const key = JSON.stringify([campaign.id, campaign.closed, all, phases.map(p => [p.id, p.number, p.name]), date(clock.now()), all.map(note => { const {name, bad} = atOf(note, phases); return [name, bad]; })]);
     if (key === rows) return;
     rows = key;
     text($('agent-notes-title'), titleOf());
@@ -99,7 +130,7 @@ const agent = (() => {
     if (old) { old.inert = true; old.classList.add('goes'); if (still()) old.remove(); else setTimeout(() => old.remove(), LEAVES_MS); }
     tick();
   }
-  function rest() { stop(); ages = []; parts = null; show('face'); }
+  function rest() { stop(); ages = []; results = []; parts = null; show('face'); }
   function shut(go = rest) {
     const one = drawing('button', 'agent-shut', CROSS);
     one.setAttribute('type', 'button'); one.setAttribute('aria-label', 'Close');
@@ -125,7 +156,8 @@ const agent = (() => {
   function balloon(go, show = null) {
     const one = last(), more = el('button', {class: 'agent-more', type: 'button'}, `All ${fmt(notes().length)} notes`);
     more.onclick = chat;
-    return make('div', 'agent-balloon', make('header', '', make('b', '', 'AI Agent'), tagOf(one.agent), ...ageNodes()), wordsOf(one), show, notes().length > 1 ? more : null, shut(go));
+    results = [];
+    return make('div', 'agent-balloon', make('header', '', make('b', '', 'AI Agent'), tagOf(one.agent), ...ageNodes()), atNode(one, phasesOf(store.data.campaign)), wordsOf(one), show, notes().length > 1 ? more : null, shut(go));
   }
   function says(go, dots) {
     let left = OPEN_MS;
@@ -157,10 +189,11 @@ const agent = (() => {
   }
   /* All the notes: the last one in large letters, and the older ones in balloons. */
   function fill() {
-    const one = last(), many = writers().length > 1, phase = phaseOf(one, phasesOf(store.data.campaign));
+    const one = last(), many = writers().length > 1, phases = phasesOf(store.data.campaign);
+    results = [];
     parts.head.replaceChildren(...[make('h2', '', 'AI Agent', tagOf(one.agent)), make('p', '', ...ageNodes())]);
-    parts.top.replaceChildren(...[wordsOf(one), phase && make('small', '', phase), parts.show].filter(Boolean));
-    parts.old.replaceChildren(...listOf(notes().slice(0, -1), older => make('div', '', make('p', 'agent-say', older.text), many ? tagOf(older.agent) : null)));
+    parts.top.replaceChildren(...[atNode(one, phases), wordsOf(one), parts.show].filter(Boolean));
+    parts.old.replaceChildren(...listOf(notes().slice(0, -1), older => make('div', '', make('div', 'agent-say', atNode(older, phases), make('p', '', older.text)), many ? tagOf(older.agent) : null)));
   }
   function chat() {
     stop(); unread = 0;
@@ -188,6 +221,7 @@ const agent = (() => {
   function tick() {
     for (const one of ages) text(one, ageOf(last().t));
     if (parts) parts.show.hidden = !points();
+    if (results.length) { const phases = phasesOf(store.data.campaign); for (const [node, its] of results) text(node, resultOf(atOf(its, phases))); }
     $('dock').classList.toggle('fresh', clock.now() - last().t < LIVE_S);
   }
   function hide() { stop(); guide.drop(); panel?.remove(); $('dock').hidden = true; view = panel = parts = null; }
