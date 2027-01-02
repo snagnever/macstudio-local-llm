@@ -28,6 +28,7 @@ def files_of(campaign: Path, step: dict) -> Iterator[Path]:
     """The files of a step, relative to the campaign. A file outside of the campaign is left out, also through a link."""
     files = step.get("files") or {}
     found = [campaign / str(path) for path in files.values() if path]
+    found += filter(None, [state.profile_path(campaign, step)])
     if not files.get("answers") and step.get("run"):  # an older index does not name them (rig-live/reader.py)
         found += (campaign / "logs" / f"{step['run']}-answers").glob("*.jsonl")
     found += [path.with_name(f"{path.stem}_questions.json") for path in found if path.suffix == ".jsonl"]

@@ -925,6 +925,69 @@ def test_a_step_with_a_sign_of_a_server(campaign, fields):
     assert reader.View().snapshot()["step"]["server"] is True
 
 
+# decode-profile of Splash runs with no server, and the steps of a phase share the file of its records
+
+def profile(t, arm="base", rows=2, ms=20.5, name="cycles", campaign=None, **fields):
+    row = {"pack": "oq", "arm": arm, "rows": rows, "record_type": "profile", "command": ["/a/b"], "wall_start": t - 60, "wall_end": t, "error": None, "wall_ms": ms, **fields}
+    with (campaign.dir / f"results/{name}.jsonl").open("a") as f:
+        f.write(json.dumps(row) + "\n")
+
+
+def shown_runs(step):
+    return [(r["side"], r["rows"], r["wall_ms"], r["failed"]) for r in step["records"]]
+
+
+def test_the_runs_of_decode_profile_come_while_the_step_runs(campaign):
+    now = time.time()
+    profile(now - 200, campaign=campaign)  # an earlier step of the same file
+    without_server(campaign, started=now - 100)
+    view = reader.View()
+    assert view.snapshot()["step"]["records"] == []
+    profile(now - 50, campaign=campaign)
+    view.poll()
+    step = view.snapshot()["step"]
+    assert shown_runs(step) == [("oq base", 2, 20.5, False)] and step["server"] is False and step["other_records"] == 0
+    assert "/a/b" not in json.dumps(step)
+    profile(now - 1, name="cycles", arm="all", ms=None, error="exit 1: no memory", campaign=campaign)
+    kind, change = view.poll()
+    assert kind == "update" and [r["failed"] for r in change["step"]["add"]["records"]] == [True]
+    profile(now, arm="all", side=1, campaign=campaign)
+    view.poll()
+    assert shown_runs(view.snapshot()["step"]) == shown_runs(reader.View().snapshot()["step"])
+
+
+def test_the_steps_of_one_file_have_their_own_runs(campaign):
+    now = time.time()
+    for name, start in (("b1", now - 300), ("b2", now - 200)):
+        without_server(campaign, name, started=start)
+        campaign.state.end_step(name, 0)
+        campaign.edit(lambda d: campaign.find(d, name).update(ended=start + 90))
+        profile(start + 80, arm=name, campaign=campaign)
+    without_server(campaign, "b3", started=now - 50)  # it has no run
+    assert [shown_runs(reader.replay("alpha", name)["step"]) for name in ("b1", "b2")] == [[("oq b1", 2, 20.5, False)], [("oq b2", 2, 20.5, False)]]
+    assert [s["id"] for s in reader.steps()[0]["steps"]] == ["b1", "b2"]
+
+
+def test_a_run_can_have_a_name_for_the_reader(campaign):
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    (campaign.dir / "results/a.jsonl").write_text(json.dumps({"record_type": "predictions", "wall_end": now}) + "\n")  # another kind of file
+    profile(now, campaign=campaign, **{"repeat": 1})
+    path = campaign.dir / "results/cycles.jsonl"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "name": "oQ4e, no change"}) + "\n")
+    assert shown_runs(reader.View().snapshot()["step"]) == [("oQ4e, no change", 2, 20.5, False)]
+
+
+def test_the_copy_of_a_campaign_has_the_runs_of_decode_profile(campaign):
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    profile(now - 50, campaign=campaign)
+    campaign.state.end_step("b1", 0)
+    recordings.save(campaign.dir)
+    shutil.rmtree(campaign.dir)
+    assert shown_runs(reader.replay("alpha", "b1")["step"]) == [("oq base", 2, 20.5, False)]
+
+
 # The parts of a step: an engine with no live progress has nothing else to show
 
 def test_the_parts_of_a_step(campaign):

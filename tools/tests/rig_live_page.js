@@ -1563,6 +1563,16 @@ const SCENARIOS = {
     sources[0].send('snapshot', {...data, step: {...data.step, server: true}}); await run(1);
     return shown({alone, server: look()});
   },
+  async the_runs_of_decode_profile() {
+    const data = queue(), from = data.now - 90, run1 = {kind: 'profile', side: 'oq base', rows: 4, wall_ms: 22.804, failed: false, t: from + 10};
+    Object.assign(data.step, {server: false, engine: false, interval_s: null, started: from, ended: null, speed: [], requests: [], plan: null, questions: [], other_records: 0, memory: [],
+      records: [run1, {...run1, rows: 1, wall_ms: 12.5, t: from + 20}, {...run1, wall_ms: 23, t: from + 30}, {...run1, side: 'oq all', wall_ms: null, failed: true, t: from + 40}]});
+    data.situation = {key: 'running', title: 'Running the step', detail: '', since: from, until: null};
+    sources[0].send('snapshot', data); await run(1);
+    const [table] = $('tables').children, [caption, head, body] = table.children;
+    return shown({tables: $('tables').children.length, caption: caption.textContent, head: head.children[0].children.map(c => c.textContent),
+      rows: body.children.map(r => r.children.map(c => c.textContent)), bad: body.children[1].children[2].class, none: $('none').hidden, section: $('measured').hidden});
+  },
   async the_pause_after_the_types_of_text() {
     const data = pausing(), since = data.situation.since, row = {kind: 'text', context: 32768, prompt: 30000, cached: 0, failed: false};
     data.step.records = [{...row, t: since - 30, task: 'cold', ttft_ms: 30000, output: 1, write_tps: null}, ...[80, 85, 99].map((write_tps, i) =>

@@ -77,8 +77,13 @@ opened there shows a warning and does not animate, but the browser still draws i
   A test with types of text (`decode_probe.py`) has too many parts for that. Its charts then come from the records: a line for the time
   of each new prompt, and the writing speed at the end of each answer. An answer shows only after its end.
 - **A step with no model server,** such as a program of an engine that compares predictions, has no speeds. The page shows one chart, the memory of the Mac from
-  the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests), and says that it cannot read the measurements of the step. Only
+  the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests), and says that there is no result that it can read. Only
   [`with_server.py`](../../bench/with_server.py) gives the speeds and the records to the page.
+  - **The runs of `decode-profile` are an exception.** The service finds them in `results/*.jsonl` of the campaign: the records with `record_type` `profile`,
+    `rows`, `wall_ms`, `wall_end` and `error` whose end is in the time of the step. The script writes each one when its run ends. The page shows each run after its end, in a table with the time of
+    one writing step: a line for each side, and a column for each number of tokens that the model checks in a step. Two runs of the same give their mean.
+  - **The name of a side** is `name` of the record, or else `pack` and `arm`. Write `name` in the script of the campaign, because a code means nothing to a reader.
+  - **Each step has its own table.** The page does not compare the rounds of a phase.
 - **"Result so far"** is a table that compares the models that answered the same questions, while the campaign runs. The tests that did not start are below it.
   The speed tests are there too: a bar for each side, a dot for each start of the engine, and what the numbers say ([how](#how-the-speed-tests-are-compared)).
 - **"Final Result"** is the last phase of a campaign. It waits while the campaign runs. When the campaign is finished, the page opens on it: the result comes
@@ -704,6 +709,7 @@ reason    = null | {kind: "output", test, input, expected, got, many} | {kind: "
 request   = {id, lane, prompt, cached, thinking, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "text", t, session, task: "cold"|name, context, prompt, cached, ttft_ms, output, write_tps, failed}   decode_probe.py. "cold" is the new prompt
+          | {kind: "profile", t, side, rows, wall_ms, failed}   decode-profile of Splash: the time of one writing step that checks `rows` tokens
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
           | {kind: "question", t, session, test, question, of, prompt, cached, output, thinking, time_s, write_tps, correct, cut, empty, failed}
           | {kind: "case", t, session, test, case, prompt, cached, output, time_s, turns, correct, partial, failed}     a scenario of tool-eval-bench
