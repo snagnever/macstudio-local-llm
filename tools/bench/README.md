@@ -21,6 +21,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`probe/portuguese_probe.py`](probe/portuguese_probe.py) | does the model stay in Portuguese? 30 prompts, and the letters of other alphabets in each answer |
 | [`tool_eval.py`](tool_eval.py) | run [tool-eval-bench](https://github.com/SeraphimSerapis/tool-eval-bench) (tool calls, 112 scenarios) at one pinned commit, one record per scenario |
 | [`tool_eval_compare.py`](tool_eval_compare.py) | compare a candidate with a base in tool-eval-bench: did the tool calls get worse? ([rule](../../docs/standard-benchmarks.md#tool-eval-bench-the-standard-test-of-tool-calls)) |
+| [`tbench.py`](tbench.py) | run Terminal-Bench 2.1 with Harbor, all the tasks or some, and write one record per task. The server can be on another machine |
 | [`energy.py`](energy.py) | the energy of an answer, from the rows of the sensors ([use](#the-energy-of-each-answer)). `with_server.py` uses it |
 | [`stats.py`](stats.py) | compare two arms: McNemar test, ratio with its 95% interval, turn time (`T_turno`) |
 | [`speed.py`](speed.py) | functions for the rule of a speed campaign: is a start valid, the speed ratio over the 8 types of text, and the tokens and the time of each draft cycle on Splash |
