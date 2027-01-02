@@ -640,6 +640,7 @@ speed.
 | `speed.js` | shows the speed tests in the result: the bars, the numbers of each start and the earlier phases. `result.js` puts them in their place |
 | `profile.js` | shows the runs of `decode-profile`: what a writing step is, a dot for each one, and what the numbers do not say |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
+| `guide.js` | finds the place on the page that a note of the agent points at (`rig note --at`) |
 | `agent.js` | shows the agent that runs the campaign: the pill, the note that comes in and the list of its notes |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |

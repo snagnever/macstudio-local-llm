@@ -928,6 +928,7 @@ body.local *,body.local *::before,body.local *::after{transition:none!important;
 <script src="/speed.js"></script>
 <script src="/profile.js"></script>
 <script src="/result.js"></script>
+<script src="/guide.js"></script>
 <script src="/agent.js"></script>
 <script>
 'use strict';
@@ -1153,7 +1154,7 @@ function drawHead() {
 const withData = new Map();  // the campaign and the ids of its steps that have a recording
 const FEW = 6;  // recordings in the list before "Show all"
 const VIEWS = {scroll: 'Scroll', groups: 'Groups', small: 'Small groups', cards: 'Cards', row: 'One row', list: 'List'};  // the page starts with the first one
-const route = {key: null, ready: false, every: false, view: Object.keys(VIEWS)[0], past: null, rest: null, width: 0, center: null};  // past, rest: the campaign whose earlier or later phases are all on the page
+const route = {key: null, ready: false, every: false, view: Object.keys(VIEWS)[0], past: null, rest: null, width: 0, center: null, nodes: new Map()};  // past, rest: the campaign whose earlier or later phases are all on the page. nodes: the phases that the view shows now
 try { if (VIEWS[localStorage.getItem('phases')]) route.view = localStorage.getItem('phases'); } catch { /* this browser keeps nothing: the view holds until the page closes */ }
 const linkTo = (campaign, step) => `#replay=${encodeURIComponent(campaign.id)}/${encodeURIComponent(step.id)}`;
 /* The names in the index are for the people who run the campaign: a visitor does not know the slots and the arms. */
@@ -1303,7 +1304,11 @@ function phasesNow(campaign, all) {
   });
 }
 /* The parts of a phase, and its shapes: with everything, narrow, a line of the list, an entry of a group, a card, and only a name. */
-const base = (p, shape, attributes, ...children) => el(p.link ? 'a' : 'div', {class: `phase ${shape}${p.kind}${p.here ? ' open' : ''}`, href: p.link, ...attributes}, ...children);
+function base(p, shape, attributes, ...children) {
+  const node = el(p.link ? 'a' : 'div', {class: `phase ${shape}${p.kind}${p.here ? ' open' : ''}`, href: p.link, ...attributes}, ...children);
+  if (p.id != null) route.nodes.set(p.id, node);  // the phase in the middle of the groups can have two nodes: the larger one comes last
+  return node;
+}
 const trackOf = (p, ...over) => el('span', {class: 'track', 'aria-hidden': 'true'}, barOf(p.tally, p.part), ...over);
 const goOf = p => p.link ? el('span', {class: 'go', 'aria-hidden': 'true'}, icon('play'), el('span', {class: 'time'}, p.go)) : null;
 const farIn = p => farOf(p.steps, p.part);
@@ -1441,6 +1446,7 @@ function drawPhases(campaign, all) {
   for (const name of Object.keys(VIEWS)) box.classList.toggle(`as-${name}`, name === route.view);
   box.classList.toggle('with-speeds', phases.some(p => p.speeds));
   box.style.removeProperty('--slim');
+  route.nodes = new Map();
   box.replaceChildren(...(phases.length ? addResult(campaign, DRAW[route.view](phases, keep, campaign), keep) : []));
   const center = phases.length && route.view === 'scroll' ? `${campaign.id}/${outcome.on() ? 'result' : (phases.find(p => p.watch) ?? phases[currentOf(phases)]).id}` : null;
   const place = center && `${center} ${route.width}`;  // the row stays where a person moved it, until the phase or the width changes

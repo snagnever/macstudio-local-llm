@@ -5,14 +5,15 @@ const fs = require('fs');
 const path = require('path');
 const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = ['format.js', 'motion.js', 'enter.js', 'talk.js', 'replay.js', 'pause.js', 'check.js', 'cost.js', 'speed.js', 'profile.js', 'result.js', 'agent.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'motion.js', 'enter.js', 'talk.js', 'replay.js', 'pause.js', 'check.js', 'cost.js', 'speed.js', 'profile.js', 'result.js', 'guide.js', 'agent.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
 const clicks = {};  // what the document hears
 const ids = {}, $ = id => ids[id] ??= new Node();
 const document = {body: new Node(), documentElement: new Node(), hidden: false, getElementById: id => $(id).gone ? null : $(id), createElement: tag => new Node(tag),
-  createElementNS: (_, tag) => new Node(tag), createTextNode: data => new Text(data), head: new Node('head'), addEventListener: (kind, f) => { (clicks[kind] ??= []).push(f); },
+  createElementNS: (_, tag) => new Node(tag), createTextNode: data => new Text(data),
+  createRange: () => ({selectNodeContents(node) { this.node = node; }, getBoundingClientRect() { return this.node.getBoundingClientRect(); }}), head: new Node('head'), addEventListener: (kind, f) => { (clicks[kind] ??= []).push(f); },
   querySelectorAll: () => [10, 30, 120].map(x => Object.assign(new Node(), {dataset: {x: String(x)}}))};
 
 let now = 0, frames = [], timers = [], added = 0;  // added: the places that the page put in the history
@@ -42,14 +43,14 @@ const fetch = (url, options) => new Promise(answer => asked.push({url, signal: o
 const replays = () => asked.filter(a => a.url.startsWith('/api/replay'));
 const history = {replaceState: (_, __, hash) => { location.hash = hash; }, pushState: () => { added++; }};
 const kept = {phases: 'scroll'}, localStorage = {getItem: key => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; }, removeItem: key => { delete kept[key]; }};  // the view with everything about each phase
-const screen = {wide: false, turn: null, still: false};  // a small screen, until a test makes it wide. still: the person asked for less motion
+const screen = {wide: false, turn: null, still: false, phone: false};  // a small screen, until a test makes it wide. still: the person asked for less motion
 const env = {window: {}, localStorage, document, location, navigator, history, EventSource, IntersectionObserver, MutationObserver, fetch, performance: {now: () => now}, setTimeout: setTimeout_, clearTimeout: clearTimeout_,
-  setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: query => ({get matches() { return query.includes('min-width') ? screen.wide : query.includes('reduced-motion') && screen.still; }, addEventListener: (_, f) => { if (query.includes('min-width')) screen.turn = f; }}),
+  setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: query => ({get matches() { return query === '(max-width:759px)' ? screen.phone : query.includes('min-width') ? screen.wide : query.includes('reduced-motion') && screen.still; }, addEventListener: (_, f) => { if (query.includes('min-width')) screen.turn = f; }}),
   getComputedStyle: () => ({getPropertyValue: name => name}), devicePixelRatio: 1, innerWidth: 1000, innerHeight: 800, scrollY: 0, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
 if (scenario.startsWith('first_view')) ({first_view_none: () => { delete kept.phases; }, first_view_old: () => { kept.phases = 'gone'; }, first_view_closed: () => { localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); }; }})[scenario]();
-const start = () => new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents, cost, setSpeed, enter};`)(...Object.values(env));
-const {clock, store, draw, contents, cost, setSpeed, enter} = start();
+const start = () => new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents, cost, setSpeed, enter, guide, charts, rows};`)(...Object.values(env));
+const {clock, store, draw, contents, cost, setSpeed, enter, guide, charts, rows: questionRows} = start();
 function startAgain() {  // the browser opens the page again: only what it kept is still there
   frames = []; timers = [];
   for (const id of Object.keys(ids)) delete ids[id];
@@ -281,6 +282,8 @@ function dock() {
   return {view: $('dock').dataset.view, text: $('dock').children.at(-1).children.map(c => c.textContent).join(' | '), small: $('dock').names.has('small'), calls: $('dock').names.has('calls'), fresh: $('dock').names.has('fresh'), tag: !!live_,
     words: words.length ? [words.filter(w => w.names.has('in')).length, words.length] : null};
 }
+/* The place of a target of the agent. */
+const stateOf = at => { const found = guide.find(at); return !found ? 'absent' : found.hidden ? 'hidden' : 'shown'; };
 const SCENARIOS = {
   async the_steps_of_a_live_queue() {
     sources[0].send('snapshot', queue()); await run(.5);
@@ -1456,6 +1459,65 @@ const SCENARIOS = {
     const pause = {...lent(), notes: noted().notes}; sources[0].send('snapshot', pause); await run(1);
     sources[0].send('update', {notes: [...pause.notes, {t: wall + now / 1000, agent: 'claude', text: 'So far, 31 of 50 answers are right.', phase: 'a'}]}); await run(4);
     return shown({mode_: $('mode').textContent, note: dock()});
+  },
+  /* The targets of the notes. 16 questions: 12 have an answer, 13 runs, 14 is next, and 15 and 16 wait. */
+  async the_guide_finds_a_question() {
+    const test = quality(), row = test.step.records[0], of = 16;
+    test.step.records = Array.from({length: 12}, (_, i) => ({...row, of, question: i + 1, correct: ![2, 5].includes(i + 1), cut: false, t: wall - 100 + i}));
+    test.step.questions = Array.from({length: of}, (_, i) => ({question: i + 1, name: `Problem ${i + 1}`, detail: 'hard'}));
+    sources[0].send('snapshot', test); await run(1);
+    const {id: step, started} = test.step, question = (id, more) => ({kind: 'question', id, step, started, ...more}), all = [...'x'.repeat(of)].map((_, i) => i + 1);
+    const seen = () => all.reduce((n, id) => n + (questionRows.nodes.get(id).node.seen ?? 0), 0), open = async id => { guide.find(question(id)).reveal(); await run(1); return stateOf(question(id)); };
+    const states = {newest: stateOf(question(12)), eleventh: stateOf(question(4)), waits: stateOf(question(16)), no_such: stateOf(question(17)), other_step: stateOf(question(12, {step: 'b0'})), other_try: stateOf(question(12, {started: started - 60}))};
+    const look = seen(), eleventh = await open(4), closed = !$('rest').open, waits = await open(16);
+    $('wrong').onclick(); await run(1); const filter = [stateOf(question(12))]; filter.push(await open(12));
+    const pressed = $('wrong')['aria-pressed'], moves = [stateOf(question(13))];
+    sources[0].send('update', {step: {fields: {}, add: {records: [{...row, of, question: 13, correct: true, t: wall}]}, requests: []}}); await run(1); moves.push(stateOf(question(13)));
+    return shown({states, reveal: [eleventh, waits], closed, filter, pressed, moves, scrolled: [look, seen()]});
+  },
+  async the_guide_finds_a_point_of_a_chart() {
+    const test = copy(live), {id: step, started} = test.step, speed = (from, to, value) => Array.from({length: (to - from) / 5 + 1}, (_, i) => [started + from + 5 * i, 900, value]);
+    test.step.records = []; test.step.speed = [...speed(60, 120, 61), [started + 125, null, null], ...speed(300, 400, 39)];
+    sources[0].send('snapshot', test); await run(1);
+    const c = charts[1], point = (t, more) => ({kind: 'chart', id: 'writing', t: started + t, step, started, ...more}), middle = ({box}) => [box.x + box.w / 2, box.y + box.h / 2];
+    Object.assign(c.svg, {left: 100, top: 50, right: 900, bottom: 200});
+    const is = (found, t, v) => middle(found).every((value, i) => Math.abs(value - [100 + c.X(started + t), 50 + c.Y(v)][i]) < .01);
+    const found = guide.find(point(91)), right = is(found, 90, 61), high = c.Y(61);  // the nearest value
+    sources[0].send('update', {step: {fields: {}, add: {speed: [[started + 405, 900, 600]]}, requests: []}}); await run(1);
+    const scale = is(guide.find(point(91)), 90, 61) && c.Y(61) !== high, states = {gap: stateOf(point(200)), before: stateOf(point(5)), other_step: stateOf(point(91, {step: 'b0'}))};
+    guide.find(point(91)).reveal(); const scrolled = c.svg.seen;
+    c.svg.clientWidth = 0; states.no_engine = stateOf(point(91)); c.svg.clientWidth = 800;
+    sources[0].send('snapshot', {...lent(), notes: []}); await run(1); states.in_a_pause = stateOf(point(91));
+    return shown({box: [found.box.w, found.box.h], tip: found.tip.map((v, i) => Math.round(v - middle(found)[i])), right, scale, states, scrolled});
+  },
+  async the_guide_finds_a_phase_in_each_view() {  // 14 phases, and the seventh runs
+    const data = queue(), {steps} = data.campaign, [done] = steps, runs = steps.find(s => s.id === 'b1'), waits = steps.at(-1), ids = Array.from({length: 14}, (_, i) => `p${i + 1}`), route = $('route');
+    data.campaign.phases = ids.map(id => ({id, title: `Phase ${id}`}));
+    data.campaign.steps = ids.map((phase, i) => i === 6 ? {...runs, phase} : {...(i < 6 ? done : waits), id: `s${i + 1}`, phase});
+    sources[0].send('snapshot', data); await run(1); route.clientWidth = 1200;
+    Object.defineProperties(Node.prototype, {offsetLeft: {get() { return route.children.indexOf(this) * 214; }}, offsetWidth: {value: 210},
+      scrollIntoView: {value() { if (this.parent === route) route.scrollLeft = this.offsetLeft - 500; }}});
+    const phase = id => ({kind: 'phase', id}), out = {};
+    for (const view of ['scroll', 'groups', 'small', 'cards', 'row', 'list']) {
+      $('view').value = view; $('view').onchange(); await run(1);
+      const one = out[view] = {now: stateOf(phase('p7')), no_such: stateOf(phase('p0')), all: ids.map(id => stateOf(phase(id))), after: []};
+      for (const id of ids) { const found = guide.find(phase(id)); if (found.hidden) { found.reveal(); await run(.5); } one.after.push(stateOf(phase(id))); }
+      const fold = withClass(route, 'fold').at(-1); if (fold) { for (const button of [0, 1]) withClass(route, 'fold')[button]?.onclick(); await run(.5); }
+    }
+    return shown(out);
+  },
+  async the_guide_finds_the_title_of_a_part() {
+    for (const id of ['test', 'track', 'measured']) $(id).append(Object.assign(new Node('h2'), {left: 20, right: 220, top: 100, bottom: 130}));
+    sources[0].send('snapshot', quality()); await run(1);
+    const part = id => ({kind: 'part', id}), {box, tip, reveal} = guide.find(part('test')); reveal();
+    return shown({states: Object.fromEntries(['test', 'track', 'measured'].map(id => [id, stateOf(part(id))])), box, tip, scrolled: $('test').querySelector('h2').seen});
+  },
+  async a_question_has_its_words_marked() {
+    const test = quality(); sources[0].send('snapshot', test); await run(1);
+    const {parts} = questionRows.nodes.get(2), put = (i, left, right) => Object.assign(parts[i], {left, right, top: 300, bottom: 320});
+    put(0, 40, 60); put(2, 90, 400); put(4, 800, 995);
+    const right = () => { const {box} = guide.find({kind: 'question', id: 2, step: test.step.id, started: test.step.started}); return box.x + box.w; }, wide = right();
+    screen.phone = true; return shown({wide, phone: right(), cost: 800});
   },
   async a_note_with_no_motion() {
     screen.still = true; const first = noted(); sources[0].send('snapshot', first); await run(1);

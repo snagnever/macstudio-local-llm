@@ -67,7 +67,7 @@ def close(response):
     response.close()
 
 
-PATHS = ["/", "/health", "/format.js", "/motion.js", "/enter.js", "/talk.js", "/replay.js", "/pause.js", "/check.js", "/cost.js", "/speed.js", "/profile.js", "/result.js", "/agent.js", "/api/events", "/api/steps", "/api/state?campaign=alpha", "/api/replay?campaign=alpha&step=b1",
+PATHS = ["/", "/health", "/format.js", "/motion.js", "/enter.js", "/talk.js", "/replay.js", "/pause.js", "/check.js", "/cost.js", "/speed.js", "/profile.js", "/result.js", "/guide.js", "/agent.js", "/api/events", "/api/steps", "/api/state?campaign=alpha", "/api/replay?campaign=alpha&step=b1",
          "/api/question?campaign=alpha&step=b1&question=1", "/api/sensors?campaign=alpha&step=b1", "/api/texts?campaign=alpha&step=b1&t=1", "/x"]
 
 

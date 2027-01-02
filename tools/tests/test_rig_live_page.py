@@ -1828,3 +1828,44 @@ def test_the_page_has_a_logo_for_each_agent_that_the_command_knows():
     source = (TOOLS / "scripts/rig-live/agent.js").read_text()
     for name in re.findall(r'"(\w+)":', known):
         assert len(re.findall(rf"^    {name}: ", source, re.M)) == 1
+
+
+# The place that a note points at
+
+def test_the_guide_finds_a_question(page):
+    found = page("the_guide_finds_a_question")
+    assert not found["errors"]
+    assert found["states"] == {"newest": "shown", "eleventh": "hidden", "waits": "hidden", "no_such": "absent", "other_step": "absent", "other_try": "absent"}
+    assert found["reveal"] == ["shown", "shown"] and found["closed"]  # to show an answer does not open the list of the ones that wait
+    assert found["filter"] == ["hidden", "shown"] and found["pressed"] is False
+    assert found["moves"] == ["shown", "shown"]  # its answer comes while it is the target
+    assert found["scrolled"] == [0, 3]  # only reveal() scrolls
+
+
+def test_the_guide_finds_a_point_of_a_chart(page):
+    found = page("the_guide_finds_a_point_of_a_chart")
+    assert not found["errors"] and found["box"] == [34, 34] and found["tip"] == [9, 9]
+    assert found["right"] and found["scale"] and found["scrolled"] == 1  # the chart has a new scale, and the place goes with it
+    assert found["states"] == dict.fromkeys(["gap", "before", "other_step", "no_engine", "in_a_pause"], "absent")
+
+
+def test_the_guide_finds_a_phase_in_each_view(page):
+    found = page("the_guide_finds_a_phase_in_each_view")
+    assert not found["errors"]
+    for view in ("scroll", "groups", "small", "cards", "row", "list"):
+        one = found[view]
+        assert (one["now"], one["no_such"]) == ("shown", "absent"), view
+        assert set(one["all"]) == ({"shown"} if view == "row" else {"shown", "hidden"}), view
+        assert set(one["after"]) == {"shown"}, view
+    assert found["groups"]["all"][0] == found["groups"]["all"][-1] == "hidden" == found["list"]["all"][0] == found["list"]["all"][-1]  # both folds
+
+
+def test_the_guide_finds_the_title_of_a_part(page):
+    found = page("the_guide_finds_the_title_of_a_part")
+    assert not found["errors"] and found["states"] == {"test": "shown", "track": "shown", "measured": "absent"}  # a quality test has no measurements
+    assert found["box"] == {"x": 9, "y": 97, "w": 226, "h": 36} and found["tip"] == [223, 136] and found["scrolled"] == 1
+
+
+def test_a_question_has_its_words_marked_and_not_its_row(page):
+    found = page("a_question_has_its_words_marked")
+    assert not found["errors"] and found["wide"] == 415 < found["cost"] and found["phone"] == 1000 - 11  # the line stays on the screen

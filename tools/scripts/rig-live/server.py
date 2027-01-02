@@ -11,7 +11,7 @@ usage: server.py [--host ADDRESS] [--port N] [--hosts FILE] [--visitors-port N] 
 --catalog  the published list of the campaigns, for the next ones (default: the site of the repository). "" reads none
 
 GET /                                     the page
-GET /format.js, /motion.js, /enter.js, /talk.js, /replay.js, /pause.js, /check.js, /cost.js, /speed.js, /profile.js, /result.js, /agent.js, /temml.min.js   its other scripts
+GET /format.js, /motion.js, /enter.js, /talk.js, /replay.js, /pause.js, /check.js, /cost.js, /speed.js, /profile.js, /result.js, /guide.js, /agent.js, /temml.min.js   its other scripts
 GET /atkinson-next.woff2, /atkinson-mono.woff2  its fonts
 GET /api/events[?campaign=ID]             server-sent events: a snapshot, then an update for each change or alive
 GET /api/steps                            the steps that have data
@@ -55,7 +55,7 @@ from catalog import SITE, Catalog
 
 HERE = Path(__file__).resolve().parent
 NAMES = {"mac-studio", "macstudio.local", "localhost"}
-SCRIPTS = {"/format.js", "/motion.js", "/enter.js", "/talk.js", "/replay.js", "/pause.js", "/check.js", "/cost.js", "/speed.js", "/profile.js", "/result.js", "/agent.js", "/temml.min.js"}
+SCRIPTS = {"/format.js", "/motion.js", "/enter.js", "/talk.js", "/replay.js", "/pause.js", "/check.js", "/cost.js", "/speed.js", "/profile.js", "/result.js", "/guide.js", "/agent.js", "/temml.min.js"}
 FONTS = {"/atkinson-next.woff2", "/atkinson-mono.woff2"}
 POLL_S = 1.0
 WAKE_S = 5.0   # how often a quiet connection looks if its browser is gone
