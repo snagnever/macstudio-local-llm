@@ -192,9 +192,12 @@ It is one pause with one end. Before a new phase, the line starts only when the 
 
 - **The temperature** is the higher one of the GPU and the CPU, from `macmon`. An idle GPU can give an impossible value, such as 3.9 °C, so a value
   below 15 °C does not count. With no possible value, the queue does not start the line. Before 2026-12-29 such a value passed the check.
-- **The sensors:** the queue writes the temperature, the use of the GPU and the CPU, the power and the memory to `logs/queue-sensors.jsonl` every 5 s, during
-  the tests and the pauses, about 3 MB a day. The live page shows them.
-- **Their cost in a test of speed is not measured.** `macmon` runs for the whole queue. `run_queue.py --no-sensors` turns them off. Use the same setting for
+- **The sensors:** the queue writes the temperature, the use of the GPU and the CPU, the power, the speed of the SSD and the memory to `logs/queue-sensors.jsonl`
+  every 5 s, during the tests and the pauses, about 5 MB a day. The live page shows them.
+- **The speed of the SSD** is `ssd_read_mb_s` and `ssd_write_mb_s`, in MB/s (1e6 bytes): the mean since the row before, from the counters of macOS (`ioreg`). It is the
+  work of the SSD for all the programs, not only for the model. A read from the file cache does not use the SSD, so it is not in it. The value is `null` when
+  macOS gives no counter.
+- **Their cost in a test of speed is not measured.** `macmon` runs for the whole queue, and `ioreg` and `vm_stat` run for some ms every 5 s. `run_queue.py --no-sensors` turns them off. Use the same setting for
   all the arms of a comparison, and do not compare a campaign that has them with an older one as if the tools were equal.
 - **Do not add `--sensors` to `with_server.py` in a queue:** it starts a second `macmon`. Use it for a run with no queue.
 - **Give each line a title** (`#: <phase> <id> | <title>`). The live page shows it in the pause, as what just finished and what comes next. An id such as
@@ -214,7 +217,7 @@ It is one pause with one end. Before a new phase, the line starts only when the 
 - `logs/<name>-mem.jsonl`: a memory sample every 5 s. `tools/reports/memory_after_load.py` reads it for the "Memory" of a pack.
 - `logs/<name>-status.jsonl`: the page of `--status-path`, not changed, so a new version of the page loses no field.
 
-- `logs/queue-sensors.jsonl`: the temperature of the chip, the use of the GPU and the CPU, the power and the wired memory every 5 s, for the whole queue. A new
+- `logs/queue-sensors.jsonl`: the temperature of the chip, the use of the GPU and the CPU, the power, the speed of the SSD and the wired memory every 5 s, for the whole queue. A new
   queue of the campaign adds its rows to the file ([limits](#a-pause-between-two-tests)).
 - `logs/<name>-sensors.jsonl`: the same without the memory, for one run, only with `--sensors`.
 - `logs/<name>-text.jsonl`: the text of the answers and their check, only with `--live-text`.

@@ -48,7 +48,7 @@ NO_DATA_S = 15
 JUST_S = 180  # a step that ended this long before a pause is the one before it. The cooldown of older tools starts after the gap
 TEXTS_KEEP = 200000  # characters in one part of the text of a recording. The last answer of a part can go over it
 TEXT_KEEP = 20000  # characters of the live text that a browser gets when it comes late
-MAC_KEEP_S, MAC_READ = 900, 64_000  # the page draws ten minutes of the sensors, and a whole pause of 12. The first look reads this many bytes, not a file of days
+MAC_KEEP_S, MAC_READ = 900, 96_000  # the page draws ten minutes of the sensors, and a whole pause of 12. The first look reads this many bytes, not a file of days
 USED_ROWS, USED_AGAIN_S = 120, 30  # the chart of the test before a pause has at most these points. With no sensors yet, look again after this time
 STEPS_MAX = 512  # the page draws each writing step of a run of decode-profile
 SIDE = r"\w[\w .,:()+-]{0,79}"  # the name of a side, or of a group of them, that a campaign writes for the reader
@@ -184,8 +184,9 @@ def sushi_of(row: dict) -> dict:
 
 
 def sensors_of(row: dict) -> Optional[list]:
-    """[t, chip in C, GPU use in %, CPU use in %, wired GB, GPU power in W, power of the whole Mac in W] of a row of the queue (Sensors in
-    bench/with_server.py). The last one is None when the sensor gives only the chip."""
+    """[t, chip in C, GPU use in %, CPU use in %, wired GB, GPU power in W, power of the whole Mac in W, SSD read in MB/s, SSD write in MB/s] of a
+    row of the queue (Sensors in bench/with_server.py). The power of the Mac is None when the sensor gives only the chip, and the SSD is None in
+    the rows of older tools."""
     def at(key: str, factor: float = 1, digits: Optional[int] = None) -> Optional[float]:
         value = number(row.get(key))
         return None if value is None else round(value * factor, digits)
@@ -193,7 +194,8 @@ def sensors_of(row: dict) -> Optional[list]:
     t = number(row.get("t"))
     whole = None if t is None else energy.row_of(row)[1]
     return None if t is None else [t, at("chip_temp_c", 1, 1), at("gpu_use", 100), at("cpu_use", 100), at("wired_gb", 1, 1),
-                                   at("gpu_power_w", 1, 1), None if whole is None else round(whole, 1)]
+                                   at("gpu_power_w", 1, 1), None if whole is None else round(whole, 1),
+                                   at("ssd_read_mb_s", 1, 1), at("ssd_write_mb_s", 1, 1)]
 
 
 def sensors_in(folder: Path, step: dict) -> Optional[list]:
