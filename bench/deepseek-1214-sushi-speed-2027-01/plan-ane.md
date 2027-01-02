@@ -103,6 +103,11 @@ portanto a etapa 3 usa FP16 ([resultado](results/summary.md#the-neural-engine-be
 
 - **Binário:** um só, com uma variável de ambiente por hipótese. A referência é o mesmo binário com tudo desligado (`ane-off`).
 - **Antes do rig:** os testes do Sushi no MacBook, sem falha nova, e um teste novo que compara cada conta com a da GPU.
+  - **Parado em 2027-01-02:** às 14:36 o MacBook (M5 Pro, macOS 26.6, build 25G83) teve um kernel panic no driver da GPU. O processo era `test-trellis-experts`, da bateria completa do
+    Sushi, no nosso commit sem o código do Neural Engine. Nenhum teste de GPU roda no MacBook desde então. O lugar do teste novo espera a decisão do usuário.
+  - **Consequência:** nenhum dos dois lados tem um resultado da bateria do Sushi.
+- **Código da hipótese 1:** [patches/sushi-2.0.0-ane-shared.patch](patches/sushi-2.0.0-ane-shared.patch), sobre o patch `sushi-2.0.0-speed.patch`. Liga com `SUSHI_DSV41_ANE=shared`. Ele compila, e a parte do
+  Neural Engine rodou sozinha com os pesos reais de três camadas. A leitura completa de um prompt ainda não rodou. Os pesos ocupam 1,42 GB (cálculo), que o orçamento do Sushi não conta.
 - **Teste:** smoke de 32K, depois `cache_probe.py` a 128K, com 2 starts da hipótese e 2 da referência, alternados.
 - **Cada hipótese e cada variação** também tem o tempo do turno e o tempo total da sessão, pelo mesmo `decide.py`.
 - **Memória igual nos dois lados:** os pesos do Neural Engine ocupam cerca de 3,2 GB em INT8 (cálculo). A hipótese roda com 93 GiB de orçamento, e a referência
@@ -211,7 +216,7 @@ Splash e do oMLX.
 
 - [x] **1. Etapa 1:** o perfil rodou (`ane_profile.py`), e a fila 7 o confirma: 10,91 s contra 10,96 s, e 2,71 s contra 2,74 s
 - [x] **2. Etapa 2:** rodou, e `ane_calc.py` aplica a regra: as três hipóteses passam
-- [ ] **3. Hipótese 1:** patch, testes no MacBook, smoke e run
+- [ ] **3. Hipótese 1:** o patch está escrito. Faltam os testes do código, o smoke e o run
 - [ ] **4. Hipóteses 2 e 3,** uma por vez. A hipótese 4, se uma delas falhar
 - [ ] **5. Variações** da reserva, com o registro preenchido antes de cada run
 - [ ] **6. Etapa 4:** script das probabilidades, com testes, e a confirmação

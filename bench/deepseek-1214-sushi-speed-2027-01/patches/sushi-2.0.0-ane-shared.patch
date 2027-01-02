@@ -1,0 +1,2120 @@
+diff --git a/NOTICE b/NOTICE
+index 82fbfe061..1982b481a 100644
+--- a/NOTICE
++++ b/NOTICE
+@@ -154,6 +154,9 @@ the MetalPerformancePrimitives tensor op with an online softmax and split-KV
+ partials. Re-implemented over MLX's affine group-quantized cache, reached here
+ through upstream mlx-serve's port and extended to separate key and value widths.
+ 
++The Neural Engine client in lib/ane_program.m is a port to Objective-C of
++runtime/ane/Program.mm of Splash 1.9.3, with changes that the file names.
++
+ --------------------------------------------------------------------------------
+ oMLX, by jundot
+ Copyright oMLX contributors
+diff --git a/build.zig b/build.zig
+index c5edac70c..fb72d23bb 100644
+--- a/build.zig
++++ b/build.zig
+@@ -3290,6 +3290,8 @@ fn addNativeShims(
+     const volume = addCShimLib(b, "sushi_volume_space", target, optimize, strip);
+     if (macos_sdk_frameworks) |fw_path| volume.mod.addFrameworkPath(.{ .cwd_relative = fw_path });
+     volume.mod.addCSourceFile(.{ .file = b.path("lib/volume_space.m"), .flags = &.{ c_opt, "-fobjc-arc", "-fvisibility=hidden" } });
++    // In this library because every binary links it: the linker takes the object only where `dsv41_ane.zig` calls it.
++    volume.mod.addCSourceFile(.{ .file = b.path("lib/ane_program.m"), .flags = &.{ c_opt, "-fobjc-arc", "-fvisibility=hidden" } });
+ 
+     const media = addCShimLib(b, "sushi_media_shims", target, optimize, strip);
+     media.mod.addIncludePath(b.path("lib"));
+diff --git a/build/test_plan.zig b/build/test_plan.zig
+index 1ce669426..26e885b6b 100644
+--- a/build/test_plan.zig
++++ b/build/test_plan.zig
+@@ -152,6 +152,14 @@ const cooler_requests_fault_spec_tests = [_]TestRef{
+     .{ .file = "cooler_requests_fault_test", .name = "cooler contract: a Cooler request failed at any of its checked MLX call" },
+ };
+ 
++/// The tests of `dsv41_ane_test` that use a device, each a step of its own. The first uses the GPU alone.
++const dsv41_ane_device_tests = [_]TestRef{
++    .{ .file = "dsv41/dsv41_ane_test", .name = "dsv41 ane: the routed chain alone plus" },
++    .{ .file = "dsv41/dsv41_ane_test", .name = "dsv41 ane: the Neural Engine gives the GPU's shared expert, with" },
++    .{ .file = "dsv41/dsv41_ane_test", .name = "dsv41 ane: the Neural Engine gives the GPU's shared expert at" },
++    .{ .file = "dsv41/dsv41_ane_test", .name = "dsv41 ane: a block that cannot start" },
++};
++
+ pub const test_domains = [_]TestDomain{
+     .{
+         .name = "cooler",
+@@ -194,6 +202,11 @@ pub const test_domains = [_]TestDomain{
+             .{ .name = "test-deepseek-generate-kld", .group = "test-deepseek-generate", .files = &.{"dsv41/kld_capture"}, .run_gib = 3, .weight = 33 },
+             .{ .name = "test-deepseek-core-model", .group = "test-deepseek-core", .files = &.{ "dsv41/dsv41_model_test", "dsv41/dsv41_kernels_test", "dsv41/dsv41_vision" }, .run_gib = 9, .weight = 34 },
+             .{ .name = "test-deepseek-core", .group = "test-deepseek-core", .rest = true, .run_gib = 3, .weight = 36 },
++            .{ .name = "test-deepseek-ane-mode", .group = "test-deepseek-ane", .files = &.{"dsv41/dsv41_ane_test"}, .exclude_tests = &dsv41_ane_device_tests, .holds_cut = false, .run_gib = 3, .weight = 1 },
++            .{ .name = "test-deepseek-ane-routed", .group = "test-deepseek-ane", .files = &.{"dsv41/dsv41_ane_test"}, .tests = dsv41_ane_device_tests[0..1], .holds_cut = false, .run_gib = 3, .weight = 5 },
++            .{ .name = "test-deepseek-ane-small", .group = "test-deepseek-ane", .files = &.{"dsv41/dsv41_ane_test"}, .tests = dsv41_ane_device_tests[1..2], .holds_cut = false, .run_gib = 3, .weight = 3 },
++            .{ .name = "test-deepseek-ane-release", .group = "test-deepseek-ane", .files = &.{"dsv41/dsv41_ane_test"}, .tests = dsv41_ane_device_tests[2..3], .holds_cut = false, .run_gib = 3, .weight = 5 },
++            .{ .name = "test-deepseek-ane-fallback", .group = "test-deepseek-ane", .files = &.{"dsv41/dsv41_ane_test"}, .tests = dsv41_ane_device_tests[3..4], .holds_cut = false, .run_gib = 3, .weight = 1 },
+             .{ .name = "test-deepseek-stream", .files = &.{"dsv41/dsv41_stream_test"}, .run_gib = 3, .weight = 25 },
+         },
+     },
+diff --git a/docs/envvar.md b/docs/envvar.md
+index 9c71281cb..d3d2ccb4b 100644
+--- a/docs/envvar.md
++++ b/docs/envvar.md
+@@ -113,6 +113,7 @@ Two arms trading speed, memory, exactness, or distributed transport on the servi
+ | `SUSHI_DSV41_HC_EXPAND_FP32_NARROW` | `src/dsv41/dsv41_kernels.zig` (`hcExpandFp32NarrowOn`) | Default on: runs narrow HC-expand in FP32 when FP32 HC-expand is active; `0`/`false`/`off` disables on single-GPU | per call |
+ | `SUSHI_DSV41_MACRO_PREFILL` | `src/dsv41/dsv41_macro.zig` (`enabled`) | Default on: enables layer-major macro-streamed prefill for single-GPU streamed DeepSeek-V4.1 STQ loads; `0`/`false`/`off` disables | per chunk |
+ | `SUSHI_DSV41_MACRO_MAX`, `SUSHI_DSV41_MACRO_MOE_ROWS` | `src/dsv41/dsv41_macro.zig` | Macro-prefill max batch rows (`4096..32768`, default `16384`) and MoE sub-batch row cap (clamped to `[sub_max, min(raw_cap, 8192)]`) | per chunk |
++| `SUSHI_DSV41_ANE` | `src/dsv41/dsv41_ane.zig`, `src/dsv41/dsv41_macro.zig` | Opt-in (default off): `shared` runs the shared expert of a macro prefill on the Neural Engine beside the routed experts (FP16, not the bytes of the GPU). A load makes one program for each encoder layer, which takes about 1.4 GB more memory on V4.1-Flash and the same on disk in `$(getconf DARWIN_USER_CACHE_DIR)sushi-ane`. A failure logs one line and leaves the shared expert to the GPU | load, per chunk |
+ | `SUSHI_DSV41_NON_BOS_GUARD` | `src/dsv41/dsv41_model.zig` | `0`/`false`/`off` disables the non-BOS expert mask (from `config.json` or the `layers.0.hc_attn_fn` SHA-256 fingerprint) | load |
+ | `SUSHI_DSV41_NO_DECODE_ENGRAM_AHEAD` | `src/dsv41/dsv41_serving.zig` | `1` disables decode-width lookahead Engram reads (reads at the layer instead) | load |
+ | `SUSHI_DSV41_PREFETCH_ROW1`, `SUSHI_DSV41_PREFETCH_EARLY`, `SUSHI_DSV41_PREFETCH_LEAD` | `src/dsv41/dsv41_moe.zig` | Streamed MoE prefetch overrides: 1-row P1 prefetch (default `!gemmNaxOn() or (cache_bias_on and tight_residency)`), early 1-row prefetch (default on), and lead distance (`1..12`) | per call |
+diff --git a/lib/ane_program.m b/lib/ane_program.m
+new file mode 100644
+index 000000000..a371f4da0
+--- /dev/null
++++ b/lib/ane_program.m
+@@ -0,0 +1,686 @@
++/* A clamped SwiGLU on the Neural Engine: the client and the program text that src/dsv41/dsv41_ane.zig calls.
++ *
++ * The client (the private interface, its signature check, the program cache, the load after a purge and the reading of the
++ * procedure's symbols) is a port to Objective-C of runtime/ane/Program.mm of Inco Splash 1.9.3
++ * (https://github.com/incoai/splash), licensed under the Apache License, Version 2.0; the text ships as
++ * LICENSE-APACHE-2.0. Changes: one program is one clamped SwiGLU; an evaluation has no shared event, so the thread that
++ * asks for it waits for it; the conversions between rows of bf16 and the planes of the Neural Engine are new.
++ *
++ * A plane is [channels, tokens] in FP16, each channel a row of the IOSurface. The rows of the engine are [tokens, channels]
++ * in bf16. */
++#import <CommonCrypto/CommonDigest.h>
++#import <Foundation/Foundation.h>
++#import <IOSurface/IOSurface.h>
++
++#include <arm_neon.h>
++#include <dispatch/dispatch.h>
++#include <dlfcn.h>
++#include <limits.h>
++#include <math.h>
++#include <objc/runtime.h>
++#include <pthread.h>
++#include <stdatomic.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <string.h>
++#include <sys/qos.h>
++#include <time.h>
++#include <unistd.h>
++
++// The private AppleNeuralEngine interface this file uses.
++@protocol SushiAneModel
+++ (id)modelAtURL:(NSURL *)url key:(NSString *)key;
++- (NSDictionary *)modelAttributes;
++@end
++@protocol SushiAneClient
+++ (id)sharedConnection;
++- (BOOL)compileModel:(id)model options:(NSDictionary *)options qos:(unsigned)qos error:(NSError **)error;
++- (BOOL)compiledModelExistsFor:(id)model;
++- (void)purgeCompiledModel:(id)model;
++- (BOOL)loadModel:(id)model options:(NSDictionary *)options qos:(unsigned)qos error:(NSError **)error;
++- (BOOL)unloadModel:(id)model options:(NSDictionary *)options qos:(unsigned)qos error:(NSError **)error;
++- (BOOL)evaluateWithModel:(id)model options:(NSDictionary *)options request:(id)request qos:(unsigned)qos error:(NSError **)error;
++@end
++@protocol SushiAneSurface
+++ (id)objectWithIOSurface:(IOSurfaceRef)surface;
++@end
++@protocol SushiAneRequest
+++ (id)requestWithInputs:(NSArray *)inputs inputIndices:(NSArray *)inputIndices outputs:(NSArray *)outputs
++          outputIndices:(NSArray *)outputIndices weightsBuffer:(id)weights perfStats:(id)stats
++         procedureIndex:(NSNumber *)procedure sharedEvents:(id)events transactionHandle:(NSNumber *)transaction;
++@end
++
++// A method as the framework must define it: '+' or '-', and its arm64 type encoding without the frame offsets.
++typedef struct {
++  const char *owner;
++  char kind;
++  const char *selector;
++  const char *types;
++} Signature;
++static const Signature kSignatures[] = {
++    {"_ANEModel", '+', "modelAtURL:key:", "@@:@@"},
++    {"_ANEModel", '-', "modelAttributes", "@@:"},
++    {"_ANEClient", '+', "sharedConnection", "@@:"},
++    {"_ANEClient", '-', "compileModel:options:qos:error:", "B@:@@I^@"},
++    {"_ANEClient", '-', "compiledModelExistsFor:", "B@:@"},
++    {"_ANEClient", '-', "purgeCompiledModel:", "v@:@"},
++    {"_ANEClient", '-', "loadModel:options:qos:error:", "B@:@@I^@"},
++    {"_ANEClient", '-', "unloadModel:options:qos:error:", "B@:@@I^@"},
++    {"_ANEClient", '-', "evaluateWithModel:options:request:qos:error:", "B@:@@@I^@"},
++    {"_ANEIOSurfaceObject", '+', "objectWithIOSurface:", "@@:^{__IOSurface=}"},
++    {"_ANERequest", '+',
++     "requestWithInputs:inputIndices:outputs:outputIndices:weightsBuffer:perfStats:procedureIndex:sharedEvents:transactionHandle:",
++     "@@:@@@@@@@@@"},
++};
++
++// User-initiated requests go ahead of the queued work of background clients.
++enum { kQos = QOS_CLASS_USER_INITIATED };
++// An IOSurface of the Neural Engine has at most this many rows and this many tokens a row.
++enum { kMaxExtent = 16384 };
++// A matrix with more inputs than this runs as a sum of parts: the Neural Engine computes smaller parts faster.
++enum { kSegment = 2048 };
++enum { kTile = 64 };
++
++static id<SushiAneClient> g_client;
++static dispatch_queue_t g_service;
++static char g_unavailable[256];
++
++static NSError *failure(NSString *what, NSError *cause) {
++  NSString *text = cause ? [NSString stringWithFormat:@"%@: %@", what, cause.localizedDescription] : what;
++  return [NSError errorWithDomain:@"sushi.ane" code:1 userInfo:@{NSLocalizedDescriptionKey : text}];
++}
++
++static void copyText(char *out, size_t cap, NSString *text) {
++  if (!out || !cap) return;
++  const char *utf8 = text.UTF8String;
++  snprintf(out, cap, "%s", utf8 ? utf8 : "no reason");
++  for (char *c = out; *c; ++c)
++    if (*c == '\n') *c = ' ';
++}
++
++static NSString *changedInterface(void) {
++  for (size_t i = 0; i < sizeof kSignatures / sizeof *kSignatures; ++i) {
++    const Signature *s = &kSignatures[i];
++    Class owner = NSClassFromString(@(s->owner));
++    if (!owner) return [NSString stringWithFormat:@"AppleNeuralEngine lacks %s", s->owner];
++    const SEL selector = sel_registerName(s->selector);
++    Method method = s->kind == '+' ? class_getClassMethod(owner, selector) : class_getInstanceMethod(owner, selector);
++    if (!method) return [NSString stringWithFormat:@"AppleNeuralEngine lacks %c[%s %s]", s->kind, s->owner, s->selector];
++    const char *encoding = method_getTypeEncoding(method);
++    char types[128];
++    size_t n = 0;
++    for (; encoding && *encoding && n + 1 < sizeof types; ++encoding)
++      if (*encoding < '0' || *encoding > '9') types[n++] = *encoding;
++    types[n] = 0;
++    if (strcmp(types, s->types)) return [NSString stringWithFormat:@"AppleNeuralEngine changed %c[%s %s]", s->kind, s->owner, s->selector];
++  }
++  return nil;
++}
++
++// Resolved once. The client and the queue are never destroyed: the service may use them at process exit.
++static BOOL available(void) {
++  static dispatch_once_t once;
++  dispatch_once(&once, ^{
++    @autoreleasepool {
++      @try {
++        if (!dlopen("/System/Library/PrivateFrameworks/AppleNeuralEngine.framework/AppleNeuralEngine", RTLD_NOW)) {
++          copyText(g_unavailable, sizeof g_unavailable, @"AppleNeuralEngine does not load");
++          return;
++        }
++        NSString *changed = changedInterface();
++        if (changed) {
++          copyText(g_unavailable, sizeof g_unavailable, changed);
++          return;
++        }
++        Class client = NSClassFromString(@"_ANEClient");
++        id shared = [(Class<SushiAneClient>)client sharedConnection];
++        if (![shared isKindOfClass:client]) {
++          copyText(g_unavailable, sizeof g_unavailable, @"AppleNeuralEngine has no shared connection");
++          return;
++        }
++        g_client = shared;
++        g_service = dispatch_queue_create("sushi.ane.service", DISPATCH_QUEUE_SERIAL);
++      } @catch (NSException *exception) {
++        copyText(g_unavailable, sizeof g_unavailable, exception.reason ?: exception.name);
++      }
++    }
++  });
++  return g_client != nil;
++}
++
++static double nowMs(void) { return (double)clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1e6; }
++
++// ---- The program text and its weights ----
++
++// The weights.bin of a program: a header, then for each constant a record of 64 bytes and its data.
++static uint64_t addConstant(NSMutableData *blob, const void *data, uint64_t size) {
++  const uint64_t record = (blob.length + 63) / 64 * 64, start = record + 64;
++  blob.length = start + size;
++  uint8_t *bytes = blob.mutableBytes;
++  const uint32_t sentinel = 0xdeadbeef, fp16 = 1, version = 2;
++  memcpy(bytes + record, &sentinel, 4);
++  memcpy(bytes + record + 4, &fp16, 4);
++  memcpy(bytes + record + 8, &size, 8);
++  memcpy(bytes + record + 16, &start, 8);
++  memcpy(bytes + start, data, size);
++  uint32_t count;
++  memcpy(&count, bytes, 4);
++  ++count;
++  memcpy(bytes, &count, 4);
++  memcpy(bytes + 4, &version, 4);
++  return record;
++}
++
++static NSString *number(float value) { return [NSString stringWithFormat:@"fp16(%a)", (double)(_Float16)value]; }
++static NSString *tensorType(uint32_t channels, uint32_t tokens) {
++  return [NSString stringWithFormat:@"tensor<fp16, [1, %u, 1, %u]>", channels, tokens];
++}
++static uint32_t rowBytes(uint32_t tokens) { return (tokens * 2 + 63) / 64 * 64; }
++static NSString *strides(uint32_t channels, uint32_t tokens) {
++  const uint64_t stride = rowBytes(tokens) / 2;
++  return [NSString stringWithFormat:@"[%llu, %llu, %llu, 1]", stride * channels, stride, stride];
++}
++static NSString *bufferType(uint32_t channels, uint32_t tokens) {
++  return [NSString stringWithFormat:@"tensor_buffer<fp16, shape=[1, %u, 1, %u], strides=%@, interleave_factors=[1, 1, 1, 1]>",
++                                    channels, tokens, strides(channels, tokens)];
++}
++
++// y = m x as a 1x1 convolution, in parts of kSegment inputs. `m` is [inputs, outputs], as the trellis decoder writes it.
++static BOOL addProjection(NSMutableString *text, NSMutableData *blob, const float *m, uint32_t inputs, uint32_t outputs,
++                          NSString *name, NSString *input, uint32_t tokens) {
++  NSString *total = nil;
++  for (uint32_t begin = 0, index = 0; begin < inputs; begin += kSegment, ++index) {
++    const uint32_t width = MIN((uint32_t)kSegment, inputs - begin);
++    const BOOL only = width == inputs, last = begin + width == inputs;
++    NSMutableData *half = [NSMutableData dataWithLength:(uint64_t)outputs * width * 2];
++    if (!half) return NO;
++    _Float16 *to = half.mutableBytes;
++    dispatch_apply((outputs + kTile - 1) / kTile, dispatch_get_global_queue(kQos, 0), ^(size_t tile) {
++      const uint32_t first = (uint32_t)tile * kTile, end = MIN(first + kTile, outputs);
++      for (uint32_t i = 0; i < width; ++i) {
++        const float *from = m + (uint64_t)(begin + i) * outputs;
++        for (uint32_t o = first; o < end; ++o) to[(uint64_t)o * width + i] = (_Float16)from[o];
++      }
++    });
++    for (uint64_t i = 0, n = (uint64_t)outputs * width; i < n; ++i)
++      if (!isfinite((float)to[i])) return NO;
++    NSString *part = only ? name : [NSString stringWithFormat:@"%@_p%u", name, index];
++    NSString *x = input;
++    if (!only) {
++      x = [part stringByAppendingString:@"_x"];
++      [text appendFormat:@"        %@ %@ = slice_by_size(x = %@, begin = tensor<int32, [4]>([0, %u, 0, 0]), size = tensor<int32, [4]>([1, %u, 1, %u]));\n",
++                         tensorType(width, tokens), x, input, begin, width, tokens];
++    }
++    NSString *shape = [NSString stringWithFormat:@"tensor<fp16, [%u, %u, 1, 1]>", outputs, width];
++    [text appendFormat:@"        %@ %@_w = const()[name = string(\"%@_w\"), val = %@(BLOBFILE(path = string(\"@model_path/weights.bin\"), offset = uint64(%llu)))];\n",
++                       shape, part, part, shape, addConstant(blob, to, half.length)];
++    [text appendFormat:@"        %@ %@ = conv(dilations = tensor<int32, [2]>([1, 1]), groups = int32(1), pad = tensor<int32, [4]>([0, 0, 0, 0]), "
++                       @"pad_type = string(\"valid\"), strides = tensor<int32, [2]>([1, 1]), weight = %@_w, x = %@);\n",
++                       tensorType(outputs, tokens), part, part, x];
++    if (total) {
++      NSString *sum = last ? name : [NSString stringWithFormat:@"%@_s%u", name, index];
++      [text appendFormat:@"        %@ %@ = add(x = %@, y = %@);\n", tensorType(outputs, tokens), sum, total, part];
++      total = sum;
++    } else {
++      total = part;
++    }
++  }
++  return YES;
++}
++
++// down(silu(min(gate x, limit)) * clip(up x, -limit, limit)); no clamp with a limit of 0.
++static NSString *swigluText(NSMutableData *blob, const float *gate, const float *up, const float *down, uint32_t dim, uint32_t inter,
++                            uint32_t tokens, float limit) {
++  NSMutableString *body = [NSMutableString stringWithFormat:@"        %@ xt = tensor_buffer_to_tensor<ios17>(input = x);\n", tensorType(dim, tokens)];
++  if (!addProjection(body, blob, gate, dim, inter, @"g", @"xt", tokens)) return nil;
++  if (!addProjection(body, blob, up, dim, inter, @"u", @"xt", tokens)) return nil;
++  NSString *type = tensorType(inter, tokens), *g = @"g", *u = @"u";
++  if (limit > 0) {
++    // The gate has an upper bound only. -65504 is the lowest finite FP16 value, where the SiLU is 0.
++    [body appendFormat:@"        %@ gc = clip(alpha = %@, beta = %@, x = g);\n", type, number(-65504), number(limit)];
++    [body appendFormat:@"        %@ uc = clip(alpha = %@, beta = %@, x = u);\n", type, number(-limit), number(limit)];
++    g = @"gc";
++    u = @"uc";
++  }
++  // silu(g) = g/2 (1 + tanh(g/2)), as Splash writes it: the sigmoid of the Neural Engine is too coarse for small values.
++  [body appendFormat:@"        %@ gh = mul(x = %@, y = %@);\n", type, g, number(0.5f)];
++  [body appendFormat:@"        %@ th = tanh(x = gh);\n", type];
++  [body appendFormat:@"        %@ tp = add(x = th, y = %@);\n", type, number(1)];
++  [body appendFormat:@"        %@ si = mul(x = gh, y = tp);\n", type];
++  [body appendFormat:@"        %@ h = mul(x = si, y = %@);\n", type, u];
++  if (!addProjection(body, blob, down, inter, dim, @"yt", @"h", tokens)) return nil;
++  return [NSString stringWithFormat:@"program(1.3)\n{\n    func f<ios18>(%@ x) {\n%@        %@ y = tensor_to_tensor_buffer<ios17>(input = yt, "
++                                    @"interleave_factors = tensor<uint8, [4]>([1, 1, 1, 1]), strides = tensor<int64, [4]>(%@));\n    } -> (y);\n}\n",
++                                    bufferType(dim, tokens), body, bufferType(dim, tokens), strides(dim, tokens)];
++}
++
++// ---- A loaded program ----
++
++@interface SushiAneProgram : NSObject {
++@public
++  id _model;
++  NSNumber *_procedure, *_input, *_output;
++  uint32_t _dim, _tokens;
++  BOOL _loaded, _compiled;
++}
++@end
++@implementation SushiAneProgram
++- (void)dealloc {
++  if (!_loaded) return;
++  id model = _model;
++  dispatch_async(g_service, ^{
++    @autoreleasepool {
++      @try {
++        [g_client unloadModel:model options:@{} qos:kQos error:NULL];
++      } @catch (NSException *) {
++      }
++    }
++  });
++}
++@end
++
++static BOOL compileModel(id model, NSError **error) {
++  return [g_client compileModel:model options:@{@"kANEFModelType" : @"kANEFModelMIL", @"kANEFNetPlistFilenameKey" : @"model.mil"} qos:kQos error:error];
++}
++
++// The one procedure of the program and the symbols of its input and its output.
++static BOOL describe(SushiAneProgram *program) {
++  NSDictionary *attributes = [program->_model modelAttributes];
++  if (![attributes isKindOfClass:NSDictionary.class]) return NO;
++  NSArray *entries = attributes[@"ANEFModelDescription"][@"ANEFModelProcedures"];
++  if (![entries isKindOfClass:NSArray.class] || entries.count != 1) return NO;
++  NSDictionary *entry = entries[0];
++  NSNumber *index = entry[@"ANEFModelProcedureID"];
++  NSArray *inputs = entry[@"ANEFModelInputSymbolIndexArray"], *outputs = entry[@"ANEFModelOutputSymbolIndexArray"];
++  if (![index isKindOfClass:NSNumber.class] || ![inputs isKindOfClass:NSArray.class] || ![outputs isKindOfClass:NSArray.class] ||
++      inputs.count != 1 || outputs.count != 1 || ![inputs[0] isKindOfClass:NSNumber.class] || ![outputs[0] isKindOfClass:NSNumber.class])
++    return NO;
++  program->_procedure = index;
++  program->_input = inputs[0];
++  program->_output = outputs[0];
++  return YES;
++}
++
++static BOOL writeIfMissing(NSURL *directory, NSString *name, NSData *bytes, NSError **error) {
++  NSURL *file = [directory URLByAppendingPathComponent:name];
++  // The directory's name is the hash of both files, and a write is atomic: a file of this size is this file.
++  NSDictionary *attributes = [NSFileManager.defaultManager attributesOfItemAtPath:file.path error:nil];
++  if (attributes && attributes.fileSize == bytes.length) return YES;
++  return [bytes writeToURL:file options:NSDataWritingAtomic error:error];
++}
++
++static SushiAneProgram *loadProgram(NSData *text, NSData *weights, NSError **error) {
++  uint8_t digest[CC_SHA256_DIGEST_LENGTH];
++  CC_SHA256_CTX hash;
++  CC_SHA256_Init(&hash);
++  CC_SHA256_Update(&hash, text.bytes, (CC_LONG)text.length);
++  CC_SHA256_Update(&hash, weights.bytes, (CC_LONG)weights.length);
++  CC_SHA256_Final(digest, &hash);
++  NSMutableString *key = [NSMutableString string];
++  for (int i = 0; i < 16; ++i) [key appendFormat:@"%02x", digest[i]];
++  char cache[PATH_MAX];
++  const size_t size = confstr(_CS_DARWIN_USER_CACHE_DIR, cache, sizeof cache);
++  if (!size || size > sizeof cache) {
++    *error = failure(@"macOS names no cache directory of the user", nil);
++    return nil;
++  }
++  NSURL *directory = [[[NSURL fileURLWithPath:@(cache) isDirectory:YES] URLByAppendingPathComponent:@"sushi-ane" isDirectory:YES]
++      URLByAppendingPathComponent:key isDirectory:YES];
++  if (![NSFileManager.defaultManager createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:error]) return nil;
++  if (!writeIfMissing(directory, @"model.mil", text, error) || !writeIfMissing(directory, @"weights.bin", weights, error)) return nil;
++
++  SushiAneProgram *program = [SushiAneProgram new];
++  program->_model = [(Class<SushiAneModel>)NSClassFromString(@"_ANEModel") modelAtURL:directory key:key];
++  if (!program->_model) {
++    *error = failure(@"model creation failed", nil);
++    return nil;
++  }
++  NSError *cause = nil;
++  const BOOL kept = [g_client compiledModelExistsFor:program->_model];
++  if (!kept && !compileModel(program->_model, &cause)) {
++    *error = failure(@"compilation failed", cause);
++    return nil;
++  }
++  program->_compiled = !kept;
++  if (![g_client loadModel:program->_model options:@{} qos:kQos error:&cause]) {
++    // The service can keep a compilation that it cannot load.
++    if (kept) {
++      [g_client purgeCompiledModel:program->_model];
++      cause = nil;
++      program->_compiled = YES;
++      if (!compileModel(program->_model, &cause)) {
++        *error = failure(@"compilation failed", cause);
++        return nil;
++      }
++      cause = nil;
++    }
++    if (!kept || ![g_client loadModel:program->_model options:@{} qos:kQos error:&cause]) {
++      *error = failure(@"load failed", cause);
++      return nil;
++    }
++  }
++  program->_loaded = YES;
++  if (!describe(program)) {
++    *error = failure(@"the program does not describe its procedure", nil);
++    return nil;
++  }
++  return program;
++}
++
++// ---- The conversions ----
++
++static inline uint16x8_t bf16FromF16(float16x8_t v, uint16x8_t *bad) {
++  *bad = vorrq_u16(*bad, vcgeq_u16(vandq_u16(vreinterpretq_u16_f16(v), vdupq_n_u16(0x7c00)), vdupq_n_u16(0x7c00)));
++  const uint32x4_t lo = vreinterpretq_u32_f32(vcvt_f32_f16(vget_low_f16(v))), hi = vreinterpretq_u32_f32(vcvt_high_f32_f16(v));
++  // Round to the nearest bf16, ties to even. Each FP16 value is exact in 32 bits, and no finite one overflows here.
++  const uint32x4_t bias = vdupq_n_u32(0x7fff), one = vdupq_n_u32(1);
++  const uint32x4_t l = vaddq_u32(vaddq_u32(lo, bias), vandq_u32(vshrq_n_u32(lo, 16), one));
++  const uint32x4_t h = vaddq_u32(vaddq_u32(hi, bias), vandq_u32(vshrq_n_u32(hi, 16), one));
++  return vshrn_high_n_u32(vshrn_n_u32(l, 16), h, 16);
++}
++static inline uint16x8_t f16FromBf16(uint16x8_t v) {
++  const float32x4_t lo = vreinterpretq_f32_u32(vshll_n_u16(vget_low_u16(v), 16)), hi = vreinterpretq_f32_u32(vshll_high_n_u16(v, 16));
++  return vreinterpretq_u16_f16(vcvt_high_f16_f32(vcvt_f16_f32(lo), hi));
++}
++static inline void transpose8(uint16x8_t r[8]) {
++  uint16x8_t a[8];
++  for (int i = 0; i < 8; i += 2) {
++    a[i] = vtrn1q_u16(r[i], r[i + 1]);
++    a[i + 1] = vtrn2q_u16(r[i], r[i + 1]);
++  }
++  uint32x4_t b[8];
++  for (int i = 0; i < 8; i += 4)
++    for (int j = 0; j < 2; ++j) {
++      const uint32x4_t p = vreinterpretq_u32_u16(a[i + j]), q = vreinterpretq_u32_u16(a[i + j + 2]);
++      b[i + j] = vtrn1q_u32(p, q);
++      b[i + j + 2] = vtrn2q_u32(p, q);
++    }
++  for (int i = 0; i < 4; ++i) {
++    const uint64x2_t p = vreinterpretq_u64_u32(b[i]), q = vreinterpretq_u64_u32(b[i + 4]);
++    r[i] = vreinterpretq_u16_u64(vtrn1q_u64(p, q));
++    r[i + 4] = vreinterpretq_u16_u64(vtrn2q_u64(p, q));
++  }
++}
++
++// Rows of bf16 [rows, dim] to planes of FP16 [dim, tokens]. The tokens after `rows` are 0. dim is a multiple of 8.
++static void rowsToPlanes(const uint16_t *src, uint32_t rows, uint32_t dim, uint8_t *planes, uint32_t stride, uint32_t tokens) {
++  dispatch_apply((dim + kTile - 1) / kTile, dispatch_get_global_queue(kQos, 0), ^(size_t tile) {
++    const uint32_t first = (uint32_t)tile * kTile, width = MIN((uint32_t)kTile, dim - first);
++    uint16_t block[kTile][kTile];
++    for (uint32_t t = 0; t < tokens; t += kTile) {
++      const uint32_t cols = MIN((uint32_t)kTile, tokens - t), live = t < rows ? MIN(cols, rows - t) : 0;
++      if (live < kTile) memset(block, 0, sizeof block);
++      for (uint32_t r = 0; r < live; r += 8)
++        for (uint32_t c = 0; c < width; c += 8) {
++          uint16x8_t v[8];
++          for (uint32_t i = 0; i < 8; ++i)
++            v[i] = r + i < live ? f16FromBf16(vld1q_u16(src + (uint64_t)(t + r + i) * dim + first + c)) : vdupq_n_u16(0);
++          transpose8(v);
++          for (uint32_t i = 0; i < 8; ++i) vst1q_u16(&block[c + i][r], v[i]);
++        }
++      for (uint32_t c = 0; c < width; ++c) memcpy(planes + (uint64_t)(first + c) * stride + (uint64_t)t * 2, block[c], (size_t)cols * 2);
++    }
++  });
++}
++
++// Planes of FP16 [dim, tokens] to rows of bf16 [rows, dim]. NO when a value is not finite.
++static BOOL planesToRows(const uint8_t *planes, uint32_t stride, uint16_t *dst, uint32_t rows, uint32_t dim) {
++  __block atomic_bool bad = false;
++  dispatch_apply((rows + kTile - 1) / kTile, dispatch_get_global_queue(kQos, 0), ^(size_t tile) {
++    const uint32_t first = (uint32_t)tile * kTile, live = MIN((uint32_t)kTile, rows - first);
++    uint16_t block[kTile][kTile];
++    uint16x8_t seen = vdupq_n_u16(0);
++    if (live < kTile) memset(block, 0, sizeof block);
++    for (uint32_t c = 0; c < dim; c += kTile) {
++      const uint32_t width = MIN((uint32_t)kTile, dim - c);
++      for (uint32_t i = 0; i < width; ++i) memcpy(block[i], planes + (uint64_t)(c + i) * stride + (uint64_t)first * 2, (size_t)live * 2);
++      for (uint32_t r = 0; r < live; r += 8)
++        for (uint32_t i = 0; i < width; i += 8) {
++          uint16x8_t v[8];
++          for (uint32_t k = 0; k < 8; ++k) v[k] = bf16FromF16(vreinterpretq_f16_u16(vld1q_u16(&block[i + k][r])), &seen);
++          transpose8(v);
++          for (uint32_t k = 0; k < 8 && r + k < live; ++k) vst1q_u16(dst + (uint64_t)(first + r + k) * dim + c + i, v[k]);
++        }
++    }
++    if (vmaxvq_u16(seen)) atomic_store(&bad, true);
++  });
++  return !atomic_load(&bad);
++}
++
++// ---- The queue of blocks ----
++
++// One input and one output surface, which every program of this size shares: the blocks run one at a time.
++@interface SushiAneUnit : NSObject {
++@public
++  IOSurfaceRef _in, _out;
++  id _inObject, _outObject;
++  dispatch_queue_t _queue;
++  uint32_t _dim, _tokens, _stride;
++}
++@end
++@implementation SushiAneUnit
++- (void)dealloc {
++  if (_in) CFRelease(_in);
++  if (_out) CFRelease(_out);
++}
++@end
++
++enum { kQueued, kTouching, kEvaluating, kDone, kFailed };
++// `_src` and `_dst` belong to the caller, who can free them after sushi_ane_finish: a block that the caller gave up does
++// not touch them again.
++@interface SushiAneBlock : NSObject {
++@public
++  pthread_mutex_t _mutex;
++  pthread_cond_t _changed;
++  int _phase;
++  BOOL _dropped;
++  double _evaluateMs, _convertMs;
++  char _why[192];
++}
++@end
++@implementation SushiAneBlock
++- (instancetype)init {
++  if ((self = [super init])) {
++    pthread_mutex_init(&_mutex, NULL);
++    pthread_cond_init(&_changed, NULL);
++  }
++  return self;
++}
++- (void)dealloc {
++  pthread_cond_destroy(&_changed);
++  pthread_mutex_destroy(&_mutex);
++}
++// NO when the caller gave the block up.
++- (BOOL)enter:(int)phase {
++  pthread_mutex_lock(&_mutex);
++  const BOOL go = !_dropped;
++  if (go) _phase = phase;
++  pthread_cond_broadcast(&_changed);
++  pthread_mutex_unlock(&_mutex);
++  return go;
++}
++- (void)fail:(NSString *)why {
++  copyText(_why, sizeof _why, why);
++  [self enter:kFailed];
++}
++@end
++
++static IOSurfaceRef createSurface(uint32_t channels, uint32_t tokens) {
++  const uint32_t stride = rowBytes(tokens);
++  const uint64_t page = (uint64_t)getpagesize(), size = ((uint64_t)stride * channels + page - 1) / page * page;
++  IOSurfaceRef surface = IOSurfaceCreate((__bridge CFDictionaryRef) @{
++    (id)kIOSurfaceWidth : @(tokens),
++    (id)kIOSurfaceHeight : @(channels),
++    (id)kIOSurfaceBytesPerElement : @2,
++    (id)kIOSurfaceBytesPerRow : @(stride),
++    (id)kIOSurfaceAllocSize : @(size),
++    (id)kIOSurfacePixelFormat : @0x4c303068, // 'L00h'
++  });
++  if (surface && IOSurfaceGetBytesPerRow(surface) != stride) {
++    CFRelease(surface);
++    return NULL;
++  }
++  return surface;
++}
++
++static void runBlock(SushiAneUnit *unit, SushiAneProgram *program, SushiAneBlock *block, const uint16_t *src, uint32_t rows, uint16_t *dst) {
++  if (![block enter:kTouching]) return;
++  double at = nowMs();
++  rowsToPlanes(src, rows, unit->_dim, IOSurfaceGetBaseAddress(unit->_in), unit->_stride, unit->_tokens);
++  block->_convertMs = nowMs() - at;
++  if (![block enter:kEvaluating]) return;
++  at = nowMs();
++  @try {
++    NSError *error = nil;
++    id request = [(Class<SushiAneRequest>)NSClassFromString(@"_ANERequest") requestWithInputs:@[ unit->_inObject ]
++                                                                                 inputIndices:@[ program->_input ]
++                                                                                      outputs:@[ unit->_outObject ]
++                                                                                outputIndices:@[ program->_output ]
++                                                                                weightsBuffer:nil
++                                                                                    perfStats:nil
++                                                                               procedureIndex:program->_procedure
++                                                                                 sharedEvents:nil
++                                                                            transactionHandle:nil];
++    if (!request) return [block fail:@"request creation failed"];
++    if (![g_client evaluateWithModel:program->_model options:@{} request:request qos:kQos error:&error])
++      return [block fail:failure(@"evaluation failed", error).localizedDescription];
++  } @catch (NSException *exception) {
++    return [block fail:exception.reason ?: exception.name];
++  }
++  block->_evaluateMs = nowMs() - at;
++  if (![block enter:kTouching]) return;
++  at = nowMs();
++  if (!planesToRows(IOSurfaceGetBaseAddress(unit->_out), unit->_stride, dst, rows, unit->_dim)) return [block fail:@"a value is not finite"];
++  block->_convertMs += nowMs() - at;
++  [block enter:kDone];
++}
++
++// ---- The C interface ----
++
++#define EXPORT __attribute__((visibility("default")))
++
++/* NULL when this Mac has the interface this file uses, else the reason. */
++EXPORT const char *sushi_ane_unavailable(void) { return available() ? NULL : g_unavailable; }
++
++/* A loaded program of down(silu(min(gate x, limit)) * clip(up x, -limit, limit)) for blocks of `tokens` rows, or NULL with
++ * the reason in `why`. gate and up are [dim, inter] and down is [inter, dim], inputs first. `compiled` says whether the
++ * service compiled it now. Waits at most `seconds` for the service. */
++EXPORT void *sushi_ane_swiglu_create(const float *gate, const float *up, const float *down, uint32_t dim, uint32_t inter, uint32_t tokens,
++                                     float limit, uint32_t seconds, int *compiled, char *why, size_t cap) {
++  if (!available()) return copyText(why, cap, @(g_unavailable)), NULL;
++  if (!dim || !inter || !tokens || dim % 8 || dim > kMaxExtent || inter > kMaxExtent || tokens > kMaxExtent || !(limit >= 0))
++    return copyText(why, cap, @"this shape does not fit the Neural Engine"), NULL;
++  @autoreleasepool {
++    NSMutableData *weights = [NSMutableData dataWithLength:64];
++    NSString *text = swigluText(weights, gate, up, down, dim, inter, tokens, limit);
++    if (!text) return copyText(why, cap, @"a weight does not fit in FP16"), NULL;
++    NSData *mil = [text dataUsingEncoding:NSUTF8StringEncoding];
++    __block SushiAneProgram *made = nil;
++    __block NSError *failed = nil;
++    dispatch_semaphore_t done = dispatch_semaphore_create(0);
++    dispatch_async(g_service, ^{
++      @autoreleasepool {
++        NSError *error = nil;
++        @try {
++          made = loadProgram(mil, weights, &error);
++        } @catch (NSException *exception) {
++          error = failure(exception.reason ?: exception.name, nil);
++        }
++        failed = error;
++      }
++      dispatch_semaphore_signal(done);
++    });
++    if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, (int64_t)seconds * NSEC_PER_SEC)))
++      return copyText(why, cap, @"the service of the Neural Engine does not answer"), NULL;
++    if (!made) return copyText(why, cap, failed.localizedDescription ?: @"no reason"), NULL;
++    made->_dim = dim;
++    made->_tokens = tokens;
++    if (compiled) *compiled = made->_compiled;
++    return (void *)CFBridgingRetain(made);
++  }
++}
++
++EXPORT void sushi_ane_swiglu_destroy(void *program) {
++  @autoreleasepool {
++    if (program) CFBridgingRelease(program);
++  }
++}
++
++/* The surfaces and the queue that run the programs of this size, or NULL. */
++EXPORT void *sushi_ane_unit_create(uint32_t dim, uint32_t tokens) {
++  if (!available() || !dim || !tokens || dim % 8 || dim > kMaxExtent || tokens > kMaxExtent) return NULL;
++  @autoreleasepool {
++    SushiAneUnit *unit = [SushiAneUnit new];
++    unit->_dim = dim;
++    unit->_tokens = tokens;
++    unit->_stride = rowBytes(tokens);
++    unit->_in = createSurface(dim, tokens);
++    unit->_out = createSurface(dim, tokens);
++    if (!unit->_in || !unit->_out) return NULL;
++    @try {
++      Class<SushiAneSurface> surface = NSClassFromString(@"_ANEIOSurfaceObject");
++      unit->_inObject = [surface objectWithIOSurface:unit->_in];
++      unit->_outObject = [surface objectWithIOSurface:unit->_out];
++    } @catch (NSException *) {
++      return NULL;
++    }
++    if (!unit->_inObject || !unit->_outObject) return NULL;
++    unit->_queue = dispatch_queue_create("sushi.ane.blocks", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, kQos, 0));
++    return (void *)CFBridgingRetain(unit);
++  }
++}
++
++EXPORT void sushi_ane_unit_destroy(void *unit) {
++  @autoreleasepool {
++    if (unit) CFBridgingRelease(unit);
++  }
++}
++
++/* Puts `rows` rows of bf16 [rows, dim] in the queue of `unit`; the result goes to `dst`, in the same form. Both stay valid
++ * until sushi_ane_finish returns. NULL when the program has another size. */
++EXPORT void *sushi_ane_start(void *unit_ref, void *program_ref, const uint16_t *src, uint32_t rows, uint16_t *dst) {
++  @autoreleasepool {
++    SushiAneUnit *unit = (__bridge SushiAneUnit *)unit_ref;
++    SushiAneProgram *program = (__bridge SushiAneProgram *)program_ref;
++    if (!unit || !program || !src || !dst || !rows || rows > unit->_tokens || program->_dim != unit->_dim || program->_tokens != unit->_tokens) return NULL;
++    SushiAneBlock *block = [SushiAneBlock new];
++    dispatch_async(unit->_queue, ^{
++      @autoreleasepool {
++        runBlock(unit, program, block, src, rows, dst);
++      }
++    });
++    return (void *)CFBridgingRetain(block);
++  }
++}
++
++/* Waits for a block, at most `timeout_ms` for the service, and frees it. 0: `dst` has the result. 1: it failed, with the
++ * reason in `why`. 2: no answer in time. After 1 and 2 `dst` has no result, and nothing touches `src` or `dst` again. */
++EXPORT int sushi_ane_finish(void *block_ref, uint32_t timeout_ms, double *evaluate_ms, double *convert_ms, char *why, size_t cap) {
++  @autoreleasepool {
++    SushiAneBlock *block = CFBridgingRelease(block_ref);
++    struct timespec until;
++    clock_gettime(CLOCK_REALTIME, &until);
++    until.tv_sec += timeout_ms / 1000;
++    until.tv_nsec += (long)(timeout_ms % 1000) * 1000000;
++    if (until.tv_nsec >= 1000000000) {
++      until.tv_nsec -= 1000000000;
++      ++until.tv_sec;
++    }
++    int late = 0;
++    pthread_mutex_lock(&block->_mutex);
++    while (block->_phase != kDone && block->_phase != kFailed) {
++      // The conversions are work of this process and always end, so only the service has a limit.
++      if (late && block->_phase != kTouching) break;
++      if (late) pthread_cond_wait(&block->_changed, &block->_mutex);
++      else late = pthread_cond_timedwait(&block->_changed, &block->_mutex, &until) != 0;
++    }
++    const int result = block->_phase == kDone ? 0 : block->_phase == kFailed ? 1 : 2;
++    block->_dropped = result == 2;
++    pthread_mutex_unlock(&block->_mutex);
++    if (evaluate_ms) *evaluate_ms = result ? 0 : block->_evaluateMs;
++    if (convert_ms) *convert_ms = result ? 0 : block->_convertMs;
++    if (result == 1 && why && cap) snprintf(why, cap, "%s", block->_why);
++    if (result == 2 && why && cap) snprintf(why, cap, "no answer in %u ms", timeout_ms);
++    return result;
++  }
++}
+diff --git a/src/dsv41/arch_tests.zig b/src/dsv41/arch_tests.zig
+index 9ef8ad2f2..805a354bf 100644
+--- a/src/dsv41/arch_tests.zig
++++ b/src/dsv41/arch_tests.zig
+@@ -17,6 +17,7 @@ pub const tests = .{
+     @import("dsv41_loop_wire_test.zig"),
+     @import("dsv41_plan.zig"),
+     @import("dsv41_macro.zig"),
++    @import("dsv41_ane_test.zig"),
+     @import("dsv41_plan_test.zig"),
+     @import("dsv41_sample_plan.zig"),
+     @import("dsv41_sample_plan_test.zig"),
+diff --git a/src/dsv41/dsv41_ane.zig b/src/dsv41/dsv41_ane.zig
+new file mode 100644
+index 000000000..0c0268943
+--- /dev/null
++++ b/src/dsv41/dsv41_ane.zig
+@@ -0,0 +1,304 @@
++//! The shared expert of a macro-streamed prefill on the Neural Engine, while the GPU runs the routed experts
++//! (`SUSHI_DSV41_ANE=shared`, off by default). Each encoder layer has one FP16 program for blocks of `region_rows`
++//! rows, made from the pack's own trellis. A block starts when its router input is ready, and the macro forward adds the
++//! result to the routed sum. Each failure leaves that block to the GPU, and the first one ends the use of the Neural
++//! Engine for this load.
++const std = @import("std");
++const mlx = @import("../tensor.zig");
++const log = @import("../log.zig");
++const exl3 = @import("sushi_trellis");
++const types = @import("dsv41_types.zig");
++
++const Model = types.Model;
++const A = mlx.mlx_array;
++
++const c = struct {
++    extern fn sushi_ane_unavailable() callconv(.c) ?[*:0]const u8;
++    extern fn sushi_ane_swiglu_create(gate: [*]const f32, up: [*]const f32, down: [*]const f32, dim: u32, inter: u32, tokens: u32, limit: f32, seconds: u32, compiled: *c_int, why: [*]u8, cap: usize) callconv(.c) ?*anyopaque;
++    extern fn sushi_ane_swiglu_destroy(program: ?*anyopaque) callconv(.c) void;
++    extern fn sushi_ane_unit_create(dim: u32, tokens: u32) callconv(.c) ?*anyopaque;
++    extern fn sushi_ane_unit_destroy(unit: ?*anyopaque) callconv(.c) void;
++    extern fn sushi_ane_start(unit: ?*anyopaque, program: ?*anyopaque, src: [*]const u16, rows: u32, dst: [*]u16) callconv(.c) ?*anyopaque;
++    extern fn sushi_ane_finish(block: ?*anyopaque, timeout_ms: u32, evaluate_ms: *f64, convert_ms: *f64, why: [*]u8, cap: usize) callconv(.c) c_int;
++};
++
++/// The longest wait for the service to compile and load one program, and to answer one block. A block takes about 25 ms.
++const load_seconds: u32 = 120;
++const block_timeout_ms: u32 = 5000;
++
++pub const Mode = enum { off, shared };
++
++/// What a value of `SUSHI_DSV41_ANE` asks for; null for a value this build does not know.
++pub fn parseMode(raw: ?[]const u8) ?Mode {
++    const v = raw orelse return .off;
++    if (v.len == 0 or std.mem.eql(u8, v, "0") or std.ascii.eqlIgnoreCase(v, "off")) return .off;
++    if (std.ascii.eqlIgnoreCase(v, "shared")) return .shared;
++    return null;
++}
++
++/// Whether this process runs the shared expert on the Neural Engine, where it can.
++pub fn requested() bool {
++    const raw = std.c.getenv("SUSHI_DSV41_ANE") orelse return false;
++    return (parseMode(std.mem.span(raw)) orelse .off) == .shared;
++}
++
++/// One line at load for a value that this build does not know.
++pub fn warnUnknown() void {
++    const raw = std.c.getenv("SUSHI_DSV41_ANE") orelse return;
++    if (parseMode(std.mem.span(raw)) == null) log.warn("[dsv41-ane] SUSHI_DSV41_ANE={s} is not a mode of this build: the shared expert stays on the GPU\n", .{raw});
++}
++
++fn whyText(buf: []const u8) []const u8 {
++    return std.mem.sliceTo(buf, 0);
++}
++
++/// One loaded program and how it came to be.
++pub const Program = struct {
++    handle: *anyopaque,
++    compiled: bool,
++
++    pub fn deinit(self: Program) void {
++        c.sushi_ane_swiglu_destroy(self.handle);
++    }
++};
++
++fn denseOf(gpa: std.mem.Allocator, p: exl3.Proj, dec: exl3.format.Decode, in: usize, out: usize) ![]f32 {
++    if (p.columns != null) return error.AneShape;
++    const sh = mlx.getShape(p.trellis);
++    if (sh.len != 4 or sh[0] != 1 or sh[1] * 16 != @as(c_int, @intCast(in)) or sh[2] * 16 != @as(c_int, @intCast(out))) return error.AneShape;
++    if (mlx.mlx_array_size(p.suh) != in or mlx.mlx_array_size(p.svh) != out) return error.AneShape;
++    for ([_]A{ p.suh, p.svh }) |a| if (mlx.mlx_array_dtype(a) != .float16) return error.AneScaleType;
++    for ([_]A{ p.trellis, p.suh, p.svh }) |a| try mlx.check(mlx.mlx_array_eval(a));
++    const dst = try gpa.alloc(f32, in * out);
++    errdefer gpa.free(dst);
++    try exl3.linear.decodeDense(gpa, try mlx.hostResult(u16, p.trellis, null), try mlx.hostResult(u16, p.suh, null), try mlx.hostResult(u16, p.svh, null), in, out, @intCast(sh[3]), dec, dst);
++    return dst;
++}
++
++/// The program of the clamped SwiGLU `bank` (`[1, in / 16, out / 16, n]` projections) for blocks of `tokens` rows. The
++/// decoded weights live only during the call. `error.AneProgram` leaves the reason in `why`.
++pub fn programOf(gpa: std.mem.Allocator, bank: exl3.Bank, dec: exl3.format.Decode, tokens: usize, limit: f32, why: []u8) !Program {
++    const sh = mlx.getShape(bank.gate.trellis);
++    if (sh.len != 4) return error.AneShape;
++    const dim: usize = @intCast(sh[1] * 16);
++    const inter: usize = @intCast(sh[2] * 16);
++    const gate = try denseOf(gpa, bank.gate, dec, dim, inter);
++    defer gpa.free(gate);
++    const up = try denseOf(gpa, bank.up, dec, dim, inter);
++    defer gpa.free(up);
++    const down = try denseOf(gpa, bank.down, dec, inter, dim);
++    defer gpa.free(down);
++    var compiled: c_int = 0;
++    why[0] = 0;
++    const handle = c.sushi_ane_swiglu_create(gate.ptr, up.ptr, down.ptr, @intCast(dim), @intCast(inter), @intCast(tokens), limit, load_seconds, &compiled, why.ptr, why.len) orelse return error.AneProgram;
++    return .{ .handle = handle, .compiled = compiled != 0 };
++}
++
++/// The surfaces that the programs of one size share, and the queue that runs one block at a time.
++pub const Unit = struct {
++    handle: *anyopaque,
++
++    pub fn init(dim: usize, tokens: usize) !Unit {
++        return .{ .handle = c.sushi_ane_unit_create(@intCast(dim), @intCast(tokens)) orelse return error.AneSurface };
++    }
++    pub fn deinit(self: Unit) void {
++        c.sushi_ane_unit_destroy(self.handle);
++    }
++    /// `src` and `dst` hold `rows` rows of bf16, and stay valid until `Block.finish`. Null where the sizes do not agree.
++    pub fn start(self: Unit, program: Program, src: []const u16, rows: usize, dst: []u16) ?Block {
++        std.debug.assert(src.len == dst.len and rows > 0 and src.len % rows == 0);
++        return .{ .handle = c.sushi_ane_start(self.handle, program.handle, src.ptr, @intCast(rows), dst.ptr) orelse return null };
++    }
++};
++
++pub const Block = struct {
++    handle: *anyopaque,
++
++    pub const Times = struct { evaluate_ms: f64 = 0, convert_ms: f64 = 0 };
++
++    /// Waits for the result and frees the block. After an error nothing touches `src` or `dst` again.
++    pub fn finish(self: Block, timeout_ms: u32, times: *Times, why: []u8) !void {
++        why[0] = 0;
++        if (c.sushi_ane_finish(self.handle, timeout_ms, &times.evaluate_ms, &times.convert_ms, why.ptr, why.len) != 0) return error.AneBlock;
++    }
++};
++
++pub fn unavailable() ?[]const u8 {
++    return std.mem.span(c.sushi_ane_unavailable() orelse return null);
++}
++
++/// The programs of a load: one for each encoder layer. `Model.shared_ane` owns it.
++pub const SharedAne = struct {
++    gpa: std.mem.Allocator,
++    programs: []Program = &.{},
++    unit: ?Unit = null,
++    tokens: usize = 0,
++    dim: usize = 0,
++    /// The Neural Engine is not used again in this load: it could not be prepared, or a block failed.
++    off: bool = false,
++
++    pub fn destroy(self: *SharedAne) void {
++        for (self.programs) |p| p.deinit();
++        if (self.programs.len > 0) self.gpa.free(self.programs);
++        if (self.unit) |u| u.deinit();
++        self.gpa.destroy(self);
++    }
++
++    /// The FP16 weights that the loaded programs hold.
++    pub fn weightBytes(self: *const SharedAne, inter: usize) u64 {
++        return @as(u64, self.programs.len) * 3 * self.dim * inter * 2;
++    }
++};
++
++fn prepare(self: *SharedAne, m: *const Model, split: usize, tokens: usize, why: []u8) !usize {
++    if (unavailable()) |text| {
++        _ = std.fmt.bufPrintSentinel(why, "{s}", .{text}, 0) catch {};
++        return error.AneUnavailable;
++    }
++    if (m.act != .bfloat16 or m.cfg.swiglu_limit < 0) return error.AneModel;
++    self.dim = m.cfg.dim;
++    self.tokens = tokens;
++    self.unit = try Unit.init(self.dim, tokens);
++    // The clamp of the GPU kernels is a whole number (`PrefillGeo.limit`).
++    const limit: f32 = @floatFromInt(@as(c_int, @intFromFloat(m.cfg.swiglu_limit)));
++    const made = try self.gpa.alloc(Program, split);
++    var n: usize = 0;
++    errdefer {
++        for (made[0..n]) |p| p.deinit();
++        self.gpa.free(made);
++    }
++    var compiled: usize = 0;
++    for (made, 0..) |*p, li| {
++        const ly = &m.layers[li];
++        if (types.sharedLora(ly)) return error.AneSharedLora;
++        var q: [3]types.Stq = undefined;
++        for (&q, 0..) |*o, i| o.* = ly.shared[i].stq orelse return error.AneNotTrellis;
++        p.* = try programOf(self.gpa, .{ .gate = q[0].p, .up = q[1].p, .down = q[2].p }, q[0].dec, tokens, limit, why);
++        n += 1;
++        compiled += @intFromBool(p.compiled);
++    }
++    self.programs = made;
++    return compiled;
++}
++
++/// Makes the programs of `m` once, for blocks of up to `tokens` rows. A load asks for it before its first request; a
++/// macro forward asks again, for a load that had no region then. Never in a dry recording: it reads weights.
++pub fn ensure(m: *Model, tokens: usize) void {
++    if (!requested()) return;
++    if (m.shared_ane) |have| {
++        if (have.off or tokens <= have.tokens) return;
++        have.destroy();
++        m.shared_ane = null;
++    }
++    const split = m.ced_split orelse return;
++    if (tokens == 0 or split == 0) return;
++    const self = m.gpa.create(SharedAne) catch return;
++    self.* = .{ .gpa = m.gpa };
++    m.shared_ane = self;
++    const io = std.Io.Threaded.global_single_threaded.io();
++    const t0 = std.Io.Timestamp.now(io, .boot);
++    var why: [256]u8 = @splat(0);
++    const compiled = prepare(self, m, split, tokens, &why) catch |e| {
++        self.off = true;
++        log.warn("[dsv41-ane] shared expert stays on the GPU: {s} {s}\n", .{ @errorName(e), whyText(&why) });
++        return;
++    };
++    log.info("[dsv41-ane] shared expert ready on the Neural Engine: layers=0..{d} tokens={d} weights={d:.2}GB compiled={d} in {d:.1}s\n", .{
++        split, tokens, @as(f64, @floatFromInt(self.weightBytes(m.cfg.moe_inter))) / 1e9, compiled, msSince(io, t0) / 1e3,
++    });
++}
++
++fn msSince(io: std.Io, t0: std.Io.Timestamp) f64 {
++    return @as(f64, @floatFromInt(@max(@as(i96, 0), t0.untilNow(io, .boot).nanoseconds))) / 1e6;
++}
++
++/// The blocks of one macro forward: one place for each sub-batch, used again by each layer.
++pub const Pass = struct {
++    ane: *SharedAne,
++    blocks: [max_blocks]?Block = @splat(null),
++    /// Blocks whose result went into the stream.
++    done: usize = 0,
++    /// Blocks of a layer that started here and that the GPU ran.
++    fallback: usize = 0,
++    wait_ms: f64 = 0,
++    evaluate_ms: f64 = 0,
++    convert_ms: f64 = 0,
++
++    pub const max_blocks = 16;
++
++    /// Null where the load has no programs for `k_subs` blocks of `rows` rows.
++    pub fn init(m: *const Model, k_subs: usize, rows: usize) ?Pass {
++        const ane = m.shared_ane orelse return null;
++        if (ane.off or k_subs > max_blocks or rows > ane.tokens) return null;
++        return .{ .ane = ane };
++    }
++
++    /// Whether layer `li` starts its blocks here.
++    pub fn serves(self: *const Pass, m: *const Model, li: usize) bool {
++        return !self.ane.off and li < self.ane.programs.len and !types.sharedLora(&m.layers[li]);
++    }
++
++    /// Starts block `k` of layer `li`: `rows` rows of `h` (bf16, evaluated) into `y`, which nothing reads before `take`.
++    pub fn start(self: *Pass, li: usize, k: usize, h: A, rows: usize, y: A) void {
++        std.debug.assert(self.blocks[k] == null);
++        if (self.ane.off) return;
++        const n = rows * self.ane.dim;
++        const src = mlx.hostResult(u16, h, null) catch |e| return self.fail(li, k, @errorName(e));
++        const dst = mlx.engine.hostWritable(y) catch |e| return self.fail(li, k, @errorName(e));
++        if (src.len < n or dst.len < n * 2) return self.fail(li, k, "a buffer is too short");
++        const to: [*]u16 = @ptrCast(@alignCast(dst.ptr));
++        self.blocks[k] = self.ane.unit.?.start(self.ane.programs[li], src[0..n], rows, to[0..n]);
++        if (self.blocks[k] == null) self.fail(li, k, "the program has another size");
++    }
++
++    /// Waits for block `k`: true when `y` has its result, false when the GPU has to run it.
++    pub fn take(self: *Pass, li: usize, k: usize) bool {
++        const b = self.blocks[k] orelse {
++            self.fallback += 1;
++            return false;
++        };
++        self.blocks[k] = null;
++        const io = std.Io.Threaded.global_single_threaded.io();
++        const t0 = std.Io.Timestamp.now(io, .boot);
++        var times: Block.Times = .{};
++        var why: [192]u8 = @splat(0);
++        // After a failure the service gets no more time: a block that is not ready goes to the GPU.
++        b.finish(if (self.ane.off) 0 else block_timeout_ms, &times, &why) catch {
++            self.wait_ms += msSince(io, t0);
++            self.fail(li, k, whyText(&why));
++            self.fallback += 1;
++            return false;
++        };
++        self.wait_ms += msSince(io, t0);
++        self.evaluate_ms += times.evaluate_ms;
++        self.convert_ms += times.convert_ms;
++        self.done += 1;
++        return true;
++    }
++
++    fn fail(self: *Pass, li: usize, k: usize, why: []const u8) void {
++        if (!self.ane.off) log.warn("[dsv41-ane] layer {d} block {d} failed ({s}): the shared expert runs on the GPU from here\n", .{ li, k, why });
++        self.ane.off = true;
++    }
++
++    /// The routed chain does not serve this layer without its shared expert: the GPU runs both, now and from here on.
++    pub fn refuse(self: *Pass, li: usize, k: usize) void {
++        self.fail(li, k, "the routed chain does not serve this batch alone");
++        for (self.blocks) |b| self.fallback += @intFromBool(b != null);
++        self.drop();
++    }
++
++    /// Ends the blocks that nothing took, before their buffers are freed.
++    pub fn drop(self: *Pass) void {
++        var times: Block.Times = .{};
++        var why: [8]u8 = @splat(0);
++        for (&self.blocks) |*slot| if (slot.*) |b| {
++            slot.* = null;
++            b.finish(0, &times, &why) catch {};
++        };
++    }
++
++    pub fn report(self: *const Pass, rows: usize) void {
++        log.info("[dsv41-ane] shared N={d} blocks={d} fallback={d} wait={d:.1}ms (evaluate={d:.1}ms convert={d:.1}ms)\n", .{ rows, self.done, self.fallback, self.wait_ms, self.evaluate_ms, self.convert_ms });
++    }
++};
+diff --git a/src/dsv41/dsv41_ane_test.zig b/src/dsv41/dsv41_ane_test.zig
+new file mode 100644
+index 000000000..f4310f4b7
+--- /dev/null
++++ b/src/dsv41/dsv41_ane_test.zig
+@@ -0,0 +1,200 @@
++//! Tests of `src/dsv41/dsv41_ane.zig` and of the routed chain that leaves the shared expert to it.
++//! Each test is a step of its own, run with `zig build test -Dmodel=dsv41 -Dtest-step=test-deepseek-ane-<name>`:
++//! `mode` (no device), `routed` (GPU), `small`, `release` and `fallback` (GPU and Neural Engine).
++const std = @import("std");
++const testing = std.testing;
++const mlx = @import("../tensor.zig");
++const exl3 = @import("sushi_trellis");
++const sc_mod = @import("dsv41_scope.zig");
++const w_mod = @import("dsv41_weights.zig");
++const ane = @import("dsv41_ane.zig");
++
++const A = sc_mod.A;
++const Scope = sc_mod.Scope;
++const ci = sc_mod.ci;
++const dec: exl3.format.Decode = .{ .codebook = .pair1, .window = .w16 };
++
++fn bf16(v: f32) u16 {
++    const u: u32 = @bitCast(v);
++    return @intCast((u + 0x7fff + ((u >> 16) & 1)) >> 16);
++}
++fn fromBf16(v: u16) f32 {
++    return @bitCast(@as(u32, v) << 16);
++}
++
++/// bf16 `[rows, dim]` with a normal distribution.
++fn activations(sc: *Scope, rnd: std.Random, rows: usize, dim: usize, scale: f32) !A {
++    const host = try testing.allocator.alloc(u16, rows * dim);
++    defer testing.allocator.free(host);
++    for (host) |*v| v.* = bf16(rnd.floatNorm(f32) * scale);
++    return sc.keep(mlx.mlx_array_new_data(host.ptr, &[_]c_int{ ci(rows), ci(dim) }, 2, .bfloat16));
++}
++
++/// The shared expert as the forward builds it on the GPU: two linears, the clamped SwiGLU in f32, the down linear.
++fn onGpu(sc: *Scope, bank: exl3.Bank, x: A, limit: f32) !A {
++    const g = try sc.keep(try exl3.linear.linear(sc.s, x, bank.gate, dec));
++    const u = try sc.keep(try exl3.linear.linear(sc.s, x, bank.up, dec));
++    const act = try sc.astype(try w_mod.clampedSwiglu(sc, g, u, limit), .bfloat16);
++    return sc.astype(try sc.keep(try exl3.linear.linear(sc.s, act, bank.down, dec)), .bfloat16);
++}
++
++fn relRms(got: []const u16, want: []const u16) f64 {
++    var d: f64 = 0;
++    var w: f64 = 0;
++    for (got, want) |g, v| {
++        const e: f64 = @as(f64, fromBf16(g)) - fromBf16(v);
++        d += e * e;
++        w += @as(f64, fromBf16(v)) * fromBf16(v);
++    }
++    return @sqrt(d / w);
++}
++
++test "dsv41 ane: only `shared` turns the Neural Engine on, and an unknown value is no mode" {
++    for ([_]?[]const u8{ null, "", "0", "off", "OFF" }) |v| try testing.expectEqual(@as(?ane.Mode, .off), ane.parseMode(v));
++    for ([_][]const u8{ "shared", "SHARED" }) |v| try testing.expectEqual(@as(?ane.Mode, .shared), ane.parseMode(v));
++    for ([_][]const u8{ "1", "input", "all" }) |v| try testing.expectEqual(@as(?ane.Mode, null), ane.parseMode(v));
++}
++
++test "dsv41 ane: the routed chain alone plus the shared expert gives the bytes of the fused chain" {
++    try mlx.requireGpu();
++    const was = mlx.engine.enabled;
++    defer mlx.engine.enabled = was;
++    mlx.engine.enabled = true;
++    const s = mlx.engine.stream();
++    const in_engine = mlx.engine.enter(s);
++    defer in_engine.end();
++    defer exl3.kernels.setDecodeParams(.mul1);
++    var prng = std.Random.DefaultPrng.init(0xa9e1);
++    const rnd = prng.random();
++    const dim: usize = 512;
++    const inter: usize = 256;
++    const top_k: usize = 3;
++    const rates = [_][3]u32{ .{ 24, 24, 24 }, .{ 32, 32, 26 } };
++    var banks: [rates.len]exl3.Bank = undefined;
++    for (&banks, rates) |*b, n| b.* = try exl3.synth.makeBank(rnd, dim, inter, n, 4, 0.02, 1);
++    defer for (&banks) |*b| exl3.synth.freeBank(b);
++    var shared = try exl3.synth.makeBank(rnd, dim, inter, .{ 40, 40, 40 }, 1, 0.02, 1);
++    defer exl3.synth.freeBank(&shared);
++    var rb = try exl3.Ragged.init(s, &banks);
++    defer rb.deinit();
++    const se: exl3.rate_groups.SharedExpert = .{ .bank = shared, .dec = dec };
++    // 17 rows is the narrowest prefill, 600 puts an expert past one window.
++    for ([_]usize{ 17, 64, 600 }) |rows| for ([_]c_int{ 1, 10 }) |limit| {
++        var sc = Scope.plain(testing.allocator, s);
++        defer sc.deinit();
++        const x = try activations(&sc, rnd, rows, dim, 30);
++        const ids = try testing.allocator.alloc(u32, rows * top_k);
++        defer testing.allocator.free(ids);
++        const weights = try testing.allocator.alloc(f32, rows * top_k);
++        defer testing.allocator.free(weights);
++        for (0..rows) |r| {
++            const first = rnd.uintLessThan(u32, 8);
++            for (0..top_k) |k| ids[r * top_k + k] = (first + @as(u32, @intCast(k)) * 3) % 8;
++        }
++        for (weights) |*v| v.* = 0.05 + rnd.float(f32) * 0.3;
++        const slots = try sc.keep(mlx.mlx_array_new_data(ids.ptr, &[_]c_int{ci(ids.len)}, 1, .uint32));
++        const scores = try sc.keep(mlx.mlx_array_new_data(weights.ptr, &[_]c_int{ci(weights.len)}, 1, .float32));
++        // The shared expert of the fused chain itself: the chain with every routed weight 0.
++        const silent = try sc.zeros(&.{ci(weights.len)}, .float32);
++        exl3.kernels.setDecodeParams(dec);
++        const fused = try sc.keep((try exl3.rate_groups.moePrefillSharedFusedEarlyTo(s, x, &rb, slots, scores, ci(top_k), limit, se, null, .bfloat16)).?);
++        const sy = try sc.keep((try exl3.rate_groups.moePrefillSharedFusedEarlyTo(s, x, &rb, slots, silent, ci(top_k), limit, se, null, .bfloat16)).?);
++        const alone = try sc.keep((try exl3.rate_groups.moePrefillRoutedFusedEarly(s, x, &rb, slots, scores, ci(top_k), limit, se, null)).?);
++        const sum = try sc.add(alone, sy);
++        try sc_mod.evalAll(&.{ fused, alone, sum });
++        try testing.expectEqual(mlx.mlx_dtype.bfloat16, mlx.mlx_array_dtype(sum));
++        const want = try mlx.hostResult(u16, fused, null);
++        try testing.expectEqualSlices(u16, want, try mlx.hostResult(u16, sum, null));
++        // The shared expert is a real part of the sum.
++        try testing.expect(!std.mem.eql(u16, want, try mlx.hostResult(u16, alone, null)));
++    };
++}
++
++fn aneCase(dim: usize, inter: usize, tokens: usize, row_counts: []const usize, limit: f32, scale: f32) !void {
++    const gpa = testing.allocator;
++    const s = mlx.gpuStream();
++    defer exl3.kernels.setDecodeParams(.mul1);
++    var prng = std.Random.DefaultPrng.init(0xa9e2 + dim);
++    const rnd = prng.random();
++    var bank = try exl3.synth.makeBank(rnd, dim, inter, .{ 40, 40, 40 }, 1, 0.0126, 1.03);
++    defer exl3.synth.freeBank(&bank);
++    var why: [256]u8 = @splat(0);
++    const program = ane.programOf(gpa, bank, dec, tokens, limit, &why) catch |e| {
++        std.debug.print("{s}: {s}\n", .{ @errorName(e), std.mem.sliceTo(&why, 0) });
++        return e;
++    };
++    defer program.deinit();
++    const unit = try ane.Unit.init(dim, tokens);
++    defer unit.deinit();
++    for (row_counts) |rows| {
++        var sc = Scope.plain(gpa, s);
++        defer sc.deinit();
++        const x = try activations(&sc, rnd, rows, dim, scale);
++        const want_a = try onGpu(&sc, bank, x, limit);
++        try sc_mod.evalAll(&.{ x, want_a });
++        const want = try mlx.hostResult(u16, want_a, null);
++        const got = try gpa.alloc(u16, rows * dim + 64);
++        defer gpa.free(got);
++        @memset(got, 0x1234);
++        var times: ane.Block.Times = .{};
++        const block = unit.start(program, try mlx.hostResult(u16, x, null), rows, got[0 .. rows * dim]) orelse return error.TestUnexpectedResult;
++        try block.finish(20_000, &times, &why);
++        const err = relRms(got[0 .. rows * dim], want);
++        errdefer std.debug.print("dim={d} rows={d} limit={d}: relRms {d}\n", .{ dim, rows, limit, err });
++        // Both sides round to bf16, which alone gives about 0.0025. The campaign measured 0.0013 for the FP16 program.
++        try testing.expect(err < 0.01);
++        for (got[rows * dim ..]) |v| try testing.expectEqual(@as(u16, 0x1234), v);
++        try testing.expect(times.evaluate_ms > 0 and times.convert_ms > 0);
++    }
++}
++
++test "dsv41 ane: the Neural Engine gives the GPU's shared expert, with and without an active clamp, at full and padded blocks" {
++    try mlx.requireGpu();
++    if (ane.unavailable() != null) return error.SkipZigTest;
++    try aneCase(512, 256, 1024, &.{ 1024, 600, 17 }, 10, 1);
++    try aneCase(512, 256, 1024, &.{1024}, 1, 4);
++    try aneCase(512, 256, 1024, &.{1024}, 0, 1);
++}
++
++test "dsv41 ane: the Neural Engine gives the GPU's shared expert at the release's 5120x2304 and 4,096 rows" {
++    try mlx.requireGpu();
++    if (ane.unavailable() != null) return error.SkipZigTest;
++    try aneCase(5120, 2304, 4096, &.{ 4096, 2675 }, 10, 1);
++}
++
++test "dsv41 ane: a block that cannot start goes to the GPU and ends the use of the Neural Engine" {
++    try mlx.requireGpu();
++    if (ane.unavailable() != null) return error.SkipZigTest;
++    const gpa = testing.allocator;
++    var prng = std.Random.DefaultPrng.init(0xa9e3);
++    var bank = try exl3.synth.makeBank(prng.random(), 256, 128, .{ 40, 40, 40 }, 1, 0.02, 1);
++    defer exl3.synth.freeBank(&bank);
++    var why: [256]u8 = @splat(0);
++    const held = try gpa.create(ane.SharedAne);
++    held.* = .{ .gpa = gpa };
++    defer held.destroy();
++    held.programs = try gpa.alloc(ane.Program, 1);
++    // The program takes 64 rows and the unit 128.
++    held.programs[0] = ane.programOf(gpa, bank, dec, 64, 10, &why) catch |e| {
++        gpa.free(held.programs);
++        held.programs = &.{};
++        return e;
++    };
++    held.unit = try ane.Unit.init(256, 128);
++    held.dim = 256;
++    held.tokens = 128;
++    var sc = Scope.plain(gpa, mlx.engine.stream());
++    defer sc.deinit();
++    const h = try activations(&sc, prng.random(), 64, 256, 1);
++    const y = try sc.zeros(&.{ 64, 256 }, .bfloat16);
++    try sc_mod.evalAll(&.{ h, y });
++    var pass: ane.Pass = .{ .ane = held };
++    pass.start(0, 0, h, 64, y);
++    try testing.expect(held.off);
++    try testing.expect(!pass.take(0, 0));
++    pass.start(0, 1, h, 64, y);
++    try testing.expect(!pass.take(0, 1));
++    try testing.expectEqual(@as(usize, 2), pass.fallback);
++    try testing.expectEqual(@as(usize, 0), pass.done);
++    pass.drop();
++}
+diff --git a/src/dsv41/dsv41_forward_call.zig b/src/dsv41/dsv41_forward_call.zig
+index dc8266efe..eeae5f160 100644
+--- a/src/dsv41/dsv41_forward_call.zig
++++ b/src/dsv41/dsv41_forward_call.zig
+@@ -237,6 +237,7 @@ pub const Sigs = struct {
+     pub const hcMixSplitZ = fn (*Scope, A, *const Config) anyerror!qat_mod.Split;
+     pub const appendStateArrays = fn (std.mem.Allocator, *std.ArrayList(A), *const LState) anyerror!void;
+     pub const hcExpand = fn (*Scope, bool, A, A, A, A) anyerror!A;
++    pub const sharedExpert = fn (*Scope, SharedLayer, A) anyerror!A;
+     pub const hcExpandIntoFixed = fn (*Scope, bool, ?A, A, A, A, A) anyerror!?A;
+     pub const hcPre = fn (*Scope, *const Config, bool, bool, A, ?HcPrev, A, *const Hc, A) anyerror!HcPre;
+ 
+@@ -274,6 +275,7 @@ pub const Sigs = struct {
+     pub const engramApply = fn (*Scope, MoeCtx, *const EngramLayer, A, A) anyerror!A;
+     pub const engramWrite = fn (*Scope, MoeCtx, *const EngramLayer, A, A, A) anyerror!A;
+     pub const router = fn (*Scope, MoeCtx, usize, A, A, BosBias, ?*HcMix, bool) anyerror!Routes;
++    pub const stqRoutedAlone = fn (*Scope, exl3.format.Decode, c_int, *const exl3.Ragged, A, A, A, SharedLayer) anyerror!?A;
+     pub const stqRoutedEarly = fn (*Scope, exl3.format.Decode, c_int, *const exl3.Ragged, A, A, A, SharedOp, ?*exl3.rate_groups.EarlyPlanes, ?*exl3.rate_groups.Kept) anyerror!A;
+ 
+     // dsv41_stream
+@@ -582,6 +584,9 @@ pub fn appendStateArrays(gpa: std.mem.Allocator, ev: *std.ArrayList(A), ls: *con
+ pub fn hcExpand(sc: *Scope, fused: bool, x: A, y: A, post: A, comb: A) anyerror!A {
+     return call("hcExpand", .{ sc, fused, x, y, post, comb });
+ }
++pub fn sharedExpert(sc: *Scope, sl: SharedLayer, h: A) anyerror!A {
++    return call("sharedExpert", .{ sc, sl, h });
++}
+ pub fn hcExpandIntoFixed(sc: *Scope, fused: bool, dst: ?A, x: A, y: A, post: A, comb: A) anyerror!?A {
+     return call("hcExpandIntoFixed", .{ sc, fused, dst, x, y, post, comb });
+ }
+@@ -708,6 +713,9 @@ pub fn engramWrite(sc: *Scope, ctx: MoeCtx, e: *const EngramLayer, x: A, rows: A
+ pub fn router(sc: *Scope, ctx: MoeCtx, li: usize, h: A, img: A, bos: BosBias, mix: ?*HcMix, queued: bool) anyerror!Routes {
+     return call("router", .{ sc, ctx, li, h, img, bos, mix, queued });
+ }
++pub fn stqRoutedAlone(sc: *Scope, dec: exl3.format.Decode, limit: c_int, rb: *const exl3.Ragged, x: A, slots: A, wts: A, sl: SharedLayer) anyerror!?A {
++    return call("stqRoutedAlone", .{ sc, dec, limit, rb, x, slots, wts, sl });
++}
+ pub fn stqRoutedEarly(sc: *Scope, dec: exl3.format.Decode, limit: c_int, rb: *const exl3.Ragged, x: A, slots: A, wts: A, sh_op: SharedOp, early: ?*exl3.rate_groups.EarlyPlanes, keep: ?*exl3.rate_groups.Kept) anyerror!A {
+     return call("stqRoutedEarly", .{ sc, dec, limit, rb, x, slots, wts, sh_op, early, keep });
+ }
+diff --git a/src/dsv41/dsv41_macro.zig b/src/dsv41/dsv41_macro.zig
+index 93e522e72..36f463492 100644
+--- a/src/dsv41/dsv41_macro.zig
++++ b/src/dsv41/dsv41_macro.zig
+@@ -27,6 +27,7 @@ const moe_mod = @import("dsv41_forward_call.zig");
+ const store_mod = @import("dsv41_store.zig");
+ const engram = @import("dsv41_engram.zig");
+ const projection = @import("dsv41_forward_call.zig");
++const dsv41_ane = @import("dsv41_ane.zig");
+ 
+ const Model = dsv41_model.Model;
+ const Want = w_mod.Want;
+@@ -231,6 +232,15 @@ pub fn dryWarmMergedMoeAt(m: *Model, gpa: std.mem.Allocator, eng: *const expert_
+                         const vi = try store_mod.storeFixed(&i32_buf, z_i32, 4, sc.s);
+                         defer _ = mlx.mlx_array_free(vi);
+                         try sc_mod.evalAll(&.{vi});
++                        if (dsv41_ane.requested()) {
++                            // The routed chain's plane of 0 and the sum of the two bf16 outputs; its other kernels are
++                            // those of the fused chain.
++                            var plane = mlx.mlx_array_new();
++                            defer _ = mlx.mlx_array_free(plane);
++                            try mlx.check(mlx.engine.zerosOnGpu(&plane, &.{ 4, 64 }, .float16));
++                            const two = try sc.zeros(&.{ 4, 64 }, mdl.act);
++                            try sc_mod.evalAll(&.{ plane, try sc.add(try sc.slice(two, 0, 1, 3), try sc.slice(two, 0, 2, 4)) });
++                        }
+                         if (mdl.cfg.vision != null and mdl.cfg.image_token_id != 0) {
+                             var b_buf: ?A = try allocRing1D(4, .bool_, sc.s);
+                             defer if (b_buf) |b| {
+@@ -439,6 +449,8 @@ pub const ScratchSpec = struct {
+     sub_max: usize,
+     wide_scratch_bytes: u64,
+     wide_host_bytes: u64,
++    /// Each sub-batch has a buffer for the shared expert's output from the Neural Engine.
++    ane: bool = false,
+ };
+ 
+ /// Estimates external Metal ring-buffer and UMA staging bytes held simultaneously by `run` for `k_subs` sub-batches of `sub_max` rows.
+@@ -450,12 +462,11 @@ pub fn macroScratchBytes(spec: ScratchSpec, k_subs: usize) u64 {
+     const sub_h: u64 = @as(u64, spec.sub_max) * spec.dim * act_bytes;
+     const sub_meta: u64 = @as(u64, spec.sub_max) * (spec.hc * 4 + spec.hc * spec.hc * 4 + spec.top_k * 8);
+     const sub_topk: u64 = if (spec.index_topk > 0) @as(u64, spec.sub_max) * spec.index_topk * 4 else 0;
+-    const per_sub: u64 = sub_x + sub_cpre + sub_h + sub_meta + sub_topk;
++    const per_sub: u64 = sub_x + sub_cpre + sub_h * (if (spec.ane) @as(u64, 2) else 1) + sub_meta + sub_topk;
+     const moe_max = macroMoeMaxRows(spec.sub_max, spec.dim, spec.moe_inter, spec.top_k, spec.act, spec.wide_scratch_bytes, spec.wide_host_bytes);
+     const moe_y: u64 = if (k_subs >= 2 and moe_max > spec.sub_max)
+         @as(u64, @min(k_subs * spec.sub_max, moe_max)) * spec.dim * act_bytes
+-    else
+-        0;
++    else if (spec.ane) sub_h else 0;
+     // Engram background prefetch staging (~264 B/col: row payloads + scales + ID grids) held on UMA alongside `subs`.
+     const engram_pf_bytes: u64 = @as(u64, k_subs) * spec.sub_max * spec.engram_layers * spec.engram_cols * 264;
+     // Tail extraction buffers (`tail_x_buf`, `tail_cpre_buf`) allocated before `subs` are reclaimed.
+@@ -552,11 +563,24 @@ pub fn chunkMaxFor(xfm: *const trunk.Trunk, ctx: *const trunk.ForwardCtx, base_s
+         .sub_max = base_step,
+         .wide_scratch_bytes = p.layout().g,
+         .wide_host_bytes = p.layout().h,
++        .ane = dsv41_ane.requested(),
+     };
+     const k = capSubBatchesForHeadroom(cap / base_step, spec, hr.ceiling, hr.avail);
+     return if (k < 2) base_step else k * base_step;
+ }
+ 
++/// Makes the programs of `SUSHI_DSV41_ANE` at load, where this load can stream a macro prefill.
++pub fn prepareAne(m: *Model, eng: *const expert_stream.Engine, wide_chunk: usize) void {
++    dsv41_ane.warnUnknown();
++    if (!dsv41_ane.requested()) return;
++    const p = types.forwardPlans(m) orelse m.recorded orelse return;
++    if (!enabled() or !staticEligibleFor(m, eng, true)) {
++        log.warn("[dsv41-ane] this load streams no macro prefill: the shared expert stays on the GPU\n", .{});
++        return;
++    }
++    dsv41_ane.ensure(m, if (p.region_rows > 0) @min(wide_chunk, p.region_rows) else wide_chunk);
++}
++
+ pub fn staticEligible(m: *const Model, eng: *const expert_stream.Engine) bool {
+     return staticEligibleFor(m, eng, false);
+ }
+@@ -632,6 +656,8 @@ const MacroSub = struct {
+     comb_buf: ?A = null,
+     idx_buf: ?A = null,
+     wts_buf: ?A = null,
++    /// The shared expert's bf16 output from the Neural Engine, where it runs there.
++    ane_y: ?A = null,
+     topk_bufs: []?A = &.{},
+     topk_caps: []c_int = &.{},
+     topk_rows: []usize = &.{},
+@@ -643,7 +669,7 @@ const MacroSub = struct {
+     img_buf: ?A = null,
+ 
+     fn freeBufs(self: *MacroSub) void {
+-        for ([_]*?A{ &self.x_buf, &self.cpre_buf, &self.h_buf, &self.post_buf, &self.comb_buf, &self.idx_buf, &self.wts_buf, &self.img_buf }) |slot| {
++        for ([_]*?A{ &self.x_buf, &self.cpre_buf, &self.h_buf, &self.post_buf, &self.comb_buf, &self.idx_buf, &self.wts_buf, &self.ane_y, &self.img_buf }) |slot| {
+             if (slot.*) |a| {
+                 _ = mlx.mlx_array_free(a);
+                 slot.* = null;
+@@ -824,7 +850,14 @@ pub fn runWithAhead(m: *Model, ids: []const u32, vision: ?dsv41_model.VisionRows
+     }
+     const moe_batch_max = @min(N, macroMoeMaxRows(sub_max, D, c.moe_inter, top_k, m.act, p.layout().g, p.layout().h));
+     const use_merged_moe = K >= 2 and moe_batch_max > sub_max;
+-    const cap_moe_y: c_int = @intCast(moe_batch_max * D);
++    // The shared expert on the Neural Engine: each block starts after its router, and the routed sum has a buffer of its
++    // own at every width.
++    dsv41_ane.ensure(m, sub_max);
++    var ane_pass = dsv41_ane.Pass.init(m, K, sub_max);
++    const ane: ?*dsv41_ane.Pass = if (ane_pass) |*a| a else null;
++    // After `subs` in this list, so that the blocks end before their buffers are freed.
++    defer if (ane) |a| a.drop();
++    const cap_moe_y: c_int = @intCast(@max(moe_batch_max, if (ane != null) sub_max else 0) * D);
+     var tmp_x: ?A = null;
+     var tmp_cpre: ?A = null;
+     var moe_y_buf: ?A = null;
+@@ -839,7 +872,7 @@ pub fn runWithAhead(m: *Model, ids: []const u32, vision: ?dsv41_model.VisionRows
+         defer pool.end();
+         tmp_x = try allocRing1D(cap_x, m.act, s);
+         tmp_cpre = try allocRing1D(cap_cpre, .float32, s);
+-        if (use_merged_moe) moe_y_buf = try allocRing1D(cap_moe_y, m.act, s);
++        if (use_merged_moe or ane != null) moe_y_buf = try allocRing1D(cap_moe_y, m.act, s);
+         for (0..K) |k| {
+             const off = k * sub_max;
+             const len = @min(sub_max, N - off);
+@@ -857,6 +890,7 @@ pub fn runWithAhead(m: *Model, ids: []const u32, vision: ?dsv41_model.VisionRows
+             subs[k].x_buf = try allocRing1D(cap_x, m.act, s);
+             subs[k].cpre_buf = try allocRing1D(cap_cpre, .float32, s);
+             subs[k].h_buf = try allocRing1D(@intCast(len * D), m.act, s);
++            if (ane != null) subs[k].ane_y = try allocRing1D(@intCast(len * D), m.act, s);
+             subs[k].post_buf = try allocRing1D(@intCast(len * hc), .float32, s);
+             subs[k].comb_buf = try allocRing1D(@intCast(len * hc * hc), .float32, s);
+             subs[k].idx_buf = try allocRing1D(@intCast(len * top_k), .int32, s);
+@@ -956,6 +990,8 @@ pub fn runWithAhead(m: *Model, ids: []const u32, vision: ?dsv41_model.VisionRows
+         }
+         errdefer if (split_active) engine.cancelPrefillSplit();
+ 
++        const ane_layer = if (ane) |a| a.serves(m, li) else false;
++
+         // Sub-Phase A: Attention + hc_ffn + router for `k = 0..K-1` (hides SSD read behind K x Attention).
+         const t_attn = std.Io.Timestamp.now(io, .boot);
+         for (subs, 0..) |*sb, k| {
+@@ -1072,6 +1108,7 @@ pub fn runWithAhead(m: *Model, ids: []const u32, vision: ?dsv41_model.VisionRows
+             };
+             std.mem.swap(?A, &sb.x_buf, &tmp_x);
+             std.mem.swap(?A, &sb.cpre_buf, &tmp_cpre);
++            if (ane_layer) ane.?.start(li, k, sb.h_buf.?, sb.len, sb.ane_y.?);
+         }
+         attn_ns += @intCast(@max(@as(i96, 0), t_attn.untilNow(io, .boot).nanoseconds));
+ 
+@@ -1111,7 +1148,7 @@ pub fn runWithAhead(m: *Model, ids: []const u32, vision: ?dsv41_model.VisionRows
+                 batch_rows = 0;
+                 for (subs[k0..k1]) |*sb| batch_rows += sb.len;
+             }
+-            if (k1 - k0 == 1) {
++            if (k1 - k0 == 1 and !ane_layer) {
+                 const sb = &subs[k0];
+                 const n_picks = sb.len * top_k;
+                 if (expert_to_slot) |map| {
+@@ -1164,7 +1201,9 @@ pub fn runWithAhead(m: *Model, ids: []const u32, vision: ?dsv41_model.VisionRows
+                         pick_off += np;
+                     }
+                 }
+-                // Band 1: merged `stqRoutedEarly` over all `batch_rows` rows -> `moe_y_buf`.
++                // Band 1: merged `stqRoutedEarly` over all `batch_rows` rows -> `moe_y_buf`. With the shared expert on the
++                // Neural Engine, the routed experts alone: Band 2 adds its output.
++                var shared_apart = false;
+                 {
+                     var wide_guard = try p.host.beginWideBand(plan.region.wide_band_limit);
+                     defer wide_guard.deinit();
+@@ -1189,7 +1228,14 @@ pub fn runWithAhead(m: *Model, ids: []const u32, vision: ?dsv41_model.VisionRows
+                             try sc.ints(slot_scratch[0..batch_picks], &.{ ci(batch_rows), ci(top_k) })
+                         else
+                             try sc.take(resident_rr.?.map, try sc.concat(i_list[0..grp.len], 0), 0);
+-                        const y_raw = try moe_mod.stqRoutedEarly(&sc, c.expert_dec.?, @intFromFloat(c.swiglu_limit), rb, h_cat, local_cat, w_cat, .{ .layer = m.sharedLayer(li, null) }, null, null);
++                        const y_apart: ?A = if (ane_layer)
++                            try moe_mod.stqRoutedAlone(&sc, c.expert_dec.?, @intFromFloat(c.swiglu_limit), rb, h_cat, local_cat, w_cat, m.sharedLayer(li, null))
++                        else
++                            null;
++                        shared_apart = y_apart != null;
++                        if (ane_layer and !shared_apart) ane.?.refuse(li, k0);
++                        const y_raw = y_apart orelse
++                            try moe_mod.stqRoutedEarly(&sc, c.expert_dec.?, @intFromFloat(c.swiglu_limit), rb, h_cat, local_cat, w_cat, .{ .layer = m.sharedLayer(li, null) }, null, null);
+                         const y = try sc.astype(y_raw, m.act);
+                         const vy = try store_mod.storeFixed(&moe_y_buf, y, cap_moe_y, sc.s);
+                         defer _ = mlx.mlx_array_free(vy);
+@@ -1217,7 +1263,8 @@ pub fn runWithAhead(m: *Model, ids: []const u32, vision: ?dsv41_model.VisionRows
+                 }
+                 // Band 2: scatter-expand `moe_y_buf` back into each sub-batch's `x_buf`.
+                 var row_off: usize = 0;
+-                for (grp) |*sb| {
++                for (grp, k0..) |*sb, k| {
++                    const on_ane = shared_apart and ane.?.take(li, k);
+                     var wide_guard = try p.host.beginWideBand(plan.region.wide_band_limit);
+                     defer wide_guard.deinit();
+                     {
+@@ -1226,7 +1273,15 @@ pub fn runWithAhead(m: *Model, ids: []const u32, vision: ?dsv41_model.VisionRows
+                         var sc = m.scope();
+                         defer sc.deinit();
+                         const y_all = try sc.keep(try store_mod.viewFixed(moe_y_buf.?, &.{ ci(batch_rows), ci(D) }, sc.s));
+-                        const y_sub = try sc.slice(y_all, 0, row_off, row_off + sb.len);
++                        const y_moe = try sc.slice(y_all, 0, row_off, row_off + sb.len);
++                        const y_sub = if (!shared_apart) y_moe else y: {
++                            const rows_d = [_]c_int{ ci(sb.len), ci(D) };
++                            const sy = if (on_ane)
++                                try sc.keep(try store_mod.viewFixed(sb.ane_y.?, &rows_d, sc.s))
++                            else
++                                try sc.astype(try w_mod.sharedExpert(&sc, m.sharedLayer(li, null), try sc.keep(try store_mod.viewFixed(sb.h_buf.?, &rows_d, sc.s))), m.act);
++                            break :y try sc.add(y_moe, sy);
++                        };
+                         const x1 = try sc.keep(try store_mod.viewFixed(sb.x_buf.?, &.{ ci(sb.len), ci(hc), ci(D) }, sc.s));
+                         const post = try sc.keep(try store_mod.viewFixed(sb.post_buf.?, &.{ ci(sb.len), ci(hc) }, sc.s));
+                         const comb = try sc.keep(try store_mod.viewFixed(sb.comb_buf.?, &.{ ci(sb.len), ci(hc), ci(hc) }, sc.s));
+@@ -1289,6 +1344,7 @@ pub fn runWithAhead(m: *Model, ids: []const u32, vision: ?dsv41_model.VisionRows
+         log.info("[dsv41-macro] state-only N={d} K={d} layers=0..{d} total={d:.1}ms (attn={d:.1}ms ssd_wait={d:.1}ms moe={d:.1}ms comp={d:.1}ms)\n", .{
+             N, K, split, tot_ms, @as(f64, @floatFromInt(attn_ns)) / 1e6, @as(f64, @floatFromInt(ssd_wait_ns)) / 1e6, @as(f64, @floatFromInt(moe_ns)) / 1e6, @as(f64, @floatFromInt(dec_ns)) / 1e6,
+         });
++        if (ane) |a| a.report(N);
+         return none;
+     }
+ 
+@@ -1431,6 +1487,7 @@ pub fn runWithAhead(m: *Model, ids: []const u32, vision: ?dsv41_model.VisionRows
+     log.info("[dsv41-macro] final N={d} K={d} layers=0..{d}+{d} total={d:.1}ms (attn={d:.1}ms ssd_wait={d:.1}ms moe={d:.1}ms dec={d:.1}ms)\n", .{
+         N, K, split, c.layers - split, tot_ms, @as(f64, @floatFromInt(attn_ns)) / 1e6, @as(f64, @floatFromInt(ssd_wait_ns)) / 1e6, @as(f64, @floatFromInt(moe_ns)) / 1e6, @as(f64, @floatFromInt(dec_ns)) / 1e6,
+     });
++    if (ane) |a| a.report(N);
+     return logits;
+ }
+ 
+@@ -1463,6 +1520,10 @@ test "dsv41 macro: macroScratchBytes scales linearly with sub-batches and accoun
+     };
+     const k2 = macroScratchBytes(base_spec, 2);
+     const k8 = macroScratchBytes(base_spec, 8);
++    // One more bf16 `[sub_max, dim]` for each sub-batch with the shared expert on the Neural Engine, and one for the routed sum where no merge has it.
++    var ane_spec = base_spec;
++    ane_spec.ane = true;
++    try std.testing.expect(macroScratchBytes(ane_spec, 8) >= k8 + 8 * @as(u64, base_spec.sub_max) * base_spec.dim * 2);
+     try std.testing.expect(k2 > 300 * 1024 * 1024 and k2 < 520 * 1024 * 1024);
+     try std.testing.expect(k8 > 950 * 1024 * 1024 and k8 < 1350 * 1024 * 1024);
+     try std.testing.expect(k8 > k2);
+diff --git a/src/dsv41/dsv41_model.zig b/src/dsv41/dsv41_model.zig
+index e3c953517..f0a2b85ca 100644
+--- a/src/dsv41/dsv41_model.zig
++++ b/src/dsv41/dsv41_model.zig
+@@ -92,6 +92,8 @@ pub const Model = types.Model;
+ pub fn deinitModel(self: *Model) void {
+     moe_mod.drainQuietly(self.pipeCtx(), null);
+     projection.dropSide(1);
++    if (self.shared_ane) |ane| ane.destroy();
++    self.shared_ane = null;
+     if (self.adaptive_modes) |modes| modes.release(self);
+     if (self.route_stats) |stats| {
+         if (stats.visits != 0) stats.report();
+diff --git a/src/dsv41/dsv41_moe.zig b/src/dsv41/dsv41_moe.zig
+index e63963cc0..c3c29fe00 100644
+--- a/src/dsv41/dsv41_moe.zig
++++ b/src/dsv41/dsv41_moe.zig
+@@ -801,6 +801,24 @@ fn prefillWithShared(sc: *Scope, sl: SharedLayer, limit: c_int, rb: *const exl3.
+     return try sc.keep(y);
+ }
+ 
++/// The routed sum of `stqRoutedEarly` at prefill width without the shared expert of `sl`, as bf16 `[L, dim]`: that
++/// expert runs on another device, and its bf16 output added to this one gives the bytes `stqRoutedEarly` gives once
++/// they are rounded to bf16. Null where the fused chain does not apply (nothing has run then).
++pub fn stqRoutedAlone(sc: *Scope, dec: exl3.format.Decode, limit: c_int, rb: *const exl3.Ragged, x: A, slots: A, wts: A, sl: SharedLayer) !?A {
++    const L = dim(x, 0);
++    if (sl.act != .bfloat16 or L <= exl3.kernels.DECODE_ROWS_MAX) return null;
++    const se = w_mod.sharedBank(sl.ly) orelse return null;
++    const k: c_int = @intCast(dim(slots, 1));
++    const flat = try sc.reshape(try sc.astype(slots, .uint32), &.{ci(L) * k});
++    const scores = try sc.reshape(try sc.astype(wts, .float32), &.{ci(L) * k});
++    try dec.requireTable();
++    exl3.kernels.setDecodeParams(dec);
++    const rep = rep_stage.enter(.routed);
++    defer rep.end();
++    const y = try exl3.rate_groups.moePrefillRoutedFusedEarly(sc.s, x, rb, flat, scores, k, limit, se, null) orelse return null;
++    return try sc.keep(y);
++}
++
+ /// `x` `[L, dim]` through the trellis banks `rb` at the picks `slots` (`[L, k]` ids of `rb`) weighted `wts`: the clamped
+ /// SwiGLU of each, summed, plus the shared expert's output (`[L, dim]`, f32). Decode-width chunks ride the
+ /// one-dispatch-per-stage decode chain, whose reduce adds the shared expert, wider ones the grouped GEMM.
+diff --git a/src/dsv41/dsv41_plan.zig b/src/dsv41/dsv41_plan.zig
+index 809ed8c16..a20cf33fd 100644
+--- a/src/dsv41/dsv41_plan.zig
++++ b/src/dsv41/dsv41_plan.zig
+@@ -3608,6 +3608,8 @@ pub fn makeWarmPipelines(m: *Model, gpa: std.mem.Allocator, chunk: usize, beside
+     if (!plan.dryWarmEligibleNow(true, true, tp.on())) return false;
+     if (m.plans) |pl| try pl.releaseAliasLease();
+     if (m.loop != null) try loop_ops.warmLoopPipelines(dsv41_model.stateStream(m), m.act);
++    // Before the dry recording: the programs of the Neural Engine read the weights.
++    if (eng) |e| @import("dsv41_macro.zig").prepareAne(m, e, @min(chunk, p.reach));
+ 
+     const dry = plan.DryMakesGuard.begin();
+     defer dry.end();
+diff --git a/src/dsv41/dsv41_types.zig b/src/dsv41/dsv41_types.zig
+index 096e4a434..6472920b4 100644
+--- a/src/dsv41/dsv41_types.zig
++++ b/src/dsv41/dsv41_types.zig
+@@ -2136,6 +2136,8 @@ pub const Model = struct {
+     engram_prefetch_ids: []u32 = &.{},
+     engram_ahead_used: u64 = 0,
+     state_only_used: u64 = 0,
++    /// The shared expert's programs on the Neural Engine (`SUSHI_DSV41_ANE`).
++    shared_ane: ?*@import("dsv41_ane.zig").SharedAne = null,
+     lazy_head: bool = true,
+     defer_head: bool = false,
+     heads_deferred: u64 = 0,
+diff --git a/src/dsv41/forward_exports.zig b/src/dsv41/forward_exports.zig
+index 7d8ded672..dae3ae371 100644
+--- a/src/dsv41/forward_exports.zig
++++ b/src/dsv41/forward_exports.zig
+@@ -78,6 +78,7 @@ const BosBias = types.BosBias;
+ const Hc = types.Hc;
+ const Shared = types.Shared;
+ const SharedOp = types.SharedOp;
++const SharedLayer = types.SharedLayer;
+ 
+ pub const dsv41_forward_cells = .{
+     types.state_ids_cell,
+@@ -368,6 +369,9 @@ pub const fns = struct {
+     pub fn hcExpand(sc: *Scope, fused: bool, x: A, y: A, post: A, comb: A) anyerror!A {
+         return dsv41_weights.hcExpand(sc, fused, x, y, post, comb);
+     }
++    pub fn sharedExpert(sc: *Scope, sl: SharedLayer, h: A) anyerror!A {
++        return dsv41_weights.sharedExpert(sc, sl, h);
++    }
+     pub fn hcExpandIntoFixed(sc: *Scope, fused: bool, dst: ?A, x: A, y: A, post: A, comb: A) anyerror!?A {
+         return dsv41_weights.hcExpandIntoFixed(sc, fused, dst, x, y, post, comb);
+     }
+@@ -467,6 +471,9 @@ pub const fns = struct {
+     pub fn router(sc: *Scope, ctx: MoeCtx, li: usize, h: A, img: A, bos: BosBias, mix: ?*HcMix, queued: bool) anyerror!Routes {
+         return dsv41_moe.router(sc, ctx, li, h, img, bos, mix, queued);
+     }
++    pub fn stqRoutedAlone(sc: *Scope, dec: exl3.format.Decode, limit: c_int, rb: *const exl3.Ragged, x: A, slots: A, wts: A, sl: SharedLayer) anyerror!?A {
++        return dsv41_moe.stqRoutedAlone(sc, dec, limit, rb, x, slots, wts, sl);
++    }
+     pub fn stqRoutedEarly(sc: *Scope, dec: exl3.format.Decode, limit: c_int, rb: *const exl3.Ragged, x: A, slots: A, wts: A, sh_op: SharedOp, early: ?*exl3.rate_groups.EarlyPlanes, keep: ?*exl3.rate_groups.Kept) anyerror!A {
+         return dsv41_moe.stqRoutedEarly(sc, dec, limit, rb, x, slots, wts, sh_op, early, keep);
+     }
+diff --git a/src/trellis/call.zig b/src/trellis/call.zig
+index 99e515e10..2c19fdebb 100644
+--- a/src/trellis/call.zig
++++ b/src/trellis/call.zig
+@@ -595,6 +595,9 @@ pub const rate_groups = struct {
+     pub fn moePrefillSharedFusedEarly(s: Stream, x: Arr, rb: *const Ragged, slots: Arr, scores: Arr, topk: c_int, limit: c_int, se: SharedExpert, early: ?*EarlyPlanes) anyerror!?Arr {
+         return call("rate_groups_moePrefillSharedFusedEarly", .{ s, x, rb, slots, scores, topk, limit, se, early });
+     }
++    pub fn moePrefillRoutedFusedEarly(s: Stream, x: Arr, rb: *const Ragged, slots: Arr, scores: Arr, topk: c_int, limit: c_int, se: SharedExpert, early: ?*EarlyPlanes) anyerror!?Arr {
++        return call("rate_groups_moePrefillRoutedFusedEarly", .{ s, x, rb, slots, scores, topk, limit, se, early });
++    }
+     pub fn moePrefillSharedFusedEarlyTo(s: Stream, x: Arr, rb: *const Ragged, slots: Arr, scores: Arr, topk: c_int, limit: c_int, se: SharedExpert, early: ?*EarlyPlanes, out_dtype: Dt) anyerror!?Arr {
+         return call("rate_groups_moePrefillSharedFusedEarlyTo", .{ s, x, rb, slots, scores, topk, limit, se, early, out_dtype });
+     }
+diff --git a/src/trellis/exports.zig b/src/trellis/exports.zig
+index 0bd2108b2..7bb2c3016 100644
+--- a/src/trellis/exports.zig
++++ b/src/trellis/exports.zig
+@@ -320,6 +320,9 @@ pub const fns = struct {
+     pub fn rate_groups_moePrefillSharedFusedEarly(s: Stream, x: Arr, rb: *const types.Ragged, slots: Arr, scores: Arr, topk: c_int, limit: c_int, se: types.SharedExpert, early: ?*types.EarlyPlanes) anyerror!?Arr {
+         return rate_groups.moePrefillSharedFusedEarly(s, x, asImpl(*const rate_groups.Ragged, rb), slots, scores, topk, limit, types.bitReinterpret(rate_groups.SharedExpert, se), if (early) |e| asImpl(*rate_groups.EarlyPlanes, e) else null);
+     }
++    pub fn rate_groups_moePrefillRoutedFusedEarly(s: Stream, x: Arr, rb: *const types.Ragged, slots: Arr, scores: Arr, topk: c_int, limit: c_int, se: types.SharedExpert, early: ?*types.EarlyPlanes) anyerror!?Arr {
++        return rate_groups.moePrefillRoutedFusedEarly(s, x, asImpl(*const rate_groups.Ragged, rb), slots, scores, topk, limit, types.bitReinterpret(rate_groups.SharedExpert, se), if (early) |e| asImpl(*rate_groups.EarlyPlanes, e) else null);
++    }
+     pub fn rate_groups_moePrefillSharedFusedEarlyTo(s: Stream, x: Arr, rb: *const types.Ragged, slots: Arr, scores: Arr, topk: c_int, limit: c_int, se: types.SharedExpert, early: ?*types.EarlyPlanes, out_dtype: Dt) anyerror!?Arr {
+         return rate_groups.moePrefillSharedFusedEarlyTo(s, x, asImpl(*const rate_groups.Ragged, rb), slots, scores, topk, limit, types.bitReinterpret(rate_groups.SharedExpert, se), if (early) |e| asImpl(*rate_groups.EarlyPlanes, e) else null, out_dtype);
+     }
+diff --git a/src/trellis/rate_groups.zig b/src/trellis/rate_groups.zig
+index e373349b8..2c64aa2a6 100644
+--- a/src/trellis/rate_groups.zig
++++ b/src/trellis/rate_groups.zig
+@@ -3451,7 +3451,19 @@ fn moePrefillFromWith(s: mlx.mlx_stream, x: mlx.mlx_array, src: PlaneSource, slo
+ const PrefillStage = enum { prep, mid, prep_i8, mid_i8, prep_shared_i8, mid_shared_i8 };
+ 
+ /// What shapes a prefill stage's launch: `n` routed slots (`rows * topk`) beside the shared expert's `rows`.
+-const PrefillGeo = struct { inter_stride: c_int = 0, inter_lo: c_int = 0, hidden: c_int, inter: c_int, n: c_int, rows: c_int, topk: c_int, limit: c_int, tok_prep: bool = false };
++const PrefillGeo = struct {
++    inter_stride: c_int = 0,
++    inter_lo: c_int = 0,
++    hidden: c_int,
++    inter: c_int,
++    n: c_int,
++    rows: c_int,
++    topk: c_int,
++    limit: c_int,
++    tok_prep: bool = false,
++    /// The rows the shared expert's threadgroups serve; less than `rows` where another device runs that expert.
++    shared_rows: c_int,
++};
+ 
+ const PrefillFused = struct { kernel: mlx.mlx_fast_metal_kernel, cfg: mlx.mlx_fast_metal_kernel_config, grid: fuse.HorizontalGridParams };
+ 
+@@ -3477,7 +3489,7 @@ fn prefillParts(alloc: std.mem.Allocator, stage: PrefillStage, g: PrefillGeo) !s
+                     .outs = &.{ "yg", "yu" },
+                 },
+                 .b = .{
+-                    .launch = .{ .tgs = .{ tgs, @divFloor(g.rows + 31, 32), 1 }, .threads = 128, .ints = try intArgs(alloc, .{ .{ "IDIM", g.hidden }, .{ "TOPK", 1 } }), .outs = try outs2(alloc, try halfOut(alloc, g.rows, g.hidden), try halfOut(alloc, g.rows, g.hidden)) },
++                    .launch = .{ .tgs = .{ tgs, @divFloor(g.shared_rows + 31, 32), 1 }, .threads = 128, .ints = try intArgs(alloc, .{ .{ "IDIM", g.hidden }, .{ "TOPK", 1 } }), .outs = try outs2(alloc, try halfOut(alloc, g.shared_rows, g.hidden), try halfOut(alloc, g.shared_rows, g.hidden)) },
+                     .body = rg_kernels.SHARED_PREFILL_PREP_SOURCE,
+                     .ins = &.{ "x", "suhg", "suhu", "slots" },
+                     .outs = &.{ "yg", "yu" },
+@@ -3496,7 +3508,7 @@ fn prefillParts(alloc: std.mem.Allocator, stage: PrefillStage, g: PrefillGeo) !s
+                     .outs = &.{"yd"},
+                 },
+                 .b = .{
+-                    .launch = .{ .tgs = .{ tgs, @divFloor(g.rows + 31, 32), 1 }, .threads = 128, .ints = try intArgs(alloc, .{ .{ "ODIM", g.inter }, .{ "CLAMP_LIMIT", enc } }), .outs = try outs1(alloc, try halfOut(alloc, g.rows, g.inter)) },
++                    .launch = .{ .tgs = .{ tgs, @divFloor(g.shared_rows + 31, 32), 1 }, .threads = 128, .ints = try intArgs(alloc, .{ .{ "ODIM", g.inter }, .{ "CLAMP_LIMIT", enc } }), .outs = try outs1(alloc, try halfOut(alloc, g.shared_rows, g.inter)) },
+                     .body = rg_kernels.SHARED_MID_MULTI_SOURCE,
+                     .ins = &.{ "ig", "iu", "svhg", "svhu", "suhd" },
+                     .outs = &.{"yd"},
+@@ -3516,9 +3528,9 @@ fn prefillParts(alloc: std.mem.Allocator, stage: PrefillStage, g: PrefillGeo) !s
+                 .{ tgs, @divFloor(g.n + 31, 32), 1 };
+             const a_topk: c_int = if (g.tok_prep) g.topk + 65536 else g.topk;
+             const b_tgs: [3]c_int = if (fast512)
+-                .{ @divExact(g.hidden, 512), @divFloor(g.rows + 1, 2), 1 }
++                .{ @divExact(g.hidden, 512), @divFloor(g.shared_rows + 1, 2), 1 }
+             else
+-                .{ tgs256, @divFloor(g.rows + 3, 4), 1 };
++                .{ tgs256, @divFloor(g.shared_rows + 3, 4), 1 };
+             const b_topk: c_int = if (fast512) 65537 else 1;
+             return .{
+                 .a = .{
+@@ -3528,7 +3540,7 @@ fn prefillParts(alloc: std.mem.Allocator, stage: PrefillStage, g: PrefillGeo) !s
+                     .outs = &.{ "yg", "yg_s", "yu", "yu_s" },
+                 },
+                 .b = .{
+-                    .launch = .{ .tgs = b_tgs, .threads = threads, .ints = try intArgs(alloc, .{ .{ "IDIM", g.hidden }, .{ "TOPK", b_topk } }), .outs = try i8PairOuts(alloc, g.rows, g.hidden) },
++                    .launch = .{ .tgs = b_tgs, .threads = threads, .ints = try intArgs(alloc, .{ .{ "IDIM", g.hidden }, .{ "TOPK", b_topk } }), .outs = try i8PairOuts(alloc, g.shared_rows, g.hidden) },
+                     .body = rg_kernels.SHARED_PREFILL_PREP_I8_SOURCE,
+                     .ins = &.{ "x", "suhg", "suhu", "slots" },
+                     .outs = &.{ "yg", "yg_s", "yu", "yu_s" },
+@@ -3547,7 +3559,7 @@ fn prefillParts(alloc: std.mem.Allocator, stage: PrefillStage, g: PrefillGeo) !s
+                     .outs = &.{ "yd", "yd_s" },
+                 },
+                 .b = .{
+-                    .launch = .{ .tgs = .{ tgs, @divFloor(g.rows + 31, 32), 1 }, .threads = 128, .ints = try intArgs(alloc, .{ .{ "ODIM", g.inter }, .{ "CLAMP_LIMIT", enc } }), .outs = try i8MidOuts(alloc, g.rows, g.inter) },
++                    .launch = .{ .tgs = .{ tgs, @divFloor(g.shared_rows + 31, 32), 1 }, .threads = 128, .ints = try intArgs(alloc, .{ .{ "ODIM", g.inter }, .{ "CLAMP_LIMIT", enc } }), .outs = try i8MidOuts(alloc, g.shared_rows, g.inter) },
+                     .body = rg_kernels.SHARED_MID_MULTI_I8_SOURCE,
+                     .ins = &.{ "ig", "iu", "svhg", "svhu", "suhd" },
+                     .outs = &.{ "yd", "yd_s" },
+@@ -3567,7 +3579,7 @@ fn prefillParts(alloc: std.mem.Allocator, stage: PrefillStage, g: PrefillGeo) !s
+                     .outs = &.{ "yg", "yu" },
+                 },
+                 .b = .{
+-                    .launch = .{ .tgs = .{ tgs256, @divFloor(g.rows + 3, 4), 1 }, .threads = 128, .ints = try intArgs(alloc, .{ .{ "IDIM", g.hidden }, .{ "TOPK", 1 } }), .outs = try i8PairOuts(alloc, g.rows, g.hidden) },
++                    .launch = .{ .tgs = .{ tgs256, @divFloor(g.shared_rows + 3, 4), 1 }, .threads = 128, .ints = try intArgs(alloc, .{ .{ "IDIM", g.hidden }, .{ "TOPK", 1 } }), .outs = try i8PairOuts(alloc, g.shared_rows, g.hidden) },
+                     .body = rg_kernels.SHARED_PREFILL_PREP_I8_SOURCE,
+                     .ins = &.{ "x", "suhg", "suhu", "slots" },
+                     .outs = &.{ "yg", "yg_s", "yu", "yu_s" },
+@@ -3586,7 +3598,7 @@ fn prefillParts(alloc: std.mem.Allocator, stage: PrefillStage, g: PrefillGeo) !s
+                     .outs = &.{"yd"},
+                 },
+                 .b = .{
+-                    .launch = .{ .tgs = .{ tgs, @divFloor(g.rows + 31, 32), 1 }, .threads = 128, .ints = try intArgs(alloc, .{ .{ "ODIM", g.inter }, .{ "CLAMP_LIMIT", enc } }), .outs = try i8MidOuts(alloc, g.rows, g.inter) },
++                    .launch = .{ .tgs = .{ tgs, @divFloor(g.shared_rows + 31, 32), 1 }, .threads = 128, .ints = try intArgs(alloc, .{ .{ "ODIM", g.inter }, .{ "CLAMP_LIMIT", enc } }), .outs = try i8MidOuts(alloc, g.shared_rows, g.inter) },
+                     .body = rg_kernels.SHARED_MID_MULTI_I8_SOURCE,
+                     .ins = &.{ "ig", "iu", "svhg", "svhu", "suhd" },
+                     .outs = &.{ "yd", "yd_s" },
+@@ -3725,6 +3737,14 @@ pub fn moePrefillSharedFusedEarlyTo(s: mlx.mlx_stream, x: mlx.mlx_array, rb: *co
+     return moePrefillSharedFusedFromWith(s, x, .{ .filled = .{ .rb = rb, .early = early } }, slots, scores, topk, limit, se, false, dt);
+ }
+ 
++/// The routed experts alone as bf16 `[rows, hidden]`, through the launches of `moePrefillSharedFusedEarlyTo`: for a
++/// forward that runs the shared expert `se` on another device. This sum and the bf16 shared expert, added in f32 and
++/// rounded to bf16, are the bytes of `moePrefillSharedFusedEarlyTo(.bfloat16)`. The shared expert's threadgroups serve
++/// the fewest rows the kernels take, its GEMMs do not run, and no kernel of its own compiles.
++pub fn moePrefillRoutedFusedEarly(s: mlx.mlx_stream, x: mlx.mlx_array, rb: *const Ragged, slots: mlx.mlx_array, scores: mlx.mlx_array, topk: c_int, limit: c_int, se: SharedExpert, early: ?*EarlyPlanes) anyerror!?mlx.mlx_array {
++    return moePrefillFusedWith(s, x, .{ .filled = .{ .rb = rb, .early = early } }, slots, scores, topk, limit, se, .elsewhere, false, .bfloat16);
++}
++
+ /// `moePrefillSharedFusedEarlyTo` with the fill read group by group (`FillStages`), storing the final routed+shared
+ /// sum directly as `out_dtype` (`.float32` or `.bfloat16`).
+ pub fn moePrefillSharedFusedStagedTo(s: mlx.mlx_stream, x: mlx.mlx_array, slots: mlx.mlx_array, scores: mlx.mlx_array, topk: c_int, limit: c_int, se: SharedExpert, stages: FillStages, out_dtype: mlx.mlx_dtype) anyerror!?mlx.mlx_array {
+@@ -3733,6 +3753,30 @@ pub fn moePrefillSharedFusedStagedTo(s: mlx.mlx_stream, x: mlx.mlx_array, slots:
+ }
+ 
+ fn moePrefillSharedFusedFromWith(s: mlx.mlx_stream, x: mlx.mlx_array, src: PlaneSource, slots: mlx.mlx_array, scores: mlx.mlx_array, topk: c_int, limit: c_int, se: SharedExpert, force_bf16: bool, out_dtype: mlx.mlx_dtype) !?mlx.mlx_array {
++    return moePrefillFusedWith(s, x, src, slots, scores, topk, limit, se, .here, force_bf16, out_dtype);
++}
++
++/// Where the shared expert of a fused prefill runs: in its launches, or on another device, which leaves it a plane of 0.
++const SharedWhere = enum { here, elsewhere };
++
++/// The rows that the shared expert's threadgroups serve when it runs elsewhere: a prepare takes up to 32 at a time.
++const idle_shared_rows: c_int = 32;
++
++/// The plane of a shared expert that runs elsewhere. A GPU pass writes it on the engine of our own: at 16,384 rows it
++/// has 168 MB, and the host's fill would hold the forward.
++fn zerosF16(s: mlx.mlx_stream, rows: c_int, cols: c_int) !mlx.mlx_array {
++    var out = mlx.mlx_array_new();
++    errdefer _ = mlx.mlx_array_free(out);
++    const shape = [_]c_int{ rows, cols };
++    if (mlx.engine.isEnabled() and mlx.engine.isStream(s)) {
++        try mlx.check(mlx.engine.zerosOnGpu(&out, &shape, .float16));
++    } else {
++        try mlx.check(mlx.mlx_zeros(&out, &shape, 2, .float16, s));
++    }
++    return out;
++}
++
++fn moePrefillFusedWith(s: mlx.mlx_stream, x: mlx.mlx_array, src: PlaneSource, slots: mlx.mlx_array, scores: mlx.mlx_array, topk: c_int, limit: c_int, se: SharedExpert, where: SharedWhere, force_bf16: bool, out_dtype: mlx.mlx_dtype) !?mlx.mlx_array {
+     if (mlx.mlx_array_dtype(x) != .bfloat16 or topk + 1 > kernels.REDUCE_MAX_TOPK or limit < -128 or limit > 128) return null;
+     const rb = try src.bank();
+     const single_plane_ok = src == .filled and src.filled.early == null and kernels.prefillFastOn() and mlx.engine.isEnabled() and mlx.engine.isStream(s);
+@@ -3759,7 +3803,8 @@ fn moePrefillSharedFusedFromWith(s: mlx.mlx_stream, x: mlx.mlx_array, src: Plane
+     const zeros = try zerosU32(s, rows);
+     defer _ = mlx.mlx_array_free(zeros);
+     const tok_prep = kernels.prefillFastOn() and rows >= 32 and mlx.mlx_array_dtype(slots) == .uint32;
+-    const geo: PrefillGeo = .{ .inter_stride = rb.inter_stride, .inter_lo = rb.inter_lo orelse 0, .hidden = rb.hidden, .inter = rb.inter, .n = n, .rows = rows, .topk = topk, .limit = limit, .tok_prep = tok_prep };
++    const shared_rows = if (where == .here) rows else @min(rows, idle_shared_rows);
++    const geo: PrefillGeo = .{ .inter_stride = rb.inter_stride, .inter_lo = rb.inter_lo orelse 0, .hidden = rb.hidden, .inter = rb.inter, .n = n, .rows = rows, .topk = topk, .limit = limit, .tok_prep = tok_prep, .shared_rows = shared_rows };
+ 
+     const prep_stage: PrefillStage = if (routed_i8) .prep_i8 else if (shared_i8) .prep_shared_i8 else .prep;
+     const prep_outs: usize = if (routed_i8) 8 else if (shared_i8) 6 else 4;
+@@ -3800,13 +3845,13 @@ fn moePrefillSharedFusedFromWith(s: mlx.mlx_stream, x: mlx.mlx_array, src: Plane
+     _ = mlx.mlx_vector_array_free(prep_ov.?);
+     prep_ov = null;
+ 
+-    var sg: ?mlx.mlx_array = try sharedGemm(s, sprep_g.?, se.bank.gate, se.dec, routed_dec, zeros, rows);
++    var sg: ?mlx.mlx_array = if (where == .elsewhere) try zerosF16(s, shared_rows, rb.inter) else try sharedGemm(s, sprep_g.?, se.bank.gate, se.dec, routed_dec, zeros, rows);
+     sprep_g.?.deinit();
+     sprep_g = null;
+     defer if (sg) |a| {
+         _ = mlx.mlx_array_free(a);
+     };
+-    var su: ?mlx.mlx_array = try sharedGemm(s, sprep_u.?, se.bank.up, se.dec, routed_dec, zeros, rows);
++    var su: ?mlx.mlx_array = if (where == .elsewhere) try zerosF16(s, shared_rows, rb.inter) else try sharedGemm(s, sprep_u.?, se.bank.up, se.dec, routed_dec, zeros, rows);
+     sprep_u.?.deinit();
+     sprep_u = null;
+     defer if (su) |a| {
+@@ -3849,7 +3894,7 @@ fn moePrefillSharedFusedFromWith(s: mlx.mlx_stream, x: mlx.mlx_array, src: Plane
+     _ = mlx.mlx_vector_array_free(mid_ov.?);
+     mid_ov = null;
+ 
+-    const sd = try sharedGemm(s, smid.?, se.bank.down, se.dec, routed_dec, zeros, rows);
++    const sd = if (where == .elsewhere) try zerosF16(s, rows, rb.hidden) else try sharedGemm(s, smid.?, se.bank.down, se.dec, routed_dec, zeros, rows);
+     smid.?.deinit();
+     smid = null;
+     defer _ = mlx.mlx_array_free(sd);
+diff --git a/src/trellis/sigs.zig b/src/trellis/sigs.zig
+index d7b75e1bc..c1f1d0bfc 100644
+--- a/src/trellis/sigs.zig
++++ b/src/trellis/sigs.zig
+@@ -167,6 +167,7 @@ pub const Sigs = struct {
+     pub const rate_groups_moePrefillEarlyTo = fn (Stream, Arr, *const types.Ragged, Arr, Arr, c_int, c_int, ?*types.EarlyPlanes, Dt) anyerror!Arr;
+     pub const rate_groups_moePrefillPostSiluClamped = fn (Stream, Arr, *const types.Ragged, Arr, Arr, c_int, c_int) anyerror!Arr;
+     pub const rate_groups_moePrefillSharedFusedEarly = fn (Stream, Arr, *const types.Ragged, Arr, Arr, c_int, c_int, types.SharedExpert, ?*types.EarlyPlanes) anyerror!?Arr;
++    pub const rate_groups_moePrefillRoutedFusedEarly = fn (Stream, Arr, *const types.Ragged, Arr, Arr, c_int, c_int, types.SharedExpert, ?*types.EarlyPlanes) anyerror!?Arr;
+     pub const rate_groups_moePrefillSharedFusedEarlyTo = fn (Stream, Arr, *const types.Ragged, Arr, Arr, c_int, c_int, types.SharedExpert, ?*types.EarlyPlanes, Dt) anyerror!?Arr;
+     pub const rate_groups_moePrefillSharedFusedStagedTo = fn (Stream, Arr, Arr, Arr, c_int, c_int, types.SharedExpert, types.FillStages, Dt) anyerror!?Arr;
+     pub const rate_groups_moePrefillStaged = fn (Stream, Arr, Arr, Arr, c_int, c_int, types.FillStages) anyerror!Arr;
+diff --git a/tests/ane/ane_program_test.m b/tests/ane/ane_program_test.m
+new file mode 100644
+index 000000000..d6253b5a6
+--- /dev/null
++++ b/tests/ane/ane_program_test.m
+@@ -0,0 +1,237 @@
++/* A test of lib/ane_program.m against a CPU product. It uses the Neural Engine and the CPU, and makes no Metal device.
++ * No step of build.zig builds or runs it:
++ *
++ *   xcrun clang -O3 -fobjc-arc -DACCELERATE_NEW_LAPACK tests/ane/ane_program_test.m -framework Foundation \
++ *     -framework IOSurface -framework Accelerate -o zig-out-test/ane-program-test
++ *
++ *   ane-program-test convert              the conversions alone, on the CPU: no Neural Engine
++ *   ane-program-test                      random weights, 512 -> 256 -> 512
++ *   ane-program-test release              random weights, 5120 -> 2304 -> 5120, 4,096 rows
++ *   ane-program-test <dense.safetensors>  the shared experts of layers 5, 20 and 35 as F32, [outputs, inputs]
++ */
++#import <Accelerate/Accelerate.h>
++#import <Foundation/Foundation.h>
++#include <time.h>
++
++/* The file itself, so that the conversions can be tested without the service. */
++#include "../../lib/ane_program.m"
++
++static int failures;
++#define CHECK(ok, ...) \
++  do { \
++    if (!(ok)) { \
++      ++failures; \
++      printf("FAIL line %d: ", __LINE__); \
++      printf(__VA_ARGS__); \
++      printf("\n"); \
++    } \
++  } while (0)
++
++static uint16_t toBf16(float f) {
++  uint32_t u;
++  memcpy(&u, &f, 4);
++  return (uint16_t)((u + 0x7fff + ((u >> 16) & 1)) >> 16);
++}
++static float fromBf16(uint16_t b) {
++  const uint32_t u = (uint32_t)b << 16;
++  float f;
++  memcpy(&f, &u, 4);
++  return f;
++}
++static uint64_t g_seed = 0x9e3779b97f4a7c15ull;
++static float draw(void) {
++  g_seed ^= g_seed << 13;
++  g_seed ^= g_seed >> 7;
++  g_seed ^= g_seed << 17;
++  return (float)((g_seed >> 40) + 1) / 16777218.0f;
++}
++static float gaussian(void) { return sqrtf(-2 * logf(draw())) * cosf(6.2831853f * draw()); }
++
++static void testConversions(void) {
++  enum { kDim = 72, kTokens = 200 };
++  const uint32_t stride = rowBytes(kTokens);
++  for (uint32_t rows = 1; rows <= kTokens; rows += rows < 20 ? 1 : 37) {
++    uint16_t *x = malloc(2 * kDim * rows), *y = malloc(2 * kDim * (rows + 1));
++    uint8_t *planes = malloc((size_t)stride * kDim);
++    memset(planes, 0xff, (size_t)stride * kDim);
++    for (uint32_t i = 0; i < kDim * rows; ++i) x[i] = toBf16(gaussian() * 20);
++    rowsToPlanes(x, rows, kDim, planes, stride, kTokens);
++    for (uint32_t c = 0; c < kDim; ++c)
++      for (uint32_t t = 0; t < kTokens; ++t) {
++        _Float16 v;
++        memcpy(&v, planes + (size_t)c * stride + t * 2, 2);
++        const _Float16 want = t < rows ? (_Float16)fromBf16(x[t * kDim + c]) : (_Float16)0;
++        if (v != want) {
++          CHECK(0, "rows %u channel %u token %u: %g for %g", rows, c, t, (double)v, (double)want);
++          c = kDim;
++          break;
++        }
++      }
++    // Values that bf16 has to round.
++    for (uint32_t c = 0; c < kDim; ++c)
++      for (uint32_t t = 0; t < kTokens; ++t) {
++        const _Float16 v = (_Float16)(gaussian() * 3);
++        memcpy(planes + (size_t)c * stride + t * 2, &v, 2);
++      }
++    memset(y, 0x55, 2 * kDim * (rows + 1));
++    CHECK(planesToRows(planes, stride, y, rows, kDim), "rows %u: finite values were refused", rows);
++    uint32_t wrong = 0;
++    for (uint32_t c = 0; c < kDim; ++c)
++      for (uint32_t t = 0; t < rows; ++t) {
++        _Float16 v;
++        memcpy(&v, planes + (size_t)c * stride + t * 2, 2);
++        wrong += y[t * kDim + c] != toBf16((float)v);
++      }
++    for (uint32_t c = 0; c < kDim; ++c) wrong += y[rows * kDim + c] != 0x5555;
++    CHECK(!wrong, "rows %u: %u wrong values", rows, wrong);
++    const uint16_t bad[2] = {0x7c00, 0x7e01};
++    for (int i = 0; i < 2; ++i) {
++      memcpy(planes + (size_t)(kDim - 1) * stride + (rows - 1) * 2, &bad[i], 2);
++      CHECK(!planesToRows(planes, stride, y, rows, kDim), "rows %u: 0x%x passed", rows, bad[i]);
++    }
++    free(x);
++    free(y);
++    free(planes);
++  }
++}
++
++/* gate and up are [dim, inter], down is [inter, dim]. */
++static void testProgram(const char *name, const float *gate, const float *up, const float *down, uint32_t dim, uint32_t inter, uint32_t tokens,
++                        float limit, float scale, double bar) {
++  char why[256] = "";
++  int compiled = 0;
++  double at = nowMs();
++  void *program = sushi_ane_swiglu_create(gate, up, down, dim, inter, tokens, limit, 120, &compiled, why, sizeof why);
++  CHECK(program, "%s: %s", name, why);
++  if (!program) return;
++  printf("%s: program in %.0f ms, compiled %d\n", name, nowMs() - at, compiled);
++  void *unit = sushi_ane_unit_create(dim, tokens), *other = sushi_ane_unit_create(dim, tokens * 2);
++  CHECK(unit && other, "%s: no surfaces", name);
++  const size_t n = (size_t)dim * tokens;
++  uint16_t *x = malloc(2 * n), *y = malloc(2 * n);
++  float *xf = malloc(4 * n);
++  for (size_t i = 0; i < n; ++i) {
++    x[i] = toBf16(gaussian() * scale);
++    xf[i] = fromBf16(x[i]);
++  }
++  const uint32_t counts[3] = {tokens, tokens * 2 / 3 + 5, 17};
++  for (int r = 0; r < 3; ++r) {
++    const uint32_t rows = counts[r];
++    memset(y, 0xff, 2 * n);
++    double evaluate = 0, convert = 0;
++    at = nowMs();
++    void *block = sushi_ane_start(unit, program, x, rows, y);
++    CHECK(block, "%s: no block", name);
++    if (!block) continue;
++    const int result = sushi_ane_finish(block, 20000, &evaluate, &convert, why, sizeof why);
++    const double took = nowMs() - at;
++    CHECK(result == 0, "%s rows %u: result %d, %s", name, rows, result, why);
++    if (result) continue;
++    const size_t mid = (size_t)rows * inter, all = (size_t)rows * dim;
++    float *g = malloc(4 * mid), *u = malloc(4 * mid), *want = malloc(4 * all);
++    cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans, (int)rows, (int)inter, (int)dim, 1, xf, (int)dim, gate, (int)inter, 0, g, (int)inter);
++    cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans, (int)rows, (int)inter, (int)dim, 1, xf, (int)dim, up, (int)inter, 0, u, (int)inter);
++    size_t clamped = 0;
++    for (size_t i = 0; i < mid; ++i) {
++      float a = g[i], b = u[i];
++      if (limit > 0) {
++        clamped += a > limit || fabsf(b) > limit;
++        a = fminf(a, limit);
++        b = fminf(fmaxf(b, -limit), limit);
++      }
++      g[i] = a / (1 + expf(-a)) * b;
++    }
++    cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans, (int)rows, (int)dim, (int)inter, 1, g, (int)inter, down, (int)dim, 0, want, (int)dim);
++    double error = 0, size = 0;
++    for (size_t i = 0; i < all; ++i) {
++      const double e = fromBf16(y[i]) - want[i];
++      error += e * e;
++      size += (double)want[i] * want[i];
++    }
++    const double rel = sqrt(error / size);
++    printf("  rows %u: %.1f ms (evaluate %.1f, convert %.1f), error %.5f, clamped %.2f%%\n", rows, took, evaluate, convert, rel, 100.0 * clamped / mid);
++    CHECK(rel < bar, "%s rows %u: error %.5f", name, rows, rel);
++    size_t over = 0;
++    for (size_t i = all; i < n; ++i) over += y[i] != 0xffff;
++    CHECK(!over, "%s rows %u: %zu values after the last row", name, rows, over);
++    free(g);
++    free(u);
++    free(want);
++  }
++  CHECK(!sushi_ane_start(unit, program, x, tokens + 1, y), "%s: too many rows started", name);
++  CHECK(!sushi_ane_start(other, program, x, tokens, y), "%s: a unit of another size took the program", name);
++  // A block that the caller gives up leaves `dst` alone, also after the service answers.
++  memset(y, 0xff, 2 * n);
++  void *first = sushi_ane_start(unit, program, x, tokens, y), *late = sushi_ane_start(unit, program, x, tokens, y);
++  CHECK(sushi_ane_finish(late, 0, NULL, NULL, why, sizeof why) == 2, "%s: the late block had an answer", name);
++  CHECK(sushi_ane_finish(first, 20000, NULL, NULL, why, sizeof why) == 0, "%s: %s", name, why);
++  // The service gives a value that is not finite: the block fails.
++  const uint16_t kept = x[dim + 3];
++  x[dim + 3] = 0x7fc0;
++  const int result = sushi_ane_finish(sushi_ane_start(unit, program, x, tokens, y), 20000, NULL, NULL, why, sizeof why);
++  CHECK(result == 1, "%s: a NaN gave result %d", name, result);
++  x[dim + 3] = kept;
++  sushi_ane_unit_destroy(other);
++  sushi_ane_unit_destroy(unit);
++  sushi_ane_swiglu_destroy(program);
++  free(x);
++  free(y);
++  free(xf);
++}
++
++static void testRandom(uint32_t dim, uint32_t inter, uint32_t tokens) {
++  const size_t n = (size_t)dim * inter;
++  float *w[3];
++  for (int k = 0; k < 3; ++k) {
++    w[k] = malloc(4 * n);
++    const float scale = 1.0f / sqrtf(k == 2 ? inter : dim);
++    for (size_t i = 0; i < n; ++i) w[k][i] = gaussian() * scale;
++  }
++  testProgram("clamp at 10", w[0], w[1], w[2], dim, inter, tokens, 10, 1, 0.01);
++  testProgram("active clamp at 1", w[0], w[1], w[2], dim, inter, tokens, 1, 2, 0.01);
++  testProgram("no clamp", w[0], w[1], w[2], dim, inter, tokens, 0, 1, 0.01);
++  for (int k = 0; k < 3; ++k) free(w[k]);
++}
++
++static void testPack(const char *path) {
++  NSData *file = [NSData dataWithContentsOfFile:@(path) options:NSDataReadingMappedAlways error:nil];
++  CHECK(file.length > 8, "%s does not open", path);
++  if (file.length <= 8) return;
++  uint64_t header;
++  memcpy(&header, file.bytes, 8);
++  NSDictionary *entries = [NSJSONSerialization JSONObjectWithData:[file subdataWithRange:NSMakeRange(8, header)] options:0 error:nil];
++  const int layers[3] = {5, 20, 35};
++  NSArray *names = @[ @"w1", @"w3", @"w2" ];
++  for (int l = 0; l < 3; ++l) {
++    float *w[3];
++    uint32_t dim = 0, inter = 0;
++    for (int k = 0; k < 3; ++k) {
++      NSDictionary *e = entries[[NSString stringWithFormat:@"layers.%d.ffn.shared_experts.%@", layers[l], names[k]]];
++      const uint32_t out = [e[@"shape"][0] unsignedIntValue], in = [e[@"shape"][1] unsignedIntValue];
++      const float *from = (const float *)((const char *)file.bytes + 8 + header + [e[@"data_offsets"][0] longLongValue]);
++      w[k] = malloc((size_t)4 * out * in);
++      vDSP_mtrans(from, 1, w[k], 1, in, out);
++      if (k == 0) dim = in, inter = out;
++    }
++    char name[64];
++    snprintf(name, sizeof name, "layer %d", layers[l]);
++    testProgram(name, w[0], w[1], w[2], dim, inter, 4096, 10, 1, 0.01);
++    for (int k = 0; k < 3; ++k) free(w[k]);
++  }
++}
++
++int main(int count, char **args) {
++  @autoreleasepool {
++    const char *what = count > 1 ? args[1] : "";
++    testConversions();
++    if (strcmp(what, "convert")) {
++      const char *reason = sushi_ane_unavailable();
++      if (reason) return printf("SKIP: %s\n", reason), 0;
++      if (!*what) testRandom(512, 256, 1024);
++      else if (!strcmp(what, "release")) testRandom(5120, 2304, 4096);
++      else testPack(what);
++    }
++    printf("%s: %d failures\n", failures ? "FAIL" : "PASS", failures);
++  }
++  return failures != 0;
++}
