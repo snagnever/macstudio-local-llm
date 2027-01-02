@@ -75,12 +75,18 @@ class Rig:
         self.command("vm_stat", f'cat "{tmp}/vm"')
         self.command("sysctl", f'case "$2" in hw.memsize) echo 137438953472;; *) cat "{tmp}/swap";; esac')
         self.command("macmon", f'cat "{tmp}/macmon"')
+        self.command("ioreg", f'cat "{tmp}/ioreg"')
+        self.ssd(0, 0)
         (tmp / "server.py").write_text(SERVER)
         self.set()
 
     def command(self, name: str, body: str) -> None:
         (self.bin / name).write_text(f"#!/bin/sh\n{body}\n")
         (self.bin / name).chmod(0o755)
+
+    def ssd(self, read: int, wrote: int) -> None:
+        """The bytes that the SSD read and wrote since the start of the Mac."""
+        (self.tmp / "ioreg").write_text(f'    "Statistics" = {{"Operations (Write)"=7,"Bytes (Read)"={read},"Errors (Write)"=0,"Bytes (Write)"={wrote}}}\n')
 
     def set(self, ports=(), processes="", wired_gb=4.0, anonymous_gb=10.0, swap_mb=0.0, gpu=40.0, cpu=None) -> None:
         (self.tmp / "ports").write_text("".join(f"{p}\n" for p in ports))

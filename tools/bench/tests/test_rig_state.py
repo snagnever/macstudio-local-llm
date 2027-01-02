@@ -58,6 +58,32 @@ def test_memory_reads_the_real_commands():
     assert 0 < now["wired_gb"] < 1000 and now["free_gb"] > 0
 
 
+@pytest.mark.mac
+def test_the_ssd_has_counters():
+    read, wrote = rig_state.ssd_bytes()
+    assert read > 0 and wrote > 0
+
+
+def test_the_speed_of_the_ssd_since_the_call_before(rig, monkeypatch):
+    monkeypatch.setenv("PATH", str(rig.bin), prepend=":")
+    clock = iter([100.0, 105.0, 107.0, 110.0, 111.0, 112.0])
+    monkeypatch.setattr(rig_state.time, "monotonic", lambda: next(clock))
+
+    def row(speed):
+        return tuple(speed().values())
+    rig.ssd(10**12, 5 * 10**9)
+    speed = rig_state.SsdSpeed()
+    rig.ssd(10**12 + 3 * 10**10, 5 * 10**9 + 10**6)
+    assert speed() == {"ssd_read_mb_s": 6000, "ssd_write_mb_s": 0.2}
+    rig.ssd(4, 5 * 10**9 + 5 * 10**6)
+    assert row(speed) == (None, 2)  # a counter that goes back
+    rig.command("ioreg", "exit 1")
+    assert row(speed) == (None, None)
+    rig.command("ioreg", f'cat "{rig.tmp}/ioreg"')
+    assert row(speed) == (None, None)  # the speed needs two looks
+    assert row(speed) == (0, 0)
+
+
 def test_idle(rig):
     ready = rig.run("rig_state.py", "idle", "--minutes", 0)
     assert ready.returncode == 0 and "chip=40.0C free=123.4GB" in ready.stdout, ready.stderr
