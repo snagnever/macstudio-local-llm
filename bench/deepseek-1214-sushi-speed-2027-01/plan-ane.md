@@ -209,7 +209,7 @@ Splash e do oMLX.
 
 ## Tarefas
 
-- [ ] **1. Etapa 1:** o perfil rodou (`ane_profile.py`). Falta a fila 7, o segundo método
+- [x] **1. Etapa 1:** o perfil rodou (`ane_profile.py`), e a fila 7 o confirma: 10,91 s contra 10,96 s, e 2,71 s contra 2,74 s
 - [x] **2. Etapa 2:** rodou, e `ane_calc.py` aplica a regra: as três hipóteses passam
 - [ ] **3. Hipótese 1:** patch, testes no MacBook, smoke e run
 - [ ] **4. Hipóteses 2 e 3,** uma por vez. A hipótese 4, se uma delas falhar

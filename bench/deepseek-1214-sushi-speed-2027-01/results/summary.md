@@ -197,6 +197,8 @@ column has 16-bit weights (FP16), calls of 4,096 tokens, and Sushi reading a pro
 - **Slowdown of the GPU:** a read of 32K takes 40.44 and 40.42 s without the Neural Engine, and 40.50 and 40.53 s with it at work all the time, 1.002x.
 - **INT8 fails the limit of the error** in the shared expert and in `wo_a`. The next stage uses FP16.
 - The errors are against the calculation in 32 bits, with the weights of layers 5, 20 and 35 and random inputs. The values of a real prompt can give another error.
+- **A second method confirms the GPU times.** In two reads, the GPU did the work of one kernel two times. The read took 10.91 s more with the projections of the attention and of the Engram
+  tables (the profile says 10.96 s), and 2.71 s more with the shared expert (2.74 s). The three normal reads differ by 0.03 s.
 - **The profile makes the read 3.4% slower** (41.77 against 40.41 s), with one start of each.
 
 The calculated times, with the rule that was written before the results ([ane_calc.py](../scripts/ane_calc.py)):
