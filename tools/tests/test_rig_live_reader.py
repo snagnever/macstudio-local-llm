@@ -10,6 +10,8 @@ import pytest
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS / "scripts/rig-live"), str(TOOLS / "bench")]
 import reader  # noqa: E402
+import scenarios  # noqa: E402
+import tool_eval_compare  # noqa: E402
 
 FIXTURE = Path(__file__).with_name("fixtures") / "rig_live"
 
@@ -453,7 +455,7 @@ def test_the_record_of_a_tool_loop():
 
 
 CASE = {"benchmark": "tool-eval-bench", "case_id": "TC-01", "category": "A", "status": "pass", "points": 2, "correct": True, "wall_end": 90.5,
-        "prompt_tokens": 100, "completion_tokens": 7, "elapsed_s": 3.5, "turns": 2, "error": None, "summary": "SECRET", "raw_response": "SECRET"}
+        "prompt_tokens": 100, "completion_tokens": 7, "elapsed_s": 3.5, "turns": 2, "error": None, "summary": "It used /Users/me/file.", "raw_response": "scenario=TC-01 Direct Match\nprompt=SECRET\ntool_call=a {}\ntool_call=b {}"}
 
 
 @pytest.mark.parametrize("row, changed", [({}, {}), ({"status": "partial", "correct": False}, {"correct": False, "partial": True}),
@@ -461,7 +463,8 @@ CASE = {"benchmark": "tool-eval-bench", "case_id": "TC-01", "category": "A", "st
 def test_the_record_of_a_scenario(row, changed):
     assert reader.record_of({**CASE, **row}) == {
         "kind": "case", "t": 90.5, "test": "tool-eval-bench", "case": "TC-01", "session": None, "prompt": 100, "cached": None, "output": 7,
-        "of": None, "time_s": 3.5, "turns": 2, "correct": True, "partial": False, "failed": False, **changed}
+        "of": None, "time_s": 3.5, "turns": 2, "correct": True, "partial": False, "failed": False, "question": 1, "name": "Direct Match",
+        "skill": "Tool selection", "calls": 2, **changed}
 
 
 def test_a_tool_name_that_the_model_made_up_is_not_shown():
@@ -481,3 +484,14 @@ def test_a_file_that_was_emptied_and_has_the_same_size_starts_again(tmp_path):
     path.write_text('{"t": 2, "wired_gb": 22.2}\n')
     assert tail.read() == (True, [{"t": 2, "wired_gb": 22.2}])
     assert tail.read() == (False, [])
+
+
+def test_the_map_has_only_the_scenarios_of_another_set():
+    """--categories and --scenarios choose other ones, and a later version of the benchmark can have new categories."""
+    assert scenarios.skills(3, {70: "Hard mode", 2: "Tool selection", 900: None}) == [["Tool selection", [2]], ["Hard mode", [70]], ["Other scenarios", [900]]]
+    assert [len(numbers) for _, numbers in scenarios.skills(15, {1: "Tool selection"})] == [3] * 5
+    assert sum(len(numbers) for _, numbers in scenarios.skills(69, {})) == 69
+
+
+def test_the_scenarios_with_a_wrong_grader_are_the_ones_that_a_comparison_leaves_out():
+    assert {f"TC-{n}" for n in scenarios.GRADER} == set(tool_eval_compare.INVALID)

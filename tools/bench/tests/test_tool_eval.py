@@ -24,7 +24,7 @@ with open("calls.jsonl", "a") as f:
 os.makedirs("data", exist_ok=True)
 db = sqlite3.connect("data/benchmarks.sqlite")
 db.execute("create table if not exists scenario_runs (run_id text, created_at text, status text)")
-db.execute("create table if not exists run_checkpoints (run_id text, scenario_id text)")
+db.execute("create table if not exists run_checkpoints (run_id text, scenario_id text, created_at text, result_json text)")
 if args[0] == "resume":
     run = args[1]
 else:
@@ -39,11 +39,12 @@ for i in range(4):
     if name in done: continue
     say(event="scenario_start", scenario_id=name, title="t", category="A", index=i, total=4)
     if i == 2 and os.path.exists("hang"): time.sleep(60)
-    db.execute("insert into run_checkpoints values (?, ?)", (run, name)); db.commit()
+    saved = dict(scenario_id=name, summary="s", note=None, raw_log="r\u2028x", expected_behavior="e", turn_latencies_ms=[5.5], turn_count=2, prompt_tokens=100, completion_tokens=7)
+    if not os.path.exists("no-checkpoint"): db.execute("insert into run_checkpoints values (?, ?, ?, ?)", (run, name, str(i), json.dumps(saved))); db.commit()
     say(event="scenario_result", scenario_id=name, status="pass", points=2, index=i, total=4)
 status = ["pass", "partial", "fail", "fail"]
 result = [dict(scenario_id="TC-%02d" % (i + 1), status=status[i], points=2 - min(i, 2), summary="s", note=None, raw_log="r\\u2028x",
-               duration_seconds=0.1, turn_count=2, failure_kind="timeout" if i == 3 else None, prompt_tokens=100, completion_tokens=7,
+               duration_seconds=0.1, turn_count=2, expected_behavior="e", turn_latencies_ms=[5.5], failure_kind="timeout" if i == 3 else None, prompt_tokens=100, completion_tokens=7,
                diagnostics={{}}) for i in range(4)]
 db.execute("update scenario_runs set status='completed'"); db.commit()
 json.dump(dict(run_id=run, status="completed", scores=dict(final_score=38, scenario_results=result, excluded_scenarios=["TC-04"]),
@@ -90,7 +91,7 @@ def test_one_record_per_scenario_with_its_time_and_tokens(bench):
         assert before <= r["wall_start"] <= r["wall_end"] <= time.time()
         assert (r["benchmark"], r["prompt_tokens"], r["completion_tokens"], r["reasoning_effort"], r["seed"]) == ("tool-eval-bench", 100, 7, "xhigh", 42)
         assert (r["category"], r["eval_rubric_version"], r["max_tokens_sent"]) == ("A", 24, 131072)
-    assert rows[0]["raw_response"] == "r\u2028x"
+    assert (rows[0]["raw_response"], rows[0]["expected"], rows[0]["turn_ms"]) == ("r\u2028x", "e", [5.5])
 
 
 def test_the_effort_the_sampling_and_the_limit_are_sent(bench):
@@ -130,6 +131,19 @@ def test_an_interrupted_run_goes_on(bench):
     rows = bench.rows()
     assert len(rows) == 4 and all(r["wall_start"] and r["wall_end"] for r in rows)
     assert rows[1]["wall_end"] < rows[2]["wall_start"]
+
+
+def test_the_log_has_the_texts_of_each_scenario(bench):
+    """The live page reads them there, with the names of the records."""
+    found = results(bench.run().stderr)
+    assert len(found) == 4 and found[0]["trace"] == {"summary": "s", "note": None, "raw_response": "r\u2028x", "expected": "e", "turn_ms": [5.5],
+                                                     "turns": 2, "prompt_tokens": 100, "completion_tokens": 7}
+
+
+def test_a_scenario_that_the_benchmark_did_not_save_has_no_texts(bench):
+    (bench.folder / "no-checkpoint").touch()
+    done = bench.run()
+    assert done.returncode == 70 and [row["trace"] for row in results(done.stderr)] == [None] * 4
 
 
 def results(text: str) -> list[dict]:

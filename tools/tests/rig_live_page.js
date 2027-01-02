@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = ['format.js', 'motion.js', 'enter.js', 'talk.js', 'replay.js', 'pause.js', 'check.js', 'cost.js', 'speed.js', 'profile.js', 'predictions.js', 'result.js', 'guide.js', 'agent.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'motion.js', 'enter.js', 'talk.js', 'replay.js', 'pause.js', 'check.js', 'scene.js', 'cost.js', 'speed.js', 'profile.js', 'predictions.js', 'result.js', 'guide.js', 'agent.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -711,6 +711,38 @@ const SCENARIOS = {
     sources[0].send('snapshot', cases); await run(1);
     const [first] = phases();
     return shown({phase: [first.title, first.bar, first.score, first.far], says: withClass($('route'), 'said').map(node => node.textContent), rows: $('tables').children[0].children[1].children.map(tr => tr.children.map(td => td.textContent))});
+  },
+  async the_scenarios() {
+    const row = {kind: 'case', session: null, test: 'tool-eval-bench', of: 112, prompt: 900, cached: null, output: 50, time_s: 9, turns: 2, correct: false, partial: false, failed: false, calls: 1, skill: 'Tool selection'};
+    const one = (question, t, more) => ({...row, question, case: `TC-0${question}`, name: `Name ${question}`, t, ...more}), test = copy(live), first = copy(live);
+    Object.assign(first.step, {questions: [], records: [], skills: [['Tool selection', [1, 2, 3]], ['Hard mode', [70]]], scenario: {question: 1, name: 'Name 1', skill: 'Tool selection'}});
+    sources[0].send('snapshot', first); await run(1);
+    const spots = () => withClass($('scene-skills'), 'spots').flatMap(box => box.children), map = () => spots().map(spot => spot.class), get = () => asked.filter(a => a.url.startsWith('/api/question'));
+    const look = () => ({name: $('scene-name').children.map(node => node.textContent).join('|'), now: $('scene-now').textContent, map: map(), hold: $('scene-hold').hidden ? null : $('scene-hold').textContent});
+    const empty = {...look(), one: $('scene-one').hidden, title: $('title').textContent, score: $('scene-score').textContent, sub: $('sub').textContent};
+    Object.assign(test.step, {questions: [], skills: first.step.skills, records: [one(1, wall - 60, {correct: true}), one(2, wall - 20, {partial: true})], scenario: {question: 3, name: 'Name 3', skill: 'Tool selection'}});
+    sources[0].send('snapshot', test); await run(1);
+    const url = get().at(-1).url;
+    const scenario = {name: 'Name 2', skill: 'Tool selection', state: 'half', ask: 'Where is <b>Paris</b>?', tools: ['maps', 'search'], want: 'It calls maps once.', did: 'It called maps two times.', goals: [[true, 'find Paris'], [false, 'one call']], time_s: 9, read: 900, written: 50, grader: 'Read this check with care.',
+      steps: [{by: 'model', time_s: 4, think: 'I need a map.', say: '', calls: [{tool: 'maps', input: {city: 'Paris'}, gave: '{"error": "no map"}', brief: 'no map', error: true}]}, {by: 'person', say: 'Try again.'}, {by: 'model', time_s: 2, think: null, say: 'In **France**.', calls: []}]};
+    get().at(-1).answer({question: 2, scenario}); await run(1);
+    const stops = () => withClass($('scene-path'), 'stop'), result = {...look(), cost: $('scene-cost').children.map(node => node.textContent), stops: stops().map(node => node.textContent), more: $('scene-more').textContent, score: $('scene-score').textContent, toc: $('toc').textContent};
+    stops()[1].onclick(); const opened = {more: $('scene-more').textContent, pressed: stops().map(node => node['aria-pressed']), hold: look().hold};
+    sources[0].send('update', {step: {fields: {scenario: {question: 70, name: 'Name 70', skill: 'Hard mode'}}, requests: [], add: {speed: [], memory: [], records: [one(3, wall, {failed: true})]}}}); await run(1);
+    const held = look();
+    stops()[1].onclick(); const closed = $('scene-more').textContent === result.more;
+    $('scene-view').onclick(); const talk = {path: $('scene-path').hidden, more: $('scene-more').hidden, talk: $('scene-talk').hidden, text: $('scene-talk').textContent, kept: kept.scene, button: $('scene-view').textContent};
+    $('scene-view').onclick(); $('scene-hold').onclick(); await run(1);
+    get().at(-1).fail(503); await run(1);
+    const failed = {...look(), path: $('scene-path').textContent, asked: get().length}; await run(11);
+    const again = get().length; get().at(-1).answer({question: 3, scenario: {...scenario, name: 'Name 3', state: 'failed', steps: [], goals: [], want: null, grader: null, did: 'The server did not answer.'}}); await run(1);
+    const late = {path: $('scene-path').textContent, more: $('scene-more').textContent, view: $('scene-view').hidden};
+    spots()[0].onclick(); await run(1);
+    const mark = get().at(-1).url.split('&').at(-1);
+    const rows = $('questions').children, list = {title: $('test-title').textContent, rows: listed(), cost: rows.map(node => node.children[0].children.at(-1).textContent), tables: $('tables').children.length, hidden: $('test').hidden};
+    rows.at(-2).open = true; rows.at(-2).ontoggle(); await run(1); get().at(-1).answer({question: 2, scenario}); await run(1);
+    const waits = rows[0]; waits.open = true; waits.ontoggle(); await run(1);
+    return shown({empty, url, result, opened, held, closed, talk, failed, again, late, mark, list, row: rows.at(-2).children[1].textContent, waits: waits.children[1].textContent});
   },
   async a_test() {
     const test = quality();
