@@ -39,7 +39,7 @@ limits against a loss stay.
 | Restore point every 8K (`cp8`) | fails | fails: the first read takes 5% more time, and the limit against a loss is 3% |
 | The four changes of the writing speed | fail | fail: none is faster with an interval above 1 |
 
-`cp16` and `ahead` together were not measured.
+[Queue 5](#queue-5-closer-restore-points-with-the-read-ahead) measured `cp16` and `ahead` together, and they pass.
 
 ## Writing speed
 
@@ -149,6 +149,36 @@ test at 128K have the writing speed of each start, and the first table now uses 
 - With 2 starts, a small gain in the wait after a tool result can stay hidden: the interval of `index` goes down to 0.898x. The first read of `rows` is more exact, 1.000x (0.999 to 1.001).
 - The 6 starts ended with code 0, and swap did not grow. Wired memory reached 100.56 GB, and the lowest free memory was 7.3 GB.
 
+## Queue 5: closer restore points with the read-ahead
+
+**A restore point at every 16K tokens, together with the read-ahead of experts, passes: the calculated session falls from 496.8 s to 472.7 s, 0.951x.** With a restore point at
+every 8K tokens, the combination fails: the first read takes 5% more time. The rule was fixed before the run ([plan](../plan.md#queue-5-closer-restore-points-with-the-read-ahead-of-experts)):
+the 95% interval of the session is below 1, and the first read is at most 1.03x. Time to the first token, in seconds, two starts each:
+
+| Configuration | First read | Change near the end | After a tool result |
+|---|---|---|---|
+| Our build, changes off (`built`, starts 4 and 5) | 185.89 / 185.87 | 44.15 / 44.10 | 4.11 / 4.07 |
+| Restore point every 16K and read-ahead (`ahead16`) | 189.16 / 189.27 | 19.83 / 19.82 | 3.92 / 3.95 |
+| Restore point every 8K and read-ahead (`ahead8`) | 195.58 / 195.42 | 7.80 / 7.76 | 3.90 / 3.84 |
+
+Ratios to the reference, with the 95% interval between starts. The turn and the session have the writing speed of the reference on both sides:
+
+| Measure | 16K and read-ahead | 8K and read-ahead |
+|---|---|---|
+| First read, the wait | 1.018x (1.014 to 1.022) | 1.052x (1.046 to 1.057) |
+| Change near the end, the wait | 0.449x (0.446 to 0.452) | 0.176x (0.171 to 0.182) |
+| After a tool result, the wait | 0.961x (0.890 to 1.037), within noise | 0.946x (0.842 to 1.063), within noise |
+| Turn | 12.5 → 12.3 s, 0.987x (0.963 to 1.012), within noise | 12.5 → 12.3 s, 0.982x (0.947 to 1.020), within noise |
+| **Session** | 496.8 → 472.7 s, **0.951x** (0.938 to 0.965) | 496.8 → 465.7 s, 0.937x (0.917 to 0.958) |
+| Verdict | **passes** | fails, on the first read |
+
+- **The gain of the session comes from the one change near the end**, which saves 24.3 s. The 20 turns save about 3 s, and the longer first read takes them back. In a session with no
+  such change, the 16K combination has the same time as the reference (444.4 against 444.3 s), and the 8K one is 1.2% slower.
+- With the writing speed of each side, the session of the 16K combination is 0.966x (0.840 to 1.112), within noise: the short answers of this test make the speed noisy.
+- The wait after a tool result is within noise here, with 2 starts. Its ratio is near the 0.958x of `ahead` alone, which had 3 starts and an interval below 1.
+- The test does not show that the combination is faster than `cp16` alone (0.958x in its own queue): the two did not run side by side.
+- The 6 starts ended with code 0, and swap did not grow. Wired memory reached 100.51 GB, and the lowest free memory was 7.4 GB.
+
 ## What ran differently from the plan
 
 - **The 100 GiB budget left after the smoke test.** The swap grew by 0.53 GB, and the limit is 0.5 GB. Wired memory reached 108.67 GB, with 5.0 GB free. Its smoke was not
@@ -182,7 +212,7 @@ An equal speed proves nothing when a variable has no effect. The server logs hav
 
 - `<arm>-write-<start>.jsonl`, `<arm>-turn-<start>.jsonl`, `<arm>-smoke-<start>.jsonl`: one line per request, with no text of the replies.
 - `runs.jsonl`: one line per start, with the full command of the server. The commit of the shared tools is in each line.
-- `decision-smoke.json`, `decision-settings.json`, `decision-code.json`, `decision-kernels.json`: the output of [decide.py](../scripts/decide.py).
+- `decision-smoke.json`, `decision-settings.json`, `decision-code.json`, `decision-kernels.json`, `decision-combination.json`: the output of [decide.py](../scripts/decide.py).
 
 ## Full stack
 
