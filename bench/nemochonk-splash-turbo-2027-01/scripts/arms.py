@@ -17,6 +17,7 @@ PACK_NAMES = {"gsq": "GSQ-RCO IQ3_XXS", "oq": "oQ4e"}
 CYCLE_ARMS = {"gsq": ("paired", "p1706", "paired-st16"), "oq": ("base", "paired", "p1699")}
 CYCLE_PAIRS = {"gsq": (("p1706", "p1706", "paired"), ("st16", "paired-st16", "paired")), "oq": (("paired", "paired", "base"), ("p1699", "p1699", "paired"))}
 REFERENCE = {"gsq": "paired", "oq": "base"}
+GROUPS = {"gsq": "GSQ-RCO, about 3 bits", "oq": "oQ4e, about 4 bits"}
 NAMES = {"base": "Splash 1.9.3, no change", "paired": "experts beside the attention", "p1706": "PR 1706, faster IQ3_S kernel",
          "p1699": "PR 1699, zeros of the MXFP4 experts skipped", "turbo": "Splash-turbo, Neural Engine", "all": "Splash-turbo and the two PRs",
          "st16": "state in BF16"}
@@ -44,3 +45,8 @@ def candidate(pack: str, changes: set[str]) -> str | None:
 def label(arm: str) -> str:
     build, state = split(arm)
     return NAMES[build] + (", state in BF16" if state else "")
+
+
+def side(pack: str, arm: str) -> dict:
+    """What the live page shows of a run of decode-profile: no rule reads it. The page does not permit an underscore."""
+    return {"group": GROUPS[pack], "name": label(arm).replace("_", " "), **({"reference": True} if arm == REFERENCE[pack] else {})}

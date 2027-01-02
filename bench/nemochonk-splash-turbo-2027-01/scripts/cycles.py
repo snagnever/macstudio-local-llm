@@ -12,6 +12,7 @@ import sys
 
 import arms
 import splash_profile
+import state
 
 CONTEXT, CYCLES, REPEATS = 32768, 64, 4
 ORDERS = ((0, 1, 2), (2, 1, 0), (1, 2, 0), (0, 2, 1))
@@ -40,16 +41,19 @@ def main(argv: list[str]) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     old = [json.loads(line) for line in out.read_text().splitlines()] if out.exists() else []
     seen = {(r["pack"], r["arm"], r["rows"], r["repeat"]) for r in old if not r["error"]}
-    failed = 0
-    for arm, rows in plan(pack, repeat):
+    failed, runs = 0, plan(pack, repeat)
+    names = [f"{arms.side(pack, arm)['name']}, {rows} rows" for arm, rows in runs]
+    for done, (arm, rows) in enumerate(runs):
         if (pack, arm, rows, repeat) in seen:
             continue
-        record = {"pack": pack, "arm": arm, "rows": rows, "repeat": repeat, "context": CONTEXT, "cycles": CYCLES}
+        state.announce("runs", plan=names, current=names[done], done=done)
+        record = {"pack": pack, "arm": arm, "rows": rows, "repeat": repeat, "context": CONTEXT, "cycles": CYCLES, **arms.side(pack, arm)}
         record.update(splash_profile.run(words(root, arm, rows), logs / f"{pack}-{arm}-rows{rows}-{repeat}.log"))
         with out.open("a", encoding="utf-8") as file:
             file.write(json.dumps(record) + "\n")
         print(pack, arm, rows, repeat, record["error"] or f"{record['wall_ms']:.2f} ms, {record['digest']}", flush=True)
         failed += bool(record["error"])
+    state.announce("runs", plan=names, current=None, done=len(runs))
     return 1 if failed else 0
 
 

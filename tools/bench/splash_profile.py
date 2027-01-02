@@ -40,13 +40,16 @@ def command(home: Path, root: Path, rows: int, context: int, cycles: int, chat_t
 
 
 def read(text: str) -> dict:
-    """The numbers of one run. wall_ms is the mean time of a cycle: the time per token by the tokens per cycle."""
+    """The numbers of one run. wall_ms is the mean time of a cycle: the time per token by the tokens per cycle.
+    steps_ms is the GPU time of each cycle, in order. The live page draws it, and it is left out when the output does not have it."""
     gpu = re.search(r"mean fused gpu ([\d.]+) ms", text)
     line = re.search(r"([\d.]+) tokens per cycle, ([\d.]+) wall ms per token", text)
     digest = re.search(r"output digest ([0-9a-f]{16})", text)
+    steps = re.search(r"fused gpu ms in order:([ \d.]+)", text)
     if not (gpu and line and digest):
         raise ValueError("the output of decode-profile has no result")
-    return {"gpu_ms": float(gpu[1]), "wall_ms": float(line[1]) * float(line[2]), "tokens_per_cycle": float(line[1]), "digest": digest[1]}
+    return {"gpu_ms": float(gpu[1]), "wall_ms": float(line[1]) * float(line[2]), "tokens_per_cycle": float(line[1]), "digest": digest[1],
+            **({"steps_ms": [float(v) for v in steps[1].split()]} if steps else {})}
 
 
 def run(words: list[str], log: Path) -> dict:

@@ -9,10 +9,11 @@ import pytest
 import splash_profile
 
 OUTPUT = """B1 output digest 0123456789abcdef
+B1 decode cycle: fused gpu ms in order: 20.50 21.50
 B1: mean fused gpu 21.000 ms
 B1: median fused gpu 22.00 ms, wall 23.00 ms, 1 command(s) per cycle, 2.50 tokens per cycle, 8.80 wall ms per token
 """
-NUMBERS = {"gpu_ms": 21.0, "wall_ms": 22.0, "tokens_per_cycle": 2.5, "digest": "0123456789abcdef"}
+NUMBERS = {"gpu_ms": 21.0, "wall_ms": 22.0, "tokens_per_cycle": 2.5, "digest": "0123456789abcdef", "steps_ms": [20.5, 21.5]}
 
 
 @pytest.mark.parametrize("body,error", [(f"cat <<'X'\n{OUTPUT}X", None), ("echo cannot open the model; exit 1", "exit 1: cannot open"),

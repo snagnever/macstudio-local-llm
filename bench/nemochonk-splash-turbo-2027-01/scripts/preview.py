@@ -30,7 +30,7 @@ def main(pid: str) -> int:
                 print("the download ended: no more runs")
                 return 1 if failed else 0
             root = splash_profile.model_root(arms.PACKS[pack], arms.DRAFT)
-            record = {"pack": pack, "arm": arm, "rows": rows, "repeat": repeat, "context": cycles.CONTEXT, "cycles": cycles.CYCLES, "during_download": True}
+            record = {"pack": pack, "arm": arm, "rows": rows, "repeat": repeat, "context": cycles.CONTEXT, "cycles": cycles.CYCLES, "during_download": True, **arms.side(pack, arm)}
             record.update(splash_profile.run(cycles.words(root, arm, rows), arms.LOGS / "preview" / f"{pack}-{arm}-rows{rows}-{repeat}.log"))
             arms.RESULTS.mkdir(exist_ok=True)
             with (arms.RESULTS / "preview.jsonl").open("a", encoding="utf-8") as file:

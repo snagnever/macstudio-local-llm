@@ -3,6 +3,7 @@ import array
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -201,3 +202,17 @@ def test_the_verdict(tmp_path, write, cold, result):
     assert found["gsq"]["verdict"] == result and found["oq"]["verdict"] == "no change passed"
     texts(tmp_path / "gsq-turbo-decode-3.jsonl", 100, tokens=100)
     assert decide.main(["final"], tmp_path, tmp_path) == 65
+
+
+def test_the_words_of_a_run_on_the_live_page(tmp_path, monkeypatch):
+    sides = {(pack, arm): arms.side(pack, arm) for pack in arms.PACKS for arm in (*arms.CYCLE_ARMS[pack], "all")}
+    assert [key for key, side in sides.items() if side.get("reference")] == [("gsq", "paired"), ("oq", "base")]
+    assert all(re.fullmatch(r"[A-Za-z0-9 .,:()+-]{1,80}", side[key]) for side in sides.values() for key in ("group", "name"))
+    said = []
+    monkeypatch.setattr(arms, "RESULTS", tmp_path), monkeypatch.setattr(arms, "LOGS", tmp_path)
+    monkeypatch.setattr(cycles.splash_profile, "model_root", lambda *_: "ROOT")
+    monkeypatch.setattr(cycles.splash_profile, "run", lambda *_: {"error": None, "wall_ms": 1.0, "digest": "x"})
+    monkeypatch.setattr(cycles.state, "announce", lambda key, **fields: said.append((fields["done"], fields["current"])))
+    assert cycles.main(["oq", "1"]) == 0 and len(said) == 13 and said[0] == (0, "Splash 1.9.3, no change, 1 rows") and said[-1] == (12, None)
+    said.clear()
+    assert cycles.main(["oq", "1"]) == 0 and said == [(12, None)]  # every run is there, and none starts again
