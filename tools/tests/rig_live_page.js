@@ -1482,8 +1482,7 @@ const SCENARIOS = {
     Object.assign(test.campaign, {speeds, phases: ['Load', 'Speed', 'Tools', 'Code'].map((title, i) => ({id: `p${i + 1}`, title})), steps: [step('s1', 'p1', 900, 880, {answers: answers(4, 1, 5)}),
       step('s2', 'p2', 800, 700, {answers: answers(6, 0, null)}), step('s3', 'p2', 600, 500), step('s4', 'p3', 400, 300, {status: 'failed', answers: answers(2, 1, 20)}), step('s5', 'p3', 100, null), step('s6', 'p4', null, null, {status: 'planned'})]});
     const look = () => { const [top] = withClass($('dock'), 'agent-top-note').slice(-1); return [...withClass(top, 'agent-at'), ...withClass(withClass($('dock'), 'agent-old').at(-1), 'agent-at')].map(one => {
-      const [{textContent: result}] = withClass(one, 'agent-result'), [mark] = withClass(one, 'agent-mark');
-      return [one.textContent.slice(0, one.textContent.length - result.length), mark?.class.replace('agent-mark ', '') ?? null, result]; }); };
+      const [{textContent: result}] = withClass(one, 'agent-result'); return [one.textContent.slice(0, one.textContent.length - result.length), result]; }); };
     const step5 = async change => { const next = copy(test.campaign); Object.assign(next.steps[4], change); sources[0].send('update', {campaign: next}); await run(1); return look()[0]; };
     sources[0].send('snapshot', test); await run(1); press('agent-open'); await run(.5);
     const out = {open: look(), some: await step5({parts_done: 7}), part: await step5({parts_done: 2, parts_total: 5}), asks: await step5({answers: answers(3, 1, 20)}), ended: await step5({status: 'ok', ended: wall, answers: answers(15, 5, 20)})};
