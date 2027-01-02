@@ -842,7 +842,7 @@ def aimed(noted, **fields):
 
 
 @pytest.mark.parametrize("target, at", [("question:12", {"kind": "question", "id": 12}), ("phase:p1", {"kind": "phase", "id": "p1"}),
-                                        ("part:test", {"kind": "part", "id": "test"})])
+                                        ("part:test", {"kind": "part", "id": "test"}), ("part:timer", {"kind": "part", "id": "timer"})])
 def test_a_note_points_at_a_place(rig, noted, target, at):
     aimed(noted)
     assert rig.main(["note", "--agent", "claude", "--at", target, "Look."]) == 0
@@ -870,7 +870,7 @@ def test_a_chart_target_with_no_minute_in_a_test_that_ended_is_its_end(rig, note
 
 
 @pytest.mark.parametrize("target", ["", "question", "question:0", "question:x", "question:12@3", "chart:power", "chart:writing@", "chart:writing@-1",
-                                    "chart:writing@nan", "chart:writing@11", "phase:gone", "phase:p2", "phase:", "part:charts", "part:engine", "word:x"])
+                                    "chart:writing@nan", "chart:writing@11", "phase:gone", "phase:p2", "phase:", "part:charts", "part:engine", "part:", "word:x"])
 def test_a_target_that_the_page_cannot_find_is_refused(rig, noted, capsys, target):
     aimed(noted)
     assert rig.main(["note", "--agent", "claude", "--at", target, "Look."]) == 64
@@ -881,7 +881,7 @@ def test_a_wrong_target_says_the_right_ones(rig, noted, capsys):
     aimed(noted)
     assert rig.main(["note", "--agent", "claude", "--at", "word:x", "Look."]) == 64
     said = capsys.readouterr().err
-    for form in ("question:<number>", "chart:<reading|writing|memory>[@<minute>]", "phase:<id>", "part:<mac|track|test|measured>"):
+    for form in ("question:<number>", "chart:<reading|writing|memory>[@<minute>]", "phase:<id>", "part:<name>", "rig places"):
         assert form in said
     assert rig.main(["note", "--agent", "claude", "--at", "phase:gone", "Look."]) == 64
     assert "p1" in (said := capsys.readouterr().err) and "p2" not in said
@@ -893,6 +893,46 @@ def test_a_wrong_target_says_the_right_ones(rig, noted, capsys):
 def test_a_target_in_a_test_needs_a_test_that_started(rig, noted, target):
     aimed(noted, started=None)
     assert rig.main(["note", "--agent", "claude", "--at", target, "Look."]) == 64 and not noted.file.exists()
+
+
+@pytest.fixture
+def live_page(rig, monkeypatch):
+    """The live page of the rig. It sends a snapshot first, as the real one, and keeps the connection open."""
+    asked = []
+
+    class Page(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.path)
+            self.send_response(200)
+            self.end_headers()
+            pause = {"since": 1.0, "until": 9.0, "before": None, "next": None}
+            data = {"now": 2.0, "campaign": {"live": True, "phases": [], "steps": []}, "situation": {"key": "cooldown", "pause": pause}, "mac": None, "step": None}
+            self.wfile.write(f"event: snapshot\ndata: {json.dumps(data)}\n\n".encode())
+            self.wfile.flush()
+            self.rfile.read(1)      # until the command closes the connection
+
+        def log_message(self, *_):
+            pass
+
+    page = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
+    threading.Thread(target=page.serve_forever, args=(0.02,), daemon=True).start()
+    monkeypatch.setattr(rig, "LIVE", f"http://127.0.0.1:{page.server_port}")
+    yield asked
+    page.shutdown()
+
+
+def test_places_lists_what_the_page_shows_now(rig, noted, live_page, capsys):
+    assert rig.main(["places"]) == 0
+    now, later = capsys.readouterr().out.split("\nNot on the page now")
+    assert live_page == ["/api/events?campaign=alpha"]
+    assert "alpha" in now and "part:timer" in now and "part:test" in later and "part:timer" not in later
+
+
+def test_places_lists_all_the_names_when_the_page_does_not_answer(rig, noted, capsys, monkeypatch):
+    monkeypatch.setattr(rig, "LIVE", "http://127.0.0.1:9")
+    assert rig.main(["places"]) == 0
+    said = capsys.readouterr().out
+    assert "does not answer" in said and "part:timer" in said and "part:test" in said and "question:<number>" in said
 
 
 def test_a_note_with_no_target_has_no_field_for_it(rig, noted):

@@ -1940,6 +1940,20 @@ def test_the_guide_finds_the_title_of_a_part(page):
     assert found["box"] == {"x": 9, "y": 97, "w": 226, "h": 36} and found["tip"] == [223, 136] and found["scrolled"] == 1
 
 
+def test_the_guide_finds_the_elements_of_a_pause(page):
+    found = page("the_guide_finds_the_elements_of_a_pause")
+    assert not found["errors"]
+    assert {name for name, state in found["pause"].items() if state == "shown"} == {"pause", "timer", "last", "next", "temperature", "power"}
+    assert found["test"]["test"] == found["test"]["score"] == "shown" and found["test"]["timer"] == found["test"]["pause"] == "absent"
+    assert found["words"]["timer"] and "°C" in found["words"]["temperature"] and "W" in found["words"]["power"]
+
+
+def test_the_cursor_points_at_the_timer_until_the_pause_ends(page):
+    found = page("the_cursor_points_at_the_timer")
+    assert not found["errors"] and found["points"] == [["points", True, "The timer."], True]
+    assert found["after"] == ["note", False, "The timer."]
+
+
 def test_a_question_has_its_words_marked_and_not_its_row(page):
     found = page("a_question_has_its_words_marked")
     assert not found["errors"] and found["wide"] == 415 < found["cost"] and found["phone"] == 1000 - 11  # the line stays on the screen

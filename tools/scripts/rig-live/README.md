@@ -665,6 +665,7 @@ speed.
 | `server.py` | the web service: the page, the live data and the replay |
 | `reader.py` | reads the run index and the files of a step, and makes the data of the page |
 | `catalog.py` | reads the published list of the campaigns, for the words and the result of each campaign, the next campaigns, the finished ones and the technical details |
+| `places.py` | the names of the elements that a note can point at, and the ones that the page shows now. `rig.py` uses it too: `rig places` reads the first message of `/api/events`. To add an element, add a line here and one in `PLACES` of `guide.js` |
 | `index.html` | the page. No build, and nothing from another server |
 | `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
 | `motion.js` | moves what is new: the squares, the digits, the words of the state and the lines of the live text |
@@ -739,7 +740,7 @@ next      = null | [{id, title, name, place, waiting_for, after: [names], next_s
 campaign  = {id, title, name, live, running, closed, regraded, energy_price: null | {usd_per_kwh, without_taxes}, pauses, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
 notes     = [{t, agent: null | name, text, phase: null | id, at: null | target}]   what the agent wrote with `rig note`, the oldest first. The last 200, at most 280 characters each
   target  = {kind: question, id: number, step, started} | {kind: chart, id: reading | writing | memory, t, step, started} | {kind: phase, id}
-          | {kind: part, id: mac | track | test | measured}   the place that the note points at. `step` and `started` are one try of a test.
+          | {kind: part, id: a name of places.py}   the place that the note points at. `step` and `started` are one try of a test.
             A target with another form becomes null, and the note stays
 usage     = [{test, unit: "question"|"task", common, all, models: [{model, step, effort, answers, cut, total_written, total_read, written, thinking, time_s,
              tps, right, of, rounds: [{right, of}], again: null | {only: [first, second], of, p, reads}, points: [[tokens, seconds, right, Wh, US$]],

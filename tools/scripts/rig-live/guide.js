@@ -6,7 +6,42 @@
 'use strict';
 const guide = (() => {
   const CHARTS = ['reading', 'writing', 'memory'];  // in the order of `charts`
-  const PARTS = ['mac', 'track', 'test', 'measured'];
+  const inside = (id, path) => () => $(id).querySelector(path), title = id => inside(id, 'h2');
+  const sensor = id => () => $('pause').hidden ? $('mac').querySelector(`.of-${id} .big`) : $('pause').querySelector(`.is-now .of-${id}`);
+  /* The node of each `part:`. places.py has the same names, with what each one is. */
+  const PLACES = {
+    goal: () => $('ask'),
+    about: () => $('about'),
+    rivals: () => $('rival-open'),
+    now: () => $('say'),
+    pause: inside('pause', '.is-now .head-of'),
+    timer: inside('pause', '.clock-of'),
+    last: inside('pause', '.is-done b'),
+    next: inside('pause', '.is-next b'),
+    temperature: sensor('temp'),
+    power: sensor('power'),
+    gpu: sensor('use'),
+    mac: title('mac'),
+    plan: inside('plan', '.is-now b'),
+    text: () => $('talk-name'),
+    thinking: () => $('talk-thinking'),
+    answer: () => $('talk-reply'),
+    requests: () => $('lanes'),
+    check: () => $('verdict-body'),
+    answers: title('line'),
+    steps: title('steps'),
+    track: title('track'),
+    test: title('test'),
+    score: () => $('score'),
+    measured: title('measured'),
+    recordings: title('recordings'),
+    tech: title('tech'),
+  };
+  const WHOLE = ['thinking', 'answer', 'requests', 'check'];  // a part with its own frame: the mark goes around it and not around its words
+  function nodeOf(id) {
+    const node = Object.hasOwn(PLACES, id) ? PLACES[id]() : null;
+    return node?.getClientRects().length ? node : null;  // a node that the page does not show has no place
+  }
   const RING = 34, LEFT = 9, RIGHT = 11;  // px: the circle on a chart, and what stays free at the two sides of the screen
   const FREE = 14, CHIP = 30;  // px: the free space at the sides of the screen, and the height that the arrow needs
   const phoneQuery = matchMedia('(max-width:759px)');
@@ -17,11 +52,11 @@ const guide = (() => {
     return {box, tip: tip(box)};
   }
   /* The place of some words, without the free space of their row. A node with no words has an empty place at 0, 0. */
-  function wordsOf(nodes) {
+  function wordsOf(nodes, high = 3) {
     const all = nodes.map(node => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect(); }).filter(r => r.width || r.height);
     if (!all.length) all.push(nodes[0].getBoundingClientRect());
     const edge = (side, far) => far(...all.map(r => r[side]));
-    return boxOf({left: edge('left', Math.min), right: edge('right', Math.max), top: edge('top', Math.min), bottom: edge('bottom', Math.max)}, [13, 15], 3, b => [b.x + b.w - 12, b.y + b.h + 3]);
+    return boxOf({left: edge('left', Math.min), right: edge('right', Math.max), top: edge('top', Math.min), bottom: edge('bottom', Math.max)}, [13, 15], high, b => [b.x + b.w - 12, b.y + b.h + 3]);
   }
   const nearTitle = id => () => wordsOf([$(id).querySelector('h2')]).tip;
   /* The place goes to the middle of the free part of the screen: on a phone the balloon is at the foot. */
@@ -74,8 +109,10 @@ const guide = (() => {
       return {hidden: false, ...boxOf(node.getBoundingClientRect(), [4, 4], 4, b => [b.x + b.w - 30, b.y + b.h - 4 - Math.min(14, b.h / 4)]), reveal};
     },
     part({id}) {
-      const title = PARTS.includes(id) && !$(id).hidden ? $(id).querySelector('h2') : null;
-      return title && {hidden: false, ...wordsOf([title]), reveal: () => scroll(title)};
+      const node = nodeOf(id);
+      if (!node) return null;
+      const place = WHOLE.includes(id) ? boxOf(node.getBoundingClientRect(), [6, 6], 6, b => [b.x + b.w - 30, b.y + b.h - 8]) : wordsOf([node], id === 'timer' ? -.14 * node.getBoundingClientRect().height : 3);  // the line of the large number is higher than the number
+      return {hidden: false, ...place, reveal: () => scroll(node)};
     },
   };
   /* The target in this picture of the page, in px of the window: null, {hidden: true, near, reveal} or {hidden: false, box: {x, y, w, h}, tip: [x, y], reveal}. */
@@ -199,5 +236,5 @@ const guide = (() => {
     move(layer.tell, corner.go([place.x, place.y], [one.key, side, place.corner].join()).at);
   }
   const reveal = () => { if (one?.at) find(one.at)?.reveal(); };
-  return {find, spot, beside, point, leave, drop, draw: follow, reveal, get on() { return !!layer; }};
+  return {find, node: nodeOf, spot, beside, point, leave, drop, draw: follow, reveal, get on() { return !!layer; }};
 })();

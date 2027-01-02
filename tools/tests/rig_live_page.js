@@ -1599,6 +1599,19 @@ const SCENARIOS = {
     const part = id => ({kind: 'part', id}), {box, tip, reveal} = guide.find(part('test')); reveal();
     return shown({states: Object.fromEntries(['test', 'track', 'measured'].map(id => [id, stateOf(part(id))])), box, tip, scrolled: $('test').querySelector('h2').seen});
   },
+  async the_guide_finds_the_elements_of_a_pause() {
+    const part = id => ({kind: 'part', id}), see = () => Object.fromEntries(['pause', 'timer', 'last', 'next', 'temperature', 'power', 'gpu', 'mac', 'test', 'score', 'no_such', 'toString'].map(id => [id, stateOf(part(id))]));
+    $('test').append(new Node('h2'), $('score')); sources[0].send('snapshot', quality()); await run(1); const test = see();
+    const data = pausing(); data.mac = [[data.now - 70, 80, 99, 5, 60, 50, 90], [data.now - 3, 52, 0, 2, 20, 1, 12]]; sources[0].send('snapshot', data); await run(1);
+    const words = id => guide.node(id)?.textContent ?? null;
+    return shown({test, pause: see(), words: Object.fromEntries(['timer', 'next', 'temperature', 'power'].map(id => [id, words(id)]))});
+  },
+  async the_cursor_points_at_the_timer() {
+    const {say, state, notes} = await pointing(); sources.at(-1).send('snapshot', {...pausing(), notes}); await run(1);
+    Object.assign(withClass($('pause'), 'clock-of')[0], {left: 300, right: 400, top: 300, bottom: 330});
+    await say('The timer.', {kind: 'part', id: 'timer'}); await run(5, 50); const points = [state(), guided('marks')];
+    sources.at(-1).send('snapshot', {...quality(), notes: copy(notes)}); await run(3, 50); return shown({points, after: state()});
+  },
   async a_question_has_its_words_marked() {
     const test = quality(); sources[0].send('snapshot', test); await run(1);
     const {parts} = questionRows.nodes.get(2), put = (i, left, right) => Object.assign(parts[i], {left, right, top: 300, bottom: 320});

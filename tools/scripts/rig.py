@@ -15,6 +15,7 @@ usage: rig.py status                  the model that runs, who started it, campa
        rig.py resume [<campaign>] [--yes]  give the rig back: stop the model of the panel, lock it, and the queue goes on
        rig.py note [--agent <name>] [--campaign <campaign>] [--at <target>] "<text>"   show a note of the agent that runs the
                                       campaign on the live page. --at points at a place of the page
+       rig.py places [--campaign <campaign>]   what the live page shows now, as the targets of --at
 
 It is a client of the model panel (rig-panel/), so the page and this command always show the same model, and the slots come
 from the config.yaml of the panel. On a machine without the key of the panel, the command runs on the rig over SSH.
@@ -43,7 +44,8 @@ note --at makes a cursor of the agent go to one place of the page and mark it. T
   question:<number>                    a question of the test that runs, or of the last one
   chart:<reading|writing|memory>       the value of a chart now. With @<minute>, the value at that minute of the test: chart:writing@23
   phase:<id>                           a phase of the campaign, with its id in the queue file
-  part:<mac|track|result|test|measured>   the title of a part of the page
+  part:<name>                          another element of the page, such as part:timer, the time that is left of a pause
+places lists the names, and says which ones are on the page now. It asks the service of the page and reads nothing from the model.
 The command refuses a target that the run index does not have. It does not know the questions: when the page has no such question, the
 note opens with no cursor.
 
@@ -63,6 +65,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -70,8 +73,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
 import recordings  # noqa: E402
 import rig_state  # noqa: E402
 import state  # noqa: E402
+sys.path.append(str(Path(__file__).resolve().parent / "rig-live"))
+import places  # noqa: E402
 
 PANEL = "http://127.0.0.1:4002"
+LIVE = "http://127.0.0.1:4003"
 KEY_FILE = Path.home() / ".config/rig-panel/panel.key"
 HOLD_FILE = rig_state.hold_file()   # run_queue.py reads it too
 EMBED, ROUTER = "http://127.0.0.1:8589/v1/models", "http://127.0.0.1:4000/health/liveliness"
@@ -81,9 +87,8 @@ LOAD_TIMEOUT_S = 960            # above healthCheckTimeout of the panel
 POLL_S = 2                      # how often pause looks at the run index
 AGENTS = {"claude": "CLAUDECODE", "codex": "CODEX_THREAD_ID", "qwen": "QWEN_CODE", "opencode": "OPENCODE"}  # the variable that each one sets
 NOTE_MAX, AGENT_MAX = 280, 24   # characters. The live page cuts a longer text
-CHARTS = ("reading", "writing", "memory")                   # the places of the live page that a note can point at.
-PARTS = ("mac", "track", "test", "measured")  # rig-live/reader.py has the same names. The result comes when the notes have ended
-TARGETS = f"question:<number>, chart:<{'|'.join(CHARTS)}>[@<minute>], phase:<id> or part:<{'|'.join(PARTS)}>"
+CHARTS = ("reading", "writing", "memory")                   # the charts of the live page that a note can point at.
+TARGETS = f"question:<number>, chart:<{'|'.join(CHARTS)}>[@<minute>], phase:<id> or part:<name>"
 EXIT_USAGE, EXIT_UNAVAILABLE, EXIT_NOT_NOW = 64, 69, 75
 
 
@@ -562,9 +567,9 @@ def target_of(text: str) -> dict:
         return {"kind": kind, "id": int(name)}
     if kind == "chart" and (found := re.fullmatch(rf"({'|'.join(CHARTS)})(?:@([0-9]{{1,6}}(?:\.[0-9]{{1,3}})?))?", name)):
         return {"kind": kind, "id": found[1], **({"minute": float(found[2])} if found[2] else {})}
-    if kind == "phase" and name or kind == "part" and name in PARTS:
+    if kind == "phase" and name or kind == "part" and name in places.PLACES:
         return {"kind": kind, "id": name}
-    raise Stop(EXIT_USAGE, f"not a place of the live page: {text!r}. Use {TARGETS}")
+    raise Stop(EXIT_USAGE, f"not a place of the live page: {text!r}. Use {TARGETS}. `rig places` lists them")
 
 
 def placed(at: dict, document: dict, step: dict, now: float) -> dict:
@@ -589,14 +594,49 @@ def placed(at: dict, document: dict, step: dict, now: float) -> dict:
     return place
 
 
-def note(campaign: str | None, agent: str, text: str, at: dict | None = None) -> None:
+def noted_campaign(campaign: str | None) -> str:
     hold = held()
     names = [campaign] if campaign else [hold["campaign"]] if hold else list(queues())
     if not names:
-        raise Stop(EXIT_NOT_NOW, "no campaign holds the rig or runs. To add a note to one that ended, use --campaign <campaign>")
+        raise Stop(EXIT_NOT_NOW, "no campaign holds the rig or runs. To use one that ended, give --campaign <campaign>")
     if len(names) > 1:
         raise Stop(EXIT_USAGE, f"give the campaign with --campaign. There are {', '.join(names)}")
-    name, logs = names[0], state.logs_of(names[0])
+    return names[0]
+
+
+def on_the_page(campaign: str) -> dict | None:
+    """What the live page has now: the first message of its stream of events. None: it does not answer."""
+    try:
+        with urllib.request.urlopen(f"{LIVE}/api/events?{urllib.parse.urlencode({'campaign': campaign})}", timeout=10) as answer:
+            for line in answer:
+                if line.startswith(b"data: "):
+                    return json.loads(line[6:])
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def show_places(campaign: str | None) -> None:
+    def table(rows):
+        for target, text in rows:
+            print(f"  {target:<20} {text}")
+
+    name = noted_campaign(campaign)
+    snapshot = on_the_page(name)
+    if snapshot:
+        now, later = places.lists(snapshot)
+        print(f"On the live page of {name} now. Point at one with rig note --at <target> \"<text>\"")
+        table(now)
+        print("\nNot on the page now. A note that points at one of these opens with no cursor")
+        table(later)
+        return
+    print(f"The live page does not answer on {LIVE}, so this list does not say what it shows now. The forms are {TARGETS}")
+    table((f"part:{place}", f"{what}. The page has it {when}") for place, (what, when) in places.PLACES.items())
+
+
+def note(campaign: str | None, agent: str, text: str, at: dict | None = None) -> None:
+    name = noted_campaign(campaign)
+    logs = state.logs_of(name)
     if not logs:
         raise Stop(EXIT_NOT_NOW, f"{name} has no run index yet, so the live page does not show it. Send the note after its first queue starts")
     try:
@@ -651,6 +691,7 @@ def main(argv: list[str] | None = None) -> int:
     command = commands.add_parser("resume")
     command.add_argument("campaign", nargs="?")
     command.add_argument("--yes", action="store_true", help="stop the running model without a question")
+    commands.add_parser("places", help="the places of the live page that a note can point at, and the ones that it shows now").add_argument("--campaign")
     command = commands.add_parser("note")
     command.add_argument("--agent", help="the name of the agent, when the command does not know it")
     command.add_argument("--campaign", help="default: the campaign that holds the rig")
@@ -689,6 +730,8 @@ def main(argv: list[str] | None = None) -> int:
             pause(args.campaign, args.word)
         elif args.command == "resume":
             resume(args.campaign, args.yes)
+        elif args.command == "places":
+            show_places(args.campaign)
         elif args.command == "note":
             note(args.campaign, args.agent, args.text, args.at)
         else:
