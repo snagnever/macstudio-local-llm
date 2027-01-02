@@ -5,7 +5,7 @@ add a line here and one in ELEMENTS of guide.js. A person can close a part or a 
 from __future__ import annotations
 
 TEST, PAUSE = "in a test", "in a pause between two tests"
-ALWAYS, QUESTIONS, LIVE = "always", "in a test with questions, until the next pause", "when the test shows its text live"
+ALWAYS, QUESTIONS, LIVE = "always", "in a test with questions or scenarios, until the next pause", "when the test shows its text live"
 
 # name: (what it is, when the page has it)
 ELEMENTS = {
@@ -28,9 +28,10 @@ ELEMENTS = {
     "requests": ("the drawing of the requests in the engine", "in a test, when the engine shows its progress"),
     "check": ("the check of the last answer", "after an answer, in a test with questions"),
     "answers": ("the map of the right and the wrong answers so far", "after two answers, in a test with questions"),
+    "scenario": ("the name of the last scenario that ended", "in a test with scenarios, after the first one"),
     "steps": ("the title of the time of one writing step, or of how far a change moves the predictions", "in a test that measures one of the two"),
     "track": ("the title of the phases, with how many ended", ALWAYS),
-    "test": ("the title of the questions", QUESTIONS),
+    "test": ("the title of the questions or of the scenarios", QUESTIONS),
     "score": ("the line with how many answers are right and wrong", QUESTIONS),
     "measured": ("the title of the tables with the speeds", "in a test of speed"),
     "recordings": ("the title of the recordings", "after the first test ends"),
@@ -38,10 +39,9 @@ ELEMENTS = {
 }
 
 
-def quality(step: dict) -> bool:
-    """A test with questions, as testAt() of index.html sees it. A scenario of another kind has no list of questions."""
-    kinds = {r.get("kind") for r in step["records"]}
-    return "question" in kinds or bool(step["questions"]) and "case" not in kinds
+def asked(step: dict) -> list[dict]:
+    """The records of the questions and of the scenarios that have a number. The others are only in a table."""
+    return [r for r in step["records"] if r.get("kind") in ("question", "case") and r.get("question") is not None]
 
 
 def shown(snapshot: dict) -> set[str]:
@@ -59,11 +59,12 @@ def shown(snapshot: dict) -> set[str]:
         found.update(pause=True, timer=True, last=pause.get("before"), next=pause.get("next"))
     elif step:
         records, live, check = step["records"], not step.get("ended") and step.get("live"), step.get("check")
-        kinds, asks = {r.get("kind") for r in records}, quality(step)
+        kinds, asks = {r.get("kind") for r in records}, bool(asked(step) or step["questions"] or step.get("skills"))
         thinking, answer = live["chars"] if live else (0, 0)
         found.update(text=live, thinking=thinking and not answer, answer=answer, requests=step.get("engine") or step["requests"], check=check,
                      answers=check and sum(r.get("kind") == "question" for r in records) > 1, test=asks, score=asks,
-                     measured=not asks or kinds - {"question"}, steps=kinds & {"profile", "predictions"},
+                     measured=not asks or len(asked(step)) < len(records), scenario=step.get("skills") and asked(step),
+                     steps=kinds & {"profile", "predictions"},
                      plan=step.get("plan") and situation.get("key") == "no_engine")
     return {name for name, on in found.items() if on}
 
@@ -85,9 +86,9 @@ def lists(snapshot: dict) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]
     now = [(f"part:{name}", what) for name, (what, _) in ELEMENTS.items() if name in on]
     later = [(f"part:{name}", f"{what}. The page has it {when}") for name, (what, when) in ELEMENTS.items() if name not in on]
     if "test" in on:
-        asked = [r for r in step["records"] if r.get("kind") == "question"]
-        wrong = ranges([r["question"] for r in asked if r.get("correct") is False and not r.get("failed")])
-        numbers = ranges([q["question"] for q in step["questions"]] + [r["question"] for r in asked])
+        done = asked(step)
+        wrong = ranges([r["question"] for r in done if r.get("correct") is False and not r.get("partial") and not r.get("failed")])
+        numbers = ranges([q["question"] for q in step["questions"]] + [n for _, own in step.get("skills") or [] for n in own] + [r["question"] for r in done])
         now.append(("question:<number>", f"{numbers}{f'. Wrong: {wrong}' if wrong else ''}"))
     if step and not (snapshot.get("situation") or {}).get("pause") and (step["speed"] or step["memory"]):
         minutes = ((step.get("ended") or snapshot["now"]) - step["started"]) / 60

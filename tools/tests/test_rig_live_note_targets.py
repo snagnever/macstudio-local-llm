@@ -71,6 +71,19 @@ def test_the_list_says_what_is_on_the_page_now():
     assert not set(now) & set(dict(later))
 
 
+def test_a_test_with_scenarios_has_them_as_questions():
+    case = {"kind": "case", "correct": True, "partial": False, "failed": False}
+    records = [{**case, "question": 1}, {**case, "question": 2, "correct": False}, {**case, "question": 3, "correct": False, "partial": True}]
+    step = {"records": records, "skills": [["Tools", [1, 2]], ["Safety", [3, 4]]], "scenario": {"question": 4}}
+    now = dict(note_targets.lists(snapshot(step))[0])
+    assert {"part:test", "part:score", "part:scenario"} <= set(now) and "part:measured" not in now
+    assert now["question:<number>"] == "1 to 4. Wrong: 2"
+    first = note_targets.shown(snapshot({**step, "records": []}))
+    assert "test" in first and "scenario" not in first  # its name comes when it ends
+    other = note_targets.shown(snapshot({"records": [{**case, "question": None}], "skills": []}))  # another test with tasks has only its table
+    assert "measured" in other and not other & {"test", "score", "scenario"}
+
+
 def test_the_list_in_a_pause_has_no_chart_and_no_question():
     now = dict(note_targets.lists(snapshot({"records": [answered(1)], "speed": [[NOW, 1, 2]]}, pausing()))[0])
     assert "part:timer" in now and not [name for name in now if name.startswith(("question", "chart"))]

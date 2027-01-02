@@ -112,7 +112,7 @@ rig note "The model does not fit in memory with a context of 128k. The test runs
 
   | Target | It points at | Example |
   |---|---|---|
-  | `question:<number>` | a question of the test that runs, or of the last one | `question:12` |
+  | `question:<number>` | a question or a scenario of the test that runs, or of the last one | `question:12` |
   | `chart:<chart>` | the value now in `reading`, `writing` or `memory` | `chart:writing` |
   | `chart:<chart>@<minute>` | the value at that minute of the test, as on the axis. A decimal is possible | `chart:writing@23` |
   | `phase:<id>` | a phase of the campaign that has a test, with its id in the queue file | `phase:speed-b` |

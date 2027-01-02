@@ -29,6 +29,7 @@ const guide = (() => {
     requests: () => $('lanes'),
     check: () => $('verdict-body'),
     answers: title('line'),
+    scenario: () => $('scene-name'),
     steps: title('steps'),
     track: title('track'),
     test: title('test'),
