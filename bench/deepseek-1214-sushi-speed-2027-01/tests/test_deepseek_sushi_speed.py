@@ -29,8 +29,8 @@ def writing(folder, arm, factor, swap=0.0):
                                            "decode_s": 1000 / (60 * factor * wobble)} for t in TEXTS for _ in range(2)], swap)
 
 
-def turns(folder, arm, starts, cold=186.0, append=44.0, tool=4.06):
-    for n in range(1, starts + 1):
+def turns(folder, arm, starts, cold=186.0, append=44.0, tool=4.06, first=1):
+    for n in range(first, first + starts):
         k = WOBBLE[n - 1]
         save(folder, f"{arm}-turn-{n}", [{"scenario": s, "finish_reason": "stop", "error": None, "correct": True, "ttft_ms": v * k * 1000}
                                          for s, v in (("cold", cold), ("identical", 0.1), ("append", append), ("tool_turn", tool))])
@@ -68,6 +68,14 @@ def test_code_stage(tmp_path):
     turns(tmp_path, "built", 3)
     turns(tmp_path, "ahead", 3, tool=3.2)
     assert decide.stage("code", tmp_path)["passed"] == ["block", "ahead"]
+
+
+def test_the_kernels_stage_reads_its_own_base(tmp_path):
+    turns(tmp_path, "base", 2, tool=9.0)
+    turns(tmp_path, "base", 2, first=3)
+    turns(tmp_path, "index", 2, tool=3.7)
+    turns(tmp_path, "rows", 2, tool=4.0)
+    assert decide.stage("kernels", tmp_path)["passed"] == ["index"]
 
 
 def test_an_arm_with_a_missing_start_is_incomplete_and_the_others_keep_their_result(tmp_path):
@@ -117,6 +125,7 @@ def test_usage(args):
 def test_the_queues_have_the_starts_that_the_rules_read():
     lines = [line.split() for path in SCRIPTS.glob("queue-*.txt") for line in path.read_text().splitlines() if line and not line.startswith("#")]
     have = {f"{arm}-{test}-{n}" for _, _, _, _, arm, test, n in lines}
-    want = {f"{arm}-{test}-{n}" for base, tests in decide.STAGES.values() for test, (starts, arms) in tests.items()
+    want = {f"{arm}-{test}-{n + (decide.FIRST_BASE.get(stage, 1) - 1 if arm == base else 0)}"
+            for stage, (base, tests) in decide.STAGES.items() for test, (starts, arms) in tests.items()
             for arm in (base, *arms) if arm not in LEFT_AFTER_SMOKE for n in range(1, starts + 1)} | {f"{arm}-smoke-1" for arm in decide.SMOKE}
     assert want <= have

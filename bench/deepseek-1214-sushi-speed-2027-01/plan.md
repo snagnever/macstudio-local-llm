@@ -67,7 +67,7 @@ Sushi lê o prompt inteiro de novo em cada uma (41 s no registro).
 
 ## Reading and rule (fixed before the run)
 
-`python3 scripts/decide.py <smoke|settings|code>` aplica a regra.
+`python3 scripts/decide.py <smoke|settings|code|kernels>` aplica a regra.
 
 - **Statistic:** razão com IC de 95%, de `tools/bench/stats.py`. A escrita tem dois intervalos: entre os 8 textos e entre os starts.
 - **Noise:** a espera pelo primeiro token variou cerca de 1% entre dois starts iguais. O ruído da escrita no Sushi não foi medido com este teste. No
@@ -86,6 +86,19 @@ Sushi lê o prompt inteiro de novo em cada uma (41 s no registro).
 - **Combinação:** ela é proposta ao usuário se passar na mesma regra, contra `base`. Com um só braço aprovado, a fila 3 não roda.
 - **Um patch só roda** depois de passar nos testes do Sushi no MacBook.
 - **Se os patches não estiverem prontos** no fim da fila 1, o rig volta para a fila 5 da campanha de origem, e as filas 2 e 3 esperam.
+
+## Queue 4: the agent turn of `index` and `rows`
+
+Added on 2027-01-02, after the results of queues 1 and 2. The two settings change GPU kernels that also read the prompt, and queue 1 measured them in writing only.
+
+- **Arms:** `base` (starts 3 and 4), `index` and `rows` (starts 1 and 2), in the order base, index, rows, rows, index, base. The new starts of `base` are the reference, so
+  the three arms run in the same hour.
+- **Test:** `cache_probe.py` at 128K, as in queue 1. `queue-4-kernels-turn.txt`, about 45 minutes.
+- **Rule, fixed before the run:** the rule of the turn in the table above. An arm passes with a wait of `tool_turn` ≤ 0.95x, swap Δ ≤ 0.5 GB and wired ≤ 118 GB.
+  `python3 scripts/decide.py kernels` applies it. `cold` and `append` are reported with their intervals, with no limit.
+- **After the run:** an arm that passes is reported to the user. No combination runs.
+- **Also reported:** the calculated turn, with the writing speed that queue 1 measured for each arm.
+- **Place:** between queue 5 and queue 6 of deepseek-1214-sushi-2026-12, agreed with its session.
 
 ## Limits of the test
 
@@ -123,6 +136,7 @@ Sushi lê o prompt inteiro de novo em cada uma (41 s no registro).
 | The order: after queue 4 and before queue 5 of the other campaign | 2027-01-02 | "Velocidade antes" |
 | The design and the execution: the arms, the rule, up to 10 h of the rig with no driver and no embeddings, 4.8 GB of the draft on the rig, 54 MB of Zig 0.17.1 on the MacBook, the build, its install in a new folder on the rig, commit, push and pull request | 2027-01-02 | "Aprovo, pode começar" |
 | The run by a linked session on the rig | 2027-01-02 | "faça isso com um subagente claude no rig, opus 5.6 high" |
+| The estimate of the turn in the summary, and queue 4 | 2027-01-02 | "sim, acrescente ao resumo e rode o teste a 128K" |
 
 **Not approved:** `sudo`, a change in Docker, a change of slot, a pull request or a comment in the repository of Sushi.
 
@@ -149,3 +163,4 @@ Sushi lê o prompt inteiro de novo em cada uma (41 s no registro).
 - [x] **3. Patches** and the build, then queue 2
 - [x] **4. Combination**, queue 3: não rodou, porque só um braço passou (`cp16`). Ver [results/summary.md](results/summary.md)
 - [x] **5. Close:** `results/summary.md`, the weights and `campaign.py close`
+- [ ] **6. Queue 4:** the agent turn of `index` and `rows`, then close again

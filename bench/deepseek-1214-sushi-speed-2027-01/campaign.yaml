@@ -1,7 +1,7 @@
 id: deepseek-1214-sushi-speed-2027-01
 short_title: DeepSeek-V4.1-Flash-1214 speed on Sushi
 title: 'DeepSeek-V4.1-Flash-1214 on Sushi 2.0.0: six changes for a faster answer'
-status: done
+status: running
 track: runtime
 topics:
 - speed

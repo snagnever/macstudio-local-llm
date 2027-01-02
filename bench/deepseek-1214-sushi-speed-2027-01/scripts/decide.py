@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The rules of plan.md. Python 3.9 (the rig's) and no dependency.
 
-usage: decide.py <smoke|settings|code>    writes results/decision-<stage>.json and prints it
+usage: decide.py <smoke|settings|code|kernels>    writes results/decision-<stage>.json and prints it
 Exit 0 the stage has its result, 1 the smoke failed, 66 a result is missing or not valid. An arm with such a result is in "incomplete"
 and does not pass; the other arms keep their result. Without the base there is no result at all.
 """
@@ -25,7 +25,10 @@ REPLIES, CONTEXT = 16, 32768
 GO, STOP, MISSING = 0, 1, 66
 # stage: (base, {test: (starts, arms against the base)})
 STAGES = {"settings": ("base", {"write": (4, ("index", "rows", "mem100")), "turn": (2, ("mem100", "cp16", "cp8"))}),
-          "code": ("built", {"write": (4, ("block", "draft8")), "turn": (3, ("ahead",))})}
+          "code": ("built", {"write": (4, ("block", "draft8")), "turn": (3, ("ahead",))}),
+          "kernels": ("base", {"turn": (2, ("index", "rows"))})}
+# Queue 4 ran after the others, so its base has starts of its own: 3 and 4.
+FIRST_BASE = {"kernels": 3}
 SMOKE = ("base", "index", "rows", "mem100", "cp8")
 
 
@@ -104,8 +107,9 @@ def stage(name: str, results: Path = RESULTS) -> dict:
         sides, broken = {}, {}
         for arm in (base, *arms):
             try:
-                names = [f"{arm}-{test}-{n}" for n in range(1, starts + 1)]
-                side, problems = [get(results, name) for name in names], [p for name in names for p in memory(results, name)]
+                first = FIRST_BASE.get(name, 1) if arm == base else 1
+                names = [f"{arm}-{test}-{n}" for n in range(first, first + starts)]
+                side, problems = [get(results, n) for n in names], [p for n in names for p in memory(results, n)]
             except Missing as missing:
                 if arm == base:
                     raise

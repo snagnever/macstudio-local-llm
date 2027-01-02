@@ -1,0 +1,14 @@
+# Added on 2027-01-02, after the first summary: queue 1 measured these two settings in writing only. Then: decide.py kernels
+#: turn3 | Agent turn at 128K, 2 kernel settings
+#: turn3 base-3 | standard configuration: agent turn at 128K, start 3
+#: turn3 index-1 | faster index kernel: agent turn at 128K, start 1
+#: turn3 rows-1 | matrix kernels from 2 rows: agent turn at 128K, start 1
+#: turn3 rows-2 | matrix kernels from 2 rows: agent turn at 128K, start 2
+#: turn3 index-2 | faster index kernel: agent turn at 128K, start 2
+#: turn3 base-4 | standard configuration: agent turn at 128K, start 4
+turn3 base-3 bash scripts/run-arm.sh base turn 3
+turn3 index-1 bash scripts/run-arm.sh index turn 1
+turn3 rows-1 bash scripts/run-arm.sh rows turn 1
+turn3 rows-2 bash scripts/run-arm.sh rows turn 2
+turn3 index-2 bash scripts/run-arm.sh index turn 2
+turn3 base-4 bash scripts/run-arm.sh base turn 4

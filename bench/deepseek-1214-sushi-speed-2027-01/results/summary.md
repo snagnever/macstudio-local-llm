@@ -76,6 +76,24 @@ Time to the first token, in seconds, for each start. All the keys in the prompts
 - The gain of a closer restore point depends on where the prompt changes. This test has one position only.
 - After a tool result, the cache already has all the old tokens, so the restore points change nothing there (1.003x with 16K and 0.961x with 8K, both within noise).
 
+## Total time of a turn (an estimate)
+
+The limits of the plan are on the wait or on the writing speed, and each change ran only one of the two tests. So no change has a measured time for a whole turn.
+This table calculates it as the repository defines `T_turn`: the time to the first token at 128K plus 512 tokens of writing. **The writing part is not a measure of these
+three changes:** it is the speed of the reference at 32K, 51.75 tokens/s (9.9 s).
+
+| Situation | Change | Reference | With the change | Ratio |
+|---|---|---|---|---|
+| After a tool result | Experts read ahead (`ahead`) | 14.0 s | 13.8 s | 0.99x |
+| After a tool result | Restore point every 16K (`cp16`) | 14.0 s | 14.0 s | 1.00x |
+| Change near the end of the prompt | Restore point every 16K (`cp16`) | 54.3 s | 29.7 s | 0.55x |
+| Change near the end of the prompt | Restore point every 8K (`cp8`) | 54.3 s | 17.7 s | 0.33x |
+| First read of the prompt | Restore point every 16K (`cp16`) | 195.8 s | 198.9 s | 1.02x |
+| First read of the prompt | Restore point every 8K (`cp8`) | 195.8 s | 205.3 s | 1.05x |
+
+**Gap:** `index` and `rows` change kernels that also read the prompt, and the first three queues measured them in writing only. Queue 4 measures their agent turn at 128K
+([plan](../plan.md#queue-4-the-agent-turn-of-index-and-rows)). `block` and `draft8` act only while the model writes, so their wait was not tested.
+
 ## What ran differently from the plan
 
 - **The 100 GiB budget left after the smoke test.** The swap grew by 0.53 GB, and the limit is 0.5 GB. Wired memory reached 108.67 GB, with 5.0 GB free. Its smoke was not
