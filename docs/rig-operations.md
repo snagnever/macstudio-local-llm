@@ -36,7 +36,7 @@ for all.
 | `rig pause [--line \| --now]` | lend the rig of the running campaign to a person ([below](#use-the-rig-during-a-campaign)) |
 | `rig resume` | give the rig back to that campaign |
 | `rig note "<text>"` | show a note of the agent on the live page ([below](#the-notes-of-the-agent)) |
-| `rig places` | list what the live page shows now, as targets for a note ([below](#point-at-a-place-of-the-page)) |
+| `rig note --targets` | list what the live page shows now, and the target of each element for a note ([below](#point-at-a-place-of-the-page)) |
 
 - `load`, `unload`, `hold` and `resume` ask before they stop a running model. `--yes` answers that question.
 - `load` and `unload` refuse to act, also with `--yes`, while a campaign holds the rig or runs, or while a model server runs that
@@ -116,9 +116,9 @@ rig note "The model does not fit in memory with a context of 128k. The test runs
   | `chart:<chart>` | the value now in `reading`, `writing` or `memory` | `chart:writing` |
   | `chart:<chart>@<minute>` | the value at that minute of the test, as on the axis. A decimal is possible | `chart:writing@23` |
   | `phase:<id>` | a phase of the campaign that has a test, with its id in the queue file | `phase:speed-b` |
-  | `part:<name>` | another element of the page: the timer of a pause, the temperature, the answer that the model writes, a title. `rig places` lists them | `part:timer` |
+  | `part:<name>` | another element of the page: the timer of a pause, the temperature, the answer that the model writes, a title. `rig note --targets` lists them | `part:timer` |
 
-  - **What is on the page now:** `rig places`. It lists the elements with their targets, the numbers of the questions with the wrong ones, the minutes of the charts and
+  - **What is on the page now:** `rig note --targets`. It lists the elements with their targets, the numbers of the questions with the wrong ones, the minutes of the charts and
     the phases. Run it before you point: you do not need a browser, and it sends nothing to the model. A person can close a part in their browser, so the list is what the page
     shows at first.
   - **How often:** point each time that a moment of the table has a place. During a test, look for something to show each time that you check the queue, and send

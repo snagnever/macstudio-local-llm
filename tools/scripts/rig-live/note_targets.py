@@ -1,14 +1,14 @@
-"""The places of the live page that a note of the agent can point at with `rig note --at part:<name>`, and the ones that the page shows now.
+"""The elements of the live page that a note of the agent can point at with `rig note --at part:<name>`, and the ones that the page shows now.
 
-The service and the command rig.py use this list. guide.js has the same names, with the node of each one: a test compares the two. To add a place,
-add a line here and one in PLACES of guide.js. A person can close a part or a sensor in the browser, so "now" is what the page shows at first."""
+The service and the command rig.py use this list. guide.js has the same names, with the node of each one: a test compares the two. To add an element,
+add a line here and one in ELEMENTS of guide.js. A person can close a part or a sensor in the browser, so "now" is what the page shows at first."""
 from __future__ import annotations
 
 TEST, PAUSE = "in a test", "in a pause between two tests"
 ALWAYS, QUESTIONS, LIVE = "always", "in a test with questions, until the next pause", "when the test shows its text live"
 
 # name: (what it is, when the page has it)
-PLACES = {
+ELEMENTS = {
     "goal": ("the question of the campaign, at the top", ALWAYS),
     "about": ("the text below it, about the campaign", ALWAYS),
     "rivals": ("the button that compares the models or engines", "when the campaign compares two or more"),
@@ -82,8 +82,8 @@ def ranges(numbers: list[int]) -> str:
 def lists(snapshot: dict) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     """(target, text) of what the page shows now, and of the other parts with the time when it has them."""
     on, step = shown(snapshot), snapshot.get("step")
-    now = [(f"part:{name}", what) for name, (what, _) in PLACES.items() if name in on]
-    later = [(f"part:{name}", f"{what}. The page has it {when}") for name, (what, when) in PLACES.items() if name not in on]
+    now = [(f"part:{name}", what) for name, (what, _) in ELEMENTS.items() if name in on]
+    later = [(f"part:{name}", f"{what}. The page has it {when}") for name, (what, when) in ELEMENTS.items() if name not in on]
     if "test" in on:
         asked = [r for r in step["records"] if r.get("kind") == "question"]
         wrong = ranges([r["question"] for r in asked if r.get("correct") is False and not r.get("failed")])

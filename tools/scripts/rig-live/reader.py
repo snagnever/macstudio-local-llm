@@ -27,7 +27,7 @@ from statistics import fmean, median
 from typing import Callable, ContextManager, Iterator, Optional
 
 from catalog import CLOSED, WAITS, Catalog, result_of
-from places import PLACES
+from note_targets import ELEMENTS
 
 try:
     import state  # install.sh puts it, energy.py, queue_file.py and stats.py beside this file
@@ -1779,7 +1779,7 @@ def aim(value: object) -> Optional[dict]:
         return place if known and isinstance(place["step"], str) and cut(place["step"]) == place["step"] and None not in place.values() else None
     if kind == "phase":
         return place if isinstance(name, str) and name and cut(name) == name else None
-    return place if kind == "part" and isinstance(name, str) and name in PLACES else None
+    return place if kind == "part" and isinstance(name, str) and name in ELEMENTS else None
 
 
 class Notes:

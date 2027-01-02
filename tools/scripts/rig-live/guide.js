@@ -8,8 +8,8 @@ const guide = (() => {
   const CHARTS = ['reading', 'writing', 'memory'];  // in the order of `charts`
   const inside = (id, path) => () => $(id).querySelector(path), title = id => inside(id, 'h2');
   const sensor = id => () => $('pause').hidden ? $('mac').querySelector(`.of-${id} .big`) : $('pause').querySelector(`.is-now .of-${id}`);
-  /* The node of each `part:`. places.py has the same names, with what each one is. */
-  const PLACES = {
+  /* The node of each `part:`. note_targets.py has the same names, with what each one is. */
+  const ELEMENTS = {
     goal: () => $('ask'),
     about: () => $('about'),
     rivals: () => $('rival-open'),
@@ -39,7 +39,7 @@ const guide = (() => {
   };
   const WHOLE = ['thinking', 'answer', 'requests', 'check'];  // a part with its own frame: the mark goes around it and not around its words
   function nodeOf(id) {
-    const node = Object.hasOwn(PLACES, id) ? PLACES[id]() : null;
+    const node = Object.hasOwn(ELEMENTS, id) ? ELEMENTS[id]() : null;
     return node?.getClientRects().length ? node : null;  // a node that the page does not show has no place
   }
   const RING = 34, LEFT = 9, RIGHT = 11;  // px: the circle on a chart, and what stays free at the two sides of the screen

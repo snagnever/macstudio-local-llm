@@ -15,7 +15,7 @@ usage: rig.py status                  the model that runs, who started it, campa
        rig.py resume [<campaign>] [--yes]  give the rig back: stop the model of the panel, lock it, and the queue goes on
        rig.py note [--agent <name>] [--campaign <campaign>] [--at <target>] "<text>"   show a note of the agent that runs the
                                       campaign on the live page. --at points at a place of the page
-       rig.py places [--campaign <campaign>]   what the live page shows now, as the targets of --at
+       rig.py note --targets [--campaign <campaign>]   list what the live page shows now, with the target of each element for --at
 
 It is a client of the model panel (rig-panel/), so the page and this command always show the same model, and the slots come
 from the config.yaml of the panel. On a machine without the key of the panel, the command runs on the rig over SSH.
@@ -45,7 +45,7 @@ note --at makes a cursor of the agent go to one place of the page and mark it. T
   chart:<reading|writing|memory>       the value of a chart now. With @<minute>, the value at that minute of the test: chart:writing@23
   phase:<id>                           a phase of the campaign, with its id in the queue file
   part:<name>                          another element of the page, such as part:timer, the time that is left of a pause
-places lists the names, and says which ones are on the page now. It asks the service of the page and reads nothing from the model.
+note --targets lists the names, and says which ones are on the page now. It writes no note. It asks the service of the page and reads nothing from the model.
 The command refuses a target that the run index does not have. It does not know the questions: when the page has no such question, the
 note opens with no cursor.
 
@@ -74,7 +74,7 @@ import recordings  # noqa: E402
 import rig_state  # noqa: E402
 import state  # noqa: E402
 sys.path.append(str(Path(__file__).resolve().parent / "rig-live"))
-import places  # noqa: E402
+import note_targets  # noqa: E402
 
 PANEL = "http://127.0.0.1:4002"
 LIVE = "http://127.0.0.1:4003"
@@ -567,9 +567,9 @@ def target_of(text: str) -> dict:
         return {"kind": kind, "id": int(name)}
     if kind == "chart" and (found := re.fullmatch(rf"({'|'.join(CHARTS)})(?:@([0-9]{{1,6}}(?:\.[0-9]{{1,3}})?))?", name)):
         return {"kind": kind, "id": found[1], **({"minute": float(found[2])} if found[2] else {})}
-    if kind == "phase" and name or kind == "part" and name in places.PLACES:
+    if kind == "phase" and name or kind == "part" and name in note_targets.ELEMENTS:
         return {"kind": kind, "id": name}
-    raise Stop(EXIT_USAGE, f"not a place of the live page: {text!r}. Use {TARGETS}. `rig places` lists them")
+    raise Stop(EXIT_USAGE, f"not a place of the live page: {text!r}. Use {TARGETS}. `rig note --targets` lists them")
 
 
 def placed(at: dict, document: dict, step: dict, now: float) -> dict:
@@ -616,7 +616,7 @@ def on_the_page(campaign: str) -> dict | None:
     return None
 
 
-def show_places(campaign: str | None) -> None:
+def show_targets(campaign: str | None) -> None:
     def table(rows):
         for target, text in rows:
             print(f"  {target:<20} {text}")
@@ -624,14 +624,14 @@ def show_places(campaign: str | None) -> None:
     name = noted_campaign(campaign)
     snapshot = on_the_page(name)
     if snapshot:
-        now, later = places.lists(snapshot)
+        now, later = note_targets.lists(snapshot)
         print(f"On the live page of {name} now. Point at one with rig note --at <target> \"<text>\"")
         table(now)
         print("\nNot on the page now. A note that points at one of these opens with no cursor")
         table(later)
         return
     print(f"The live page does not answer on {LIVE}, so this list does not say what it shows now. The forms are {TARGETS}")
-    table((f"part:{place}", f"{what}. The page has it {when}") for place, (what, when) in places.PLACES.items())
+    table((f"part:{name}", f"{what}. The page has it {when}") for name, (what, when) in note_targets.ELEMENTS.items())
 
 
 def note(campaign: str | None, agent: str, text: str, at: dict | None = None) -> None:
@@ -691,14 +691,17 @@ def main(argv: list[str] | None = None) -> int:
     command = commands.add_parser("resume")
     command.add_argument("campaign", nargs="?")
     command.add_argument("--yes", action="store_true", help="stop the running model without a question")
-    commands.add_parser("places", help="the places of the live page that a note can point at, and the ones that it shows now").add_argument("--campaign")
     command = commands.add_parser("note")
     command.add_argument("--agent", help="the name of the agent, when the command does not know it")
     command.add_argument("--campaign", help="default: the campaign that holds the rig")
     command.add_argument("--at", metavar="TARGET", help=f"point at a place of the page: {TARGETS}")
-    command.add_argument("text")
+    command.add_argument("--targets", action="store_true", help="write no note: list what the live page shows now, with the target of each element")
+    command.add_argument("text", nargs="?")
     args = parser.parse_args(arguments)
-    if args.command == "note":
+    if args.command == "note" and (args.targets == (args.text is not None) or args.targets and args.at is not None):
+        print("rig: give a note its text, or use --targets alone to list what it can point at", file=sys.stderr)
+        return EXIT_USAGE
+    if args.command == "note" and not args.targets:
         try:
             args.text, agent = note_text(args.text), agent_of(args.agent)
             args.at = None if args.at is None else target_of(args.at)
@@ -730,8 +733,8 @@ def main(argv: list[str] | None = None) -> int:
             pause(args.campaign, args.word)
         elif args.command == "resume":
             resume(args.campaign, args.yes)
-        elif args.command == "places":
-            show_places(args.campaign)
+        elif args.command == "note" and args.targets:
+            show_targets(args.campaign)
         elif args.command == "note":
             note(args.campaign, args.agent, args.text, args.at)
         else:

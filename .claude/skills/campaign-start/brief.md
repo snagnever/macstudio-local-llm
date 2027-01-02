@@ -42,12 +42,13 @@ end of each queue, and with the verdict before campaign.py close. In a pause, gi
 behind them, and name no winner. At most 280 characters, in English, for a person who does not know the project. Name the model or the
 engine, and write no "I", no path and no name of a person. A note that fails does not stop the campaign.
 
-POINT AT THE PAGE: give a note a place with --at, before the text, each time that there is one. rig places lists what the page shows now,
-with the target of each element. Use part:track at the start, part:timer in a long pause between two tests, phase:<id> for a failure, a
-decision, the end of a queue or the verdict, part:test in a pause of a quality test. During a test of more than 30 minutes, send 1 to 3
-notes about something that a person can see: question:12 for an empty, cut or surprising answer, chart:writing@23 for a change of speed
-or memory (the minute of the test). At least 10 minutes between two, and none when nothing is worth a look. Read only files for it. Say a
-cause only when a file shows it. The text must be clear without the cursor. Rules: docs/rig-operations.md, "The notes of the agent".
+POINT AT THE PAGE: give a note a place with --at, before the text, each time that there is one. rig note --targets lists what the page
+shows now, with the target of each element. Use part:track at the start, part:timer in a long pause between two tests, phase:<id> for a
+failure, a decision, the end of a queue or the verdict, part:test in a pause of a quality test. During a test of more than 30 minutes,
+send 1 to 3 notes about something that a person can see: question:12 for an empty, cut or surprising answer, chart:writing@23 for a
+change of speed or memory (the minute of the test). At least 10 minutes between two, and none when nothing is worth a look. Read only
+files for it. Say a cause only when a file shows it. The text must be clear without the cursor. Rules: docs/rig-operations.md, "The notes
+of the agent".
 
 LIMITS: only this worktree. No push and no pull request. Change nothing in ~/rig-drivers/. Raw logs stay in logs/. The repository is
 public: no key, no password, no e-mail address and no tailnet name.

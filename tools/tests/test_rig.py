@@ -881,7 +881,7 @@ def test_a_wrong_target_says_the_right_ones(rig, noted, capsys):
     aimed(noted)
     assert rig.main(["note", "--agent", "claude", "--at", "word:x", "Look."]) == 64
     said = capsys.readouterr().err
-    for form in ("question:<number>", "chart:<reading|writing|memory>[@<minute>]", "phase:<id>", "part:<name>", "rig places"):
+    for form in ("question:<number>", "chart:<reading|writing|memory>[@<minute>]", "phase:<id>", "part:<name>", "rig note --targets"):
         assert form in said
     assert rig.main(["note", "--agent", "claude", "--at", "phase:gone", "Look."]) == 64
     assert "p1" in (said := capsys.readouterr().err) and "p2" not in said
@@ -921,18 +921,24 @@ def live_page(rig, monkeypatch):
     page.shutdown()
 
 
-def test_places_lists_what_the_page_shows_now(rig, noted, live_page, capsys):
-    assert rig.main(["places"]) == 0
+def test_the_targets_are_what_the_page_shows_now(rig, noted, live_page, capsys):
+    assert rig.main(["note", "--targets"]) == 0
     now, later = capsys.readouterr().out.split("\nNot on the page now")
     assert live_page == ["/api/events?campaign=alpha"]
     assert "alpha" in now and "part:timer" in now and "part:test" in later and "part:timer" not in later
 
 
-def test_places_lists_all_the_names_when_the_page_does_not_answer(rig, noted, capsys, monkeypatch):
+def test_the_targets_have_all_the_names_when_the_page_does_not_answer(rig, noted, capsys, monkeypatch):
     monkeypatch.setattr(rig, "LIVE", "http://127.0.0.1:9")
-    assert rig.main(["places"]) == 0
+    assert rig.main(["note", "--targets"]) == 0
     said = capsys.readouterr().out
     assert "does not answer" in said and "part:timer" in said and "part:test" in said and "question:<number>" in said
+
+
+@pytest.mark.parametrize("words", [[], ["--targets", "Look."], ["--targets", "--at", "part:timer"]])
+def test_a_note_has_a_text_or_asks_for_the_targets(rig, noted, capsys, words):
+    assert rig.main(["note", "--agent", "claude", *words]) == 64
+    assert not noted.file.exists() and "--targets" in capsys.readouterr().err
 
 
 def test_a_note_with_no_target_has_no_field_for_it(rig, noted):

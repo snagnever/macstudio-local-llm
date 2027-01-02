@@ -1,4 +1,4 @@
-"""The places of the live page that a note can point at: their names, and which ones the page shows now."""
+"""The elements of the live page that a note can point at: their names, and which ones the page shows now."""
 from __future__ import annotations
 
 import re
@@ -7,7 +7,7 @@ from pathlib import Path
 
 LIVE = Path(__file__).resolve().parents[1] / "scripts/rig-live"
 sys.path.append(str(LIVE))
-import places  # noqa: E402
+import note_targets  # noqa: E402
 
 NOW = 1_000_000.0
 
@@ -26,43 +26,43 @@ def answered(number, correct=True):
     return {"kind": "question", "question": number, "correct": correct, "failed": False}
 
 
-def test_each_place_says_what_it_is_and_when_the_page_has_it():
-    for name, (what, when) in places.PLACES.items():
+def test_each_element_says_what_it_is_and_when_the_page_has_it():
+    for name, (what, when) in note_targets.ELEMENTS.items():
         assert re.fullmatch(r"[a-z]+", name) and what and when
 
 
-def test_the_page_finds_each_place_that_the_command_writes():
-    """places.py and guide.js run apart, so each one has the names."""
-    block = re.search(r"const PLACES = \{(.*?)\n  \};", (LIVE / "guide.js").read_text(encoding="utf-8"), re.S)[1]
-    assert set(re.findall(r"^    ([a-z]+):", block, re.M)) == set(places.PLACES)
+def test_the_page_finds_each_element_that_the_command_writes():
+    """note_targets.py and guide.js run apart, so each one has the names."""
+    block = re.search(r"const ELEMENTS = \{(.*?)\n  \};", (LIVE / "guide.js").read_text(encoding="utf-8"), re.S)[1]
+    assert set(re.findall(r"^    ([a-z]+):", block, re.M)) == set(note_targets.ELEMENTS)
 
 
 def test_a_pause_has_its_timer_and_no_part_of_a_test():
-    found = places.shown(snapshot({"records": [answered(1)], "speed": [[NOW, 1, 2]]}, pausing(), mac=[[NOW, 50, 0, 1, 20, 9, 30]]))
+    found = note_targets.shown(snapshot({"records": [answered(1)], "speed": [[NOW, 1, 2]]}, pausing(), mac=[[NOW, 50, 0, 1, 20, 9, 30]]))
     assert {"pause", "timer", "last", "next", "temperature", "power", "track", "now"} <= found
     assert not found & {"mac", "gpu", "test", "score", "measured", "requests", "check"}
-    assert not {"last", "next"} & places.shown(snapshot({}, pausing(None, None)))
+    assert not {"last", "next"} & note_targets.shown(snapshot({}, pausing(None, None)))
 
 
 def test_a_quality_test_has_its_text_and_its_questions():
     live = {"question": 3, "chars": [40, 0]}
-    found = places.shown(snapshot({"records": [answered(1), answered(2, False)], "live": live, "engine": True, "check": {"question": 2}}, mac=[[NOW, 50, 0, 1, 20, 9, 30]]))
+    found = note_targets.shown(snapshot({"records": [answered(1), answered(2, False)], "live": live, "engine": True, "check": {"question": 2}}, mac=[[NOW, 50, 0, 1, 20, 9, 30]]))
     assert {"test", "score", "text", "thinking", "requests", "check", "answers", "mac", "gpu"} <= found
     assert not found & {"answer", "timer", "pause", "plan", "measured"}
-    writes = places.shown(snapshot({"live": {**live, "chars": [40, 9]}}))
+    writes = note_targets.shown(snapshot({"live": {**live, "chars": [40, 9]}}))
     assert "answer" in writes and "thinking" not in writes  # the answer takes its place
 
 
 def test_a_page_with_no_test_has_only_the_parts_of_the_campaign():
-    assert places.shown(snapshot()) == {"goal", "about", "now", "track"}
-    assert {"rivals", "tech"} <= places.shown(snapshot(compares=[1, 2], technical={"computer": {}}))
+    assert note_targets.shown(snapshot()) == {"goal", "about", "now", "track"}
+    assert {"rivals", "tech"} <= note_targets.shown(snapshot(compares=[1, 2], technical={"computer": {}}))
 
 
 def test_the_list_says_what_is_on_the_page_now():
     records = [answered(n, n not in (2, 5)) for n in range(1, 8)]
     step = {"id": "q1", "records": records, "questions": [{"question": n} for n in [*range(1, 11), 15]], "speed": [[NOW, 1, 2]], "memory": [[NOW, 3]]}
     campaign = {"phases": [{"id": "p1", "title": "Speed"}, {"id": "p2", "title": "Not used"}], "steps": [{"id": "q1", "phase": "p1"}]}
-    now, later = places.lists(snapshot(step, **campaign))
+    now, later = note_targets.lists(snapshot(step, **campaign))
     now = dict(now)
     assert now["phase:p1"] == "Speed" and "phase:p2" not in now
     assert now["question:<number>"] == "1 to 10, 15. Wrong: 2, 5"
@@ -72,5 +72,5 @@ def test_the_list_says_what_is_on_the_page_now():
 
 
 def test_the_list_in_a_pause_has_no_chart_and_no_question():
-    now = dict(places.lists(snapshot({"records": [answered(1)], "speed": [[NOW, 1, 2]]}, pausing()))[0])
+    now = dict(note_targets.lists(snapshot({"records": [answered(1)], "speed": [[NOW, 1, 2]]}, pausing()))[0])
     assert "part:timer" in now and not [name for name in now if name.startswith(("question", "chart"))]

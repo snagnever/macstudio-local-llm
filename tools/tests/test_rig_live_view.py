@@ -2021,7 +2021,7 @@ def test_a_wrong_target_does_not_lose_the_note(campaign, at):
 
 
 def test_the_page_knows_each_chart_that_the_command_writes():
-    """rig.py and reader.py run apart, so each one has the names. Both read the names of the parts from places.py."""
+    """rig.py and reader.py run apart, so each one has the names. Both read the names of the elements from note_targets.py."""
     source = (Path(reader.__file__).parents[1] / "rig.py").read_text()
     assert re.search(r"^CHARTS = (\(.*?\))", source, re.M)[1].replace('"', "'") == repr(reader.NOTE_CHARTS)
 
