@@ -26,6 +26,7 @@ from functools import lru_cache
 from statistics import fmean, median
 from typing import Callable, ContextManager, Iterator, Optional
 
+import scenarios
 from catalog import CLOSED, WAITS, Catalog, result_of
 
 try:
@@ -316,12 +317,15 @@ def record_of(row: dict) -> Optional[dict]:
                 "of": number(row.get("question_of")), "time_s": number(row.get("elapsed_s")), "write_tps": number(row.get("tok_s")),
                 "correct": correct if isinstance(correct, bool) else None, "cut": row.get("finish_reason") == "length",
                 "empty": empty(row), "thinking": thinking_of(row), **common}
-    if row.get("case_id") is not None:  # a scenario of tool-eval-bench, without its texts
+    if row.get("case_id") is not None:  # a scenario of tool-eval-bench, without its texts, or a task of another test
         correct = row.get("correct")
+        at = scenarios.number_of(row["case_id"]) if row.get("benchmark") == "tool-eval-bench" else None
+        more = {} if at is None else {"question": at, "name": cut(row.get("title") or scenarios.title_in(row.get("raw_response")), 120),
+                                      "skill": scenarios.skill_of(row.get("category")), "calls": scenarios.calls_in(row.get("raw_response"))}
         return {"kind": "case", "test": name_of(row.get("benchmark"), r"[\w.-]{1,40}"), "case": name_of(row["case_id"], r"[\w.-]{1,40}"),
                 "of": number(row.get("case_of")),
                 "time_s": number(row.get("elapsed_s")), "turns": number(row.get("turns")),
-                "correct": correct if isinstance(correct, bool) else None, "partial": row.get("status") == "partial", **common}
+                "correct": correct if isinstance(correct, bool) else None, "partial": row.get("status") == "partial", **more, **common}
     return None
 
 
@@ -1035,13 +1039,27 @@ def has_data(path: Optional[Path]) -> bool:
         return False
 
 
-def scenarios_in(rows: list[dict], step: dict) -> list[dict]:
-    """The results of the scenarios in the log of tool_eval.py, in the format of its records. They have no tokens and no turns, and do
-    not tell a failed server from a wrong answer. The log of an older tool_eval.py has no time either."""
+def scenarios_in(rows: list[dict], step: dict, began: Optional[dict] = None) -> list[dict]:
+    """The results of the scenarios in the log of tool_eval.py, in the format of its records. They do not tell a failed server from a
+    wrong answer. The log of an older tool_eval.py has no texts, no tokens and no time. `began` keeps the start of each scenario for the
+    next call: its title is only there."""
     total = number(field(step, "parts", "scenarios", "total"))  # after an interruption, the total of an event is only what was left
-    return [{"benchmark": "tool-eval-bench", "case_id": row["scenario_id"], "case_of": total, "status": row.get("status"),
-             "correct": row.get("status") == "pass", "elapsed_s": row.get("duration_seconds"), "wall_start": row.get("wall_start"),
-             "wall_end": row.get("wall_end")} for row in rows if row.get("event") == "scenario_result" and row.get("scenario_id")]
+    began, found = {} if began is None else began, []
+    for row in rows:
+        name = row.get("scenario_id")
+        if not isinstance(name, str):
+            continue
+        if row.get("event") == "scenario_start":
+            began.pop(name, None)  # the last one in the dictionary is the one that started last
+            began[name] = {"title": row.get("title"), "category": row.get("category"), "ended": False}
+        elif row.get("event") == "scenario_result":
+            start, trace = began.setdefault(name, {}), row.get("trace")
+            start["ended"] = True
+            found.append({**(trace if isinstance(trace, dict) else {}), "benchmark": "tool-eval-bench", "case_id": name, "case_of": total,
+                          "title": start.get("title"), "category": row.get("category") or start.get("category"), "status": row.get("status"),
+                          "correct": row.get("status") == "pass", "elapsed_s": row.get("duration_seconds"), "wall_start": row.get("wall_start"),
+                          "wall_end": row.get("wall_end")})
+    return found
 
 
 def regraded_of(campaign: Path, step: dict) -> Optional[Path]:
@@ -1635,6 +1653,7 @@ class Step:
         self.questions = [short(row) for row in questions_of(paths.pop("questions", None))]
         if self.answers:
             paths["records"] = paths.pop("answers")
+        self.began: dict = {}  # the scenarios of tool-eval-bench that started
         self.events = "events" in paths  # when the records come, the key of the step changes, and the caller makes a new Step
         if self.events:
             paths["records"] = paths.pop("events")
@@ -1670,7 +1689,7 @@ class Step:
     def read(self, step: dict) -> bool:
         """Read what is new. False: a file started again, and the caller must make a new Step."""
         again, rows = self.tails["records"].read() if "records" in self.tails else (False, [])
-        rows = scenarios_in(rows, step) if self.events else rows
+        rows = scenarios_in(rows, step, self.began) if self.events else rows
         rows = [regraded(row, self.grades) for row in rows if self.answers or self.new(row.get("wall_end"))]  # a test goes on after a pause
         found = [record_of(row) for row in rows]
         records = [r for r in found if r]
@@ -1731,7 +1750,18 @@ class Step:
     def found(self, step: dict) -> dict:
         return {"interval_s": self.engine.interval_s, "server": self.server, "engine": self.engine.live, "more_requests": self.engine.more_requests,
                 "short_requests": self.engine.short_requests, "other_records": self.other,
-                "questions": self.questions, "live_text": self.live_text, "live": None if step.get("ended") else self.talk.live, "check": self.check(step)}
+                "questions": self.questions, **self.cases(step), "live_text": self.live_text,
+                "live": None if step.get("ended") else self.talk.live, "check": self.check(step)}
+
+    def cases(self, step: dict) -> dict:
+        """The map of the scenarios of tool-eval-bench, and the scenario that the model does now."""
+        own = [r for r in self.records if r["kind"] == "case" and r.get("question") is not None]
+        name, last = next(reversed(self.began.items()), (None, None))
+        total = number(field(step, "parts", "scenarios", "total")) if self.events else len(own)
+        at = scenarios.number_of(name)
+        now = None if step.get("ended") or not last or last["ended"] or at is None else {
+            "question": at, "name": cut(last["title"], 120), "skill": scenarios.skill_of(last["category"])}
+        return {"scenario": now, "skills": scenarios.skills(total, {r["question"]: r["skill"] for r in own}) if self.events or own else []}
 
     def check(self, step: dict) -> Optional[dict]:
         """The check of now, or the last one. The live text has it first. A record that came later replaces a check with no result,
@@ -2006,6 +2036,18 @@ def thinking_in(path: Optional[Path], wanted: int) -> Optional[str]:
     return None
 
 
+def scenario_texts(paths: dict[str, Path], step: dict, wanted: int) -> Optional[dict]:
+    """The texts of one scenario of tool-eval-bench, or None when it has no result yet."""
+    path = paths.get("events") or paths.get("records")
+    rows = Tail(path).read()[1] if path else []
+    rows = scenarios_in(rows, step) if "events" in paths else rows
+    row = next((row for row in reversed(rows) if row.get("benchmark") == "tool-eval-bench" and scenarios.number_of(row.get("case_id")) == wanted), None)
+    if row is None:
+        return None
+    known, found = record_of(row), scenarios.texts(row)
+    return {"name": known["name"], "skill": known["skill"], **found, "did": no_paths(found["did"]) if isinstance(found["did"], str) else None}
+
+
 def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Optional[dict]:
     """The texts of one question of a quality test and of its answer, or None when the step does not have it."""
     for folder, document in Registry().load():
@@ -2014,7 +2056,10 @@ def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Op
             continue
         paths = files_of(folder, step)
         asked = next((row for row in questions_of(paths.get("questions")) if row["question"] == wanted), None)
-        rows = Tail(paths["answers"]).read()[1] if "answers" in paths else []
+        if "answers" not in paths:
+            scenario = scenario_texts(paths, step, wanted)
+            return scenario and {"question": wanted, "scenario": scenario}
+        rows = Tail(paths["answers"]).read()[1]
         row = next((regraded(row, grades_in(paths.get("regraded"))) for row in reversed(rows) if row.get("question_num") == wanted), None)
         if asked is None and row is None:
             return None
@@ -2039,7 +2084,7 @@ def campaign_state(campaign: Optional[str]) -> Optional[dict]:
             "campaign": campaign_of(document, registry.live(document), folder), "notes": Notes(folder).read()}
 
 
-VERSION = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()  # another reader can find other things in the same files
+VERSION = hashlib.sha256(Path(__file__).read_bytes() + Path(scenarios.__file__).read_bytes()).hexdigest()  # another reader can find other things in the same files
 
 
 def kept() -> Path:

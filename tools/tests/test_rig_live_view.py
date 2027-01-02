@@ -642,7 +642,7 @@ def scenarios(campaign):
     (campaign.dir / "logs/lines").mkdir(exist_ok=True)
     with (campaign.dir / FILES["line_log"]).open("a") as f:
         f.write(">>> ready after 1.0 s\n")
-    campaign.add("line_log", {"event": "scenario_start", "scenario_id": "TC-01", "title": "SECRET", "index": 0, "total": 112},
+    campaign.add("line_log", {"event": "scenario_start", "scenario_id": "TC-01", "title": "Direct Match", "category": "A", "index": 0, "total": 112},
                  scenario(1, "pass"), scenario(2, "partial"), scenario(3, "fail", wall_end=1200.0))
     return campaign
 
@@ -654,7 +654,57 @@ def test_a_scenario_has_its_result_before_the_end_of_the_test(scenarios):
     assert [(r["kind"], r["test"], r["case"], r["correct"], r["partial"], r["time_s"], r["of"], r["t"]) for r in records] == [
         ("case", "tool-eval-bench", "TC-01", True, False, 44.5, 112, None), ("case", "tool-eval-bench", "TC-02", False, True, 44.5, 112, None),
         ("case", "tool-eval-bench", "TC-03", False, False, 44.5, 112, 1200.0)]
-    assert shown["step"]["other_records"] == 0 and "SECRET" not in json.dumps(shown)
+    assert shown["step"]["other_records"] == 0 and [(r["question"], r["name"], r["skill"]) for r in records][0] == (1, "Direct Match", "Tool selection")
+
+
+TRACE = {"raw_response": "model=m\nscenario=TC-04 Units\nprompt=Which\nunits?\n\nassistant=starting\navailable_tools=get_weather, send_email\ntool_choice=auto\n"
+         "assistant_turn_1=[tool_calls_only]\nassistant_reasoning_1=Look first.\ntool_calls_requested=get_weather, get_weather\n"
+         "tool_call=get_weather {\"city\": \"Paris\"}\ntool_call=get_weather {\"city\": \"Rome\"}\ntool_result={\"city\": \"Paris\", \"days\": [1, 2]}\n"
+         "tool_result={\"error\": \"No such city\"}\nassistant_turn_2=Which one?\nuser_follow_up_1=Paris.\nassistant_turn_3=It is 8 C.\n\n- cold\n"
+         "final_answer=It is 8 C.\nverdict=partial\nsummary=x\nnote=y",
+         "expected": "Use the units.", "turn_ms": [1500.4, 300, 900], "summary": "It read /Users/me/x.", "turns": 3, "prompt_tokens": 90, "completion_tokens": 20,
+         "note": "Milestones: ✓ read the weather; ✗ used the units"}
+
+
+@pytest.mark.parametrize("ended", [False, True])
+def test_the_texts_of_a_scenario(scenarios, ended):
+    """The log has them right after the scenario, and the records at the end."""
+    if ended:
+        scenarios.add("records", {**TRACE, "benchmark": "tool-eval-bench", "case_id": "TC-04", "category": "B", "status": "partial", "correct": False,
+                                  "elapsed_s": 44.5, "wall_end": 1300.0})
+        scenarios.state.end_step("b1", 0)
+    else:
+        scenarios.add("line_log", scenario(4, "partial", category="B", wall_end=1300.0, trace=TRACE))
+    found = reader.question("alpha", "b1", 4)["scenario"]
+    steps = found.pop("steps")
+    assert found == {"name": "Units", "skill": "Parameter precision", "state": "half", "ask": "Which\nunits?", "tools": ["get_weather", "send_email"],
+                     "want": "Use the units.", "did": "It read x.", "goals": [[True, "read the weather"], [False, "used the units"]],
+                     "time_s": 44.5, "read": 90, "written": 20, "grader": None}
+    assert [step["by"] for step in steps] == ["model", "model", "person", "model"]
+    assert steps[0] == {"by": "model", "time_s": 1.5, "think": "Look first.", "say": "", "calls": [
+        {"tool": "get_weather", "input": {"city": "Paris"}, "gave": '{"city": "Paris", "days": [1, 2]}', "brief": "days: 2", "error": False},
+        {"tool": "get_weather", "input": {"city": "Rome"}, "gave": '{"error": "No such city"}', "brief": "No such city", "error": True}]}
+    assert steps[2] == {"by": "person", "say": "Paris."} and steps[3]["say"] == "It is 8 C.\n\n- cold" and steps[3]["time_s"] == 0.9
+
+
+def test_a_scenario_with_no_texts(scenarios):
+    """An older tool_eval.py writes only the result in the log."""
+    found = reader.question("alpha", "b1", 3)["scenario"]
+    assert (found["state"], found["steps"], found["ask"], found["want"]) == ("wrong", [], None, None)
+    assert reader.question("alpha", "b1", 4) is None
+
+
+def test_the_scenario_of_now_and_the_map(scenarios):
+    view = reader.View()
+    step = view.snapshot()["step"]
+    assert step["scenario"] is None
+    assert [name for name, _ in step["skills"]][-1] == "Hard mode" and sorted(n for _, ns in step["skills"] for n in ns) == list(range(1, 113))
+    scenarios.add("line_log", {"event": "scenario_start", "scenario_id": "TC-04", "title": "Units", "category": "B", "index": 3, "total": 112})
+    assert view.poll()[1]["step"]["fields"]["scenario"] == {"question": 4, "name": "Units", "skill": "Parameter precision"}
+    scenarios.add("line_log", scenario(4, "pass", trace=TRACE))
+    _, data = view.poll()
+    assert data["step"]["fields"]["scenario"] is None
+    assert [(r["name"], r["skill"], r["output"], r["calls"]) for r in data["step"]["add"]["records"]] == [("Units", "Parameter precision", 20, 2)]
 
 
 def test_a_new_scenario_comes_as_an_update(scenarios):

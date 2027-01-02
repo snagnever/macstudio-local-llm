@@ -201,8 +201,8 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **The bar of a quality test** has the right answers in blue, the wrong ones in graphite and the questions with no answer with stripes. A question
   has no answer when its request failed, or when the model reached the token limit before the first text of the answer. When the test ended, the
   questions that it did not reach count there too. A gray part has no grade, or no result yet.
-  tool-eval-bench writes its records only at its end, so the page reads the result of each scenario in the log of the line until then. Those
-  results have no tokens, and a scenario that the server failed is wrong there. The records of the end correct both.
+  tool-eval-bench writes its records only at its end, so the page reads the result and the texts of each scenario in the log of the line until then.
+  A scenario that the server failed is wrong there, and the records of the end correct it.
   A slow light goes over the empty part of the live bar. The bar grows one time, and then the light is its only movement.
 - **"62% done"**, above the bar of the live phase, is always visible, but not in the view "Cards". It counts the questions of all the steps of the
   phase, also of the steps that did not start. A phase with no quality test counts its steps. When the live step does not say how far it is, the label has its time.
@@ -311,7 +311,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   with more than 200 questions has only the count.
   - The counts, the map and the list wait until the tests came in on the page. They need the record of the question, so the line can show the result
     a little before them.
-  - Only a live test with a grader has the line and the map. A probe, a tool loop, tool-eval-bench and a test with no grades do not have it.
+  - Only a live test with a grader has the line and the map. A probe, a tool loop and a test with no grades do not have it. tool-eval-bench has
+    [its own drawing](#the-scenarios-of-tool-eval-bench).
 
   The page shows what it knows and does not guess a reason:
 
@@ -323,6 +324,23 @@ opened there shows a warning and does not animate, but the browser still draws i
   | An older record, with no `grade_detail` | right or wrong, with the reason that the record has. It can have the number of the test, but not the input and the outputs |
 
   A recording has none of them. There, an open question in the list shows the result and the reason.
+- <a id="the-scenarios-of-tool-eval-bench"></a>**The scenarios of tool-eval-bench** show in live and in a recording. The data of a scenario comes when it ends: the page does not
+  show the turns of the scenario of now.
+  - The first line is the scenario of now. Below it is the last one that ended, with its result and its cost.
+  - **The path** has one box for each step: what the person asks, each tool with its input and its result in one line, the answer and the result. Tools that the
+    model called in one turn are in one column. The length of a green line is the time of the model in that turn.
+  - **The panel below the path** has what the test wants, what the model did and the goals. A click on a box shows its input, all that the tool gave and the thinking there. A
+    second click brings the result back.
+  - "Show the conversation" has the same steps as texts, in the place of the path and the panel. The browser keeps the choice.
+  - A click on a box, on a mark of the map or on "Pause to read" holds that scenario. "Follow again" goes to the last one.
+  - **The page keeps its height.** The path, the panel and the conversation have a fixed height with scroll inside, and a dim edge says that there is more text. The heights are
+    `--path` and `--more` of `#scene` in `index.html`: with the 112 scenarios of a real test, about 80% of them need no scroll on a wide screen.
+  - **"Scenarios so far"** has a mark for each scenario, by skill. Red is wrong, half red is right in part, an outline has no answer, black is the one of now and a pale one did not
+    start. A scenario that is right in part counts as wrong in the counts, and gives 1 of its 2 points.
+  - The list "Scenarios of this test" has the same texts for each scenario.
+  - Two scenarios have a grader that can reject a right answer. The page says it beside their result. The list is `GRADER` in `scenarios.py`, and a test compares it with
+    `INVALID` of `tool_eval_compare.py`.
+  - The record of an older `tool_eval.py` has no times of the turns and does not say what the test wants. During the test, its log has only the results, and the texts come at the end.
 - **The squares and the dots** are the tokens of a request. A blue square is a part of the prompt that the model has read, a pale one came from
   the cache, and a gray one is not read yet. A dot is what the model writes: open for the thinking, full for the answer. Below the drawing,
   the legend says how many tokens one square and one dot are: 64 to 1,024 for a square and 1 to 5,000 for a dot. The largest prompt of the step gives the size of a square. The
@@ -572,7 +590,7 @@ The files of a step of 8 hours have 120 MB, and the service needs about 5 s on t
 recording is in `~/.cache/rig-live/`, about 140 KB for such a step. Only the user of the rig can read this folder, and you can delete it: the
 service makes each file again.
 
-- A file is used only when the size and the time of each file of the step, the start and the end of the step, and `reader.py` are the same as at
+- A file is used only when the size and the time of each file of the step, the start and the end of the step, `reader.py` and `scenarios.py` are the same as at
   the reading. A copy of the campaign has the same sizes and times, so its recordings do not need another reading.
 - The names, the state and the results of the campaign are not in it. They are read each time.
 - The file of the live text is not in it, and the service does not read it when a recording opens: it was half of the time. The page asks for the text
@@ -666,6 +684,7 @@ speed.
 |---|---|
 | `server.py` | the web service: the page, the live data and the replay |
 | `reader.py` | reads the run index and the files of a step, and makes the data of the page |
+| `scenarios.py` | reads the texts of a scenario of tool-eval-bench, and has its skills and the scenarios with a wrong grader |
 | `catalog.py` | reads the published list of the campaigns, for the words and the result of each campaign, the next campaigns, the finished ones and the technical details |
 | `index.html` | the page. No build, and nothing from another server |
 | `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
@@ -675,6 +694,7 @@ speed.
 | `replay.js` | gets the live text of a recording in parts, and gives `talk.js` the text of each time |
 | `pause.js` | shows the pause between two tests, the pauses for a person, the parts of a test on an engine with no live progress, and "The Mac now" |
 | `check.js` | shows the check of the answer: the line of the last result, its details, the map, the stage Check and the reason in an open question |
+| `scene.js` | shows a scenario of tool-eval-bench: the path, the result, the conversation and the map by skill |
 | `cost.js` | the words and the marks of a cost, and its two charts. `result.js` puts them in their places |
 | `speed.js` | shows the speed tests in the result: the bars, the numbers of each start and the earlier phases. `result.js` puts them in their place |
 | `profile.js` | shows the runs of `decode-profile`: what a writing step is, a dot for each one, and what the numbers do not say |
@@ -719,14 +739,14 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/motion.js`, `/enter.js`, `/talk.js`, `/replay.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/profile.js`, `/predictions.js`, `/result.js`, `/guide.js`, `/agent.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/enter.js`, `/talk.js`, `/replay.js`, `/pause.js`, `/check.js`, `/scene.js`, `/cost.js`, `/speed.js`, `/profile.js`, `/predictions.js`, `/result.js`, `/guide.js`, `/agent.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |
 | `/api/state?campaign=<id>` | `{now, campaigns, campaign, notes}`: the state of the campaign now, for a page that shows a recording |
 | `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step. 503: other recordings are being read |
-| `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error, thinking, check}`: the texts of one question of a quality test. The page asks for them when a person opens the question. `check` is null when the record has no `grade_detail`, and `thinking` when the test has no live text or the question has no answer |
+| `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error, thinking, check}`: the texts of one question of a quality test. The page asks for them when a person opens the question. `check` is null when the record has no `grade_detail`, and `thinking` when the test has no live text or the question has no answer. For a scenario of tool-eval-bench: `{question, scenario}` |
 | `/api/texts?campaign=<id>&step=<id>&t=<time>` | `{from, next, tries: [{question, text, started, until, ended, read: [[s, done, total, cached]], rows: [[s, 0 or 1, text]]}]}`: the live text of a recording, from the answer of the time `t`. `s` is the seconds from `started`, and 0 is the thinking. The part is good from `from` until `next`, and null is no limit. `ended` is false when the answer did not come. 404: the step has no text |
 | `/api/sensors?campaign=<id>&step=<id>` | the rows of `mac` from the start of the step, also while it runs. 404: the step has none |
 
@@ -764,7 +784,7 @@ pause     = {since, until, late, limit_c, before, next, next_s, used}   only in 
 used      = null | {wh, watts, rows: [[t, chip in C, whole Mac in W]]}   the step `before`: its energy, its mean power and at most 120 points. A value can be null
 mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W, whole Mac in W]]   the last 15 minutes, or the whole test in a recording. A row every 5 s. A value can be null
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, server, engine, more_requests, short_requests, other_records,
-             plan: null | {names, done}, progress: null | {of, done, now, names?}, questions: [{question, name, detail}], live_text, live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+             plan: null | {names, done}, progress: null | {of, done, now, names?}, questions: [{question, name, detail}], scenario: null | {question, name, skill}, skills: [[name, [question]]], live_text, live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
 live_text = true | false   the step writes its live text. live is null until its first question
 texts     = true | false   in step, only in a recording: /api/texts has its live text
 live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,
@@ -779,7 +799,10 @@ record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, outpu
           | {kind: "predictions", t, group, side, noise, limit, kl, same, places, failed}   how far a change moves the predictions. same: the share of the places with the same first choice
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
           | {kind: "question", t, session, test, question, of, prompt, cached, output, thinking, time_s, write_tps, correct, cut, empty, failed}
-          | {kind: "case", t, session, test, case, of, prompt, cached, output, time_s, turns, correct, partial, failed}     a scenario of tool-eval-bench
+          | {kind: "case", t, session, test, case, of, prompt, cached, output, time_s, turns, correct, partial, failed, question?, name?, skill?, calls?}     a task of a test. Only a
+             scenario of tool-eval-bench has the last four: `question` is its number, and `calls` is null without its texts
+scenario  = {name, skill, state: "right"|"half"|"wrong"|"failed", ask, tools: [name], want, did, goals: [[done, words]], time_s, read, written, grader: null | words, steps}   of /api/question
+  steps   = [{by: "model", time_s, think, say, calls: [{tool, input, gave, brief, error}]} | {by: "person", say}]   empty when the log has no texts. brief: the result of the tool in one line
 update    = {now, campaigns?, next?, campaign?, notes?, situation?, mac?, mac_add?: [new rows], step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
 ```
 
@@ -794,6 +817,7 @@ update    = {now, campaigns?, next?, campaign?, notes?, situation?, mac?, mac_ad
   starts. `next` is the id of that step. `requested` can be null. `ended` is null in the pause of now and in one whose queue died.
 - `mac` is null when the queue writes no sensors or does not run. The service reads only the file that `runner.sensors` of the run index names.
   For a recording, it reads `logs/sensors/<step>.jsonl` of the copy, and then the time of the step in `logs/queue-sensors.jsonl`.
+- `scenario` is the scenario of tool-eval-bench that runs now. `skills` has all the scenarios of its test, also the ones that did not start, and is empty for other tests.
 - `plan` has the parts of a step with one session and at most 6 parts.
 - `server` is false when the step has no sign of `with_server.py` in the run index. Its `memory` then comes from the sensors of the queue.
 - `engine` is false when the engine gives no progress of its requests.
