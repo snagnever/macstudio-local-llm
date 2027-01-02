@@ -5,7 +5,7 @@
 **Perguntas:**
 
 1. O DeepSeek-V4.1-Flash-1214 roda no rig com velocidade útil para uso sob demanda, sem swap e sem loops?
-2. Ele resolve mais problemas difíceis que o driver Flash-Next Swift 1.5?
+2. Ele chega perto do NemoChonk-Nano e do driver (Flash-Next Swift 1.5) em código muito difícil?
 
 **Origem:** pedido do usuário de 26/12. O papel em teste é "modelo sob demanda", por exemplo uma revisão de código durante a noite. Ele não é candidato a driver.
 
@@ -14,7 +14,7 @@
 - **Modelo.** 763B parâmetros: 552B de pesos principais e 196B de tabelas Engram. São 16B ativos por token, contexto de 1M e licença MIT ([card](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214)).
 - **Como cabe em 128 GB.** O Sushi mantém parte dos experts na memória e lê o resto do SSD. As tabelas Engram ficam sempre no SSD.
 - **Histórico no rig.** Na [deepseek-v4-flash](../deepseek-v4-flash/), só o ds4 serviu bem, e o pack de 2 bits não virou driver. A [degeneration](../degeneration/) ligou os loops à quantização de 2 bits.
-- **Nenhuma medida publicada é de M4 Max.** As medidas abaixo são do Sushi 1.x. O M5 tem aceleradores neurais que o M4 não tem, então o prefill do rig deve ficar abaixo dos números de M5.
+- **Há uma medida publicada de M4 Max**, de 64 GB, com orçamento de 50 GB, viés `auto` e um modo não exato: código a 54 a 55 tok/s em 4K e cerca de 45 em 16K, e prosa a 28 a 31 ([PR 1695](https://github.com/beamivalice/sushi/pull/1695)). Ela não tem prefill nem 128K. As medidas abaixo são do Sushi 1.x. O M5 tem aceleradores neurais que o M4 não tem, então o prefill do rig deve ficar abaixo dos números de M5.
 
 | máquina | pack | contexto | prefill | decode | fonte |
 |---|---|---|---:|---:|---|
@@ -34,7 +34,7 @@ Tamanhos e revisões lidos na API do Hugging Face em 26/12. "KLD" é a distânci
 | ordem | pack | revisão | pesos | total em disco | qualidade publicada | observação |
 |---|---|---|---:|---:|---|---|
 | **1** | [beamster 1.75bpw v2](https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-1.75bpw) | `46af6eb` | 129,1 GB | 332,1 GB | KLD 0,1311; top-1 89,8% (código 97,2%, raciocínio 85,7%) | primeira escolha: menos leitura do SSD |
-| **2** | [beamster 2.7bpw v2](https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw) | `18a9075` | 196,6 GB | 399,6 GB | KLD 0,0414; top-1 94,6% (código 98,3%, raciocínio 93,2%) | etapa 4: mais qualidade, mais leitura do SSD |
+| 2 | [beamster 2.7bpw v2](https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw) | `18a9075` | 196,6 GB | 399,6 GB | KLD 0,0414; top-1 94,6% (código 98,3%, raciocínio 93,2%) | fora desta campanha: mais qualidade, mais leitura do SSD |
 | 3 | [Xylolabs 1.75bpw](https://huggingface.co/Xylolabs/DeepSeek-V4.1-Flash-1214-Sushi-STQ-1.75bpw) | `17ba5ad` | 128,6 GB | 331,7 GB | KLD 0,2068; top-1 83,3%, com outros textos | sem Engram no pacote; a KLD não se compara com a do beamster |
 | 4 | [Xylolabs 2.7bpw](https://huggingface.co/Xylolabs/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw) | `fc13bb7` | 196,6 GB | 399,7 GB | card não lido | sem Engram no pacote |
 | 5 | [MoonShardsX 3.0bpw v2](https://huggingface.co/MoonShardsX/DeepSeek-V4.1-Flash-1214-Sushi-STQ-3.0bpw-v2) | `9a46b13` | 216,9 GB | 420,0 GB | AIME 59 de 60; LiveCodeBench v6 28 de 33 | feito para 256 GB; licença CC-BY-NC-4.0 |
@@ -85,59 +85,90 @@ Plano revisado em 2027-01-01: a versão passou da 1.11.1 para a 2.0.0. Nada rodo
 - **Orçamento de memória.** Usar `--memory-budget-gb`. Na 2.0.0 ele limita o total: pesos, cache de experts, KV e buffers. O padrão da 1.11.1 contava só os pesos, então o mesmo número deixa menos memória para os experts.
 - Não usar `--loop`: na 1.x ele cortava o decode em 40 a 45% sem ganho de acerto ([#1145](https://github.com/beamivalice/sushi/issues/1145)).
 
-## Braços
+## Desenho aprovado em 2027-01-01
 
-| braço | pack | `--memory-budget-gb` (GiB) | viés do cache de experts |
-|---|---|---:|---|
-| 1.75 exato (`d175`) | 1 | 96 GiB | desligado |
-| 1.75 com mais memória (`d175m`) | 1 | 108 GiB | desligado |
-| 1.75 com viés (`d175b`) | 1 | a melhor das duas acima | 0,35, com perda de precisão |
-| 2.7 (`d270`) | 2 | a mesma do `d175b` | o escolhido na etapa 2 |
+O usuário aprovou o cartão de desenho e a execução com estas palavras: "Aprovo, pode começar". A aprovação cobre:
 
-Todos usam effort `high`, temperature 1.0, top_p 1.0, uma requisição por vez, `--no-vision` e DSpark ligado. O viés (`--expert-cache-bias`) troca experts raros por experts que já estão na memória, então ele muda as respostas. O 0,35 vem do [#1145](https://github.com/beamivalice/sushi/issues/1145), medido na 1.x. A 2.0.0 aceita o número, mas também tem níveis prontos que se calibram por camada, e o mais próximo é `low` (0,40). Escolher entre os dois no cartão de desenho.
+- o download de 332,1 GB (pack 1) e a instalação do Sushi 2.0.0;
+- o commit e o push da branch `bench/deepseek-1214-sushi-2026-12`;
+- o rig sem o driver por até cerca de 33 horas, com o serviço de embeddings parado nas etapas de velocidade.
 
-**Referência:** o driver `t8k` (Flash-Next Swift 1.5 `IQ4_XS`, tabela n-gram `Q8_0`, Splash 1.8.2, `xhigh`) faz `T_turno` de 5,8 s, 119 tok/s e cold TTFT de 158 s a 128K. `T_turno` é a mediana do TTFT do `tool_turn` mais 512 tokens divididos pela mediana do decode quente.
+**Mudanças em relação ao plano de 26/12:**
+
+| mudança | motivo |
+|---|---|
+| A qualidade começa por `lcb-hard-extra-25`, não por `lcb-hard-100` | pedido do usuário. A lista serve de triagem: 25 acertos contra os 20 do driver seriam 5 a 0, com p = 0,06 |
+| O NemoChonk-Nano entra como referência | ele acerta mais que o driver em código difícil |
+| Sai o braço de 108 GiB | ele fica perto do limite de 118 GB de wired e pede `sudo` |
+| Sai o pack 2 (2.7bpw) | outro cartão, se o pack 1 passar |
+| Saem as 10 respostas longas | os 5 primeiros problemas já mostram loops |
+| O tool-eval-bench (112 cenários) é a regra principal de tool calls | padrão desde 2026-12-29. As 20 sessões ficam, porque o Sushi é um engine novo no rig |
+| O limite por resposta passa de 1 h para 2 h | a 25 tok/s, 131.072 tokens levam cerca de 1,5 h |
+
+### Braços
+
+| braço | código | pack e engine | effort | estado |
+|---|---|---|---|---|
+| DeepSeek 1214, experts exatos | `exact` | STQ 1.75bpw (`46af6eb`), Sushi 2.0.0, 96 GiB | `high` | roda |
+| DeepSeek 1214, viés de cache 0,35 | `bias` | o mesmo | `high` | roda. O viés troca experts raros por experts que já estão na memória, então muda as respostas |
+| NemoChonk-Nano base | `nemochonk` | oQ4e, Splash 1.9.3 | `high` | [registro](../nemochonk-stress-2026-12/results/summary.md): 22 de 25 |
+| Flash-Next Swift 1.5 (o driver) | `flashnext` | `IQ4_XS`, Splash 1.9.2 | `xhigh` | registro: 20 de 25 |
+| Qwen4-35B-A3B base | `qwen4` | `UD-Q8_K_XL`, Splash 1.9.2 | `high` | registro: 11 de 25 |
+
+**O que difere da referência:** o engine, o effort e o sampling, cada um no valor do próprio modelo. Os problemas, o corretor e o teto de 131.072 tokens são iguais.
+
+### Configuração
+
+| item | valor | fonte, lida em 2027-01-01 |
+|---|---|---|
+| temperature, top_p | 1.0, 1.0. top_k e min_p desligados | [card da DeepSeek](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) |
+| effort | `high` | padrão do [Sushi 2.0.0](https://github.com/beamivalice/sushi/blob/v2.0.0/docs/usage.md#deepseek-launch). O card não diz o effort dos benchmarks dele |
+| max_tokens | 131.072 | igual à referência. **Não é o recomendado:** a DeepSeek pede pelo menos 256 mil, então o teto pode prejudicar o modelo |
+| contexto | 262.144 | igual à referência. O modelo aceita 1M |
+| orçamento de memória | 96 GiB | padrão do Sushi num Mac de 128 GB sem os limites de wired aumentados |
+| viés do cache | 0,35 no braço `bias` | [#1145](https://github.com/beamivalice/sushi/issues/1145), medido na 1.x num M5 Max |
+| draft | DSpark ligado | padrão do Sushi |
+| visão | desligada | o teste só tem texto |
+| cache de prompts | no SSD, pasta nova a cada partida | o Sushi guarda o cache entre partidas, e o `cold` deixaria de ser frio |
 
 ## Etapas
 
-| etapa | conteúdo | tempo |
-|---|---|---:|
-| 0 | disco, instalação, download do pack 1, hashes | depende da rede (332 GB) |
-| 1 | smoke do `d175`: load, 4K, uma tool call, memória | 20 min |
-| 2 | velocidade a 32K e 128K: `d175`, `d175m`, `d175b`, 2 boots cada | até 3 h |
-| 3 | estabilidade do melhor braço: 20 sessões de tool call, 10 respostas longas para achar loops | medir na etapa 1 |
-| 4 | pack 2: download, smoke e velocidade do `d270` | até 1h30, fora o download |
-| 5 | qualidade: a lista [`lcb-hard-100`](../../docs/standard-benchmarks.md#the-names-of-the-livecodebench-lists) | medir com 10 problemas |
+| etapa | conteúdo | fila | tempo estimado |
+|---|---|---|---:|
+| 0 | disco, instalação, download, hashes | - | depende da rede (332 GB) |
+| 1 | prompt de cerca de 4K tokens e uma sessão de tool calls, com `exact` | `queue-1-smoke.txt` | 20 min |
+| 2 | velocidade a 128K e 32K, 2 partidas por braço | `queue-2-speed.txt` | 1,5 a 4 h |
+| 3 | tool-eval-bench (112 cenários) e 20 sessões, no braço escolhido | `queue-3-tools-<braço>.txt` | 1 a 2 h |
+| 4 | os 5 primeiros problemas de `lcb-hard-extra-25` | `queue-4-first5-<braço>.txt` | etapas 4 e 5: 9 a 26 h |
+| 5 | os outros 20 problemas | `queue-5-rest-<braço>.txt` | |
 
-A etapa 4 roda só se a etapa 2 passar. A etapa 5 roda no melhor braço que passar na etapa 3.
+Depois de cada fila, `python3 scripts/decide.py <smoke\|speed\|tools\|first5\|final> --write` aplica a regra. Saída 0 segue, 1 para, 3 pede a rodada 2 de tool calls (`queue-3b-tools-<braço>.txt`).
 
 ## Regras de decisão (fixadas antes do run)
 
 Os limites de velocidade são uma escolha para uso sob demanda. Eles não vêm de medida.
 
-| regra | passa se |
-|---|---|
-| **Carga** | o modelo sobe e responde a 4K com a resposta certa |
-| **Memória** | swap Δ ≤ 0,5 GB e wired ≤ 118 GB em todo boot |
-| **Prefill** | cold TTFT ≤ 600 s a 128K |
-| **Decode** | decode quente ≥ 20 tok/s a 128K, com sampling |
-| **Turno** | `T_turno` ≤ 30 s a 128K |
-| **Loops** | zero loop em 10 respostas longas |
-| **Tool calls** | ≥ 19 de 20 sessões certas |
-| **Qualidade** | mais acertos que o `t8k` nos mesmos 100 problemas, com intervalo pareado de 95% acima de zero |
+| etapa | passa se | se falhar |
+|---|---|---|
+| toda | swap Δ ≤ 0,5 GB e wired ≤ 118 GB em cada partida | o braço sai |
+| 1 | resposta certa ao prompt curto | parar |
+| 2, a 128K, média das 2 partidas | cold TTFT ≤ 600 s, decode quente ≥ 20 tok/s com sampling, `T_turno` ≤ 30 s | o braço sai. Sem braço: parar |
+| 3 | tool calls não piores que as do driver, pela [regra do tool-eval-bench](../../docs/standard-benchmarks.md#tool-eval-bench-the-standard-test-of-tool-calls), e ≥ 19 de 20 sessões certas | parar e perguntar ao usuário |
+| 4 | nenhum loop, e previsão dos 25 problemas ≤ 24 h | parar e perguntar ao usuário |
 
-- **Tudo passa:** propor ao usuário o DeepSeek como modelo sob demanda, com o custo em disco e o tempo por tarefa.
-- **"Qualidade" não separa:** o DeepSeek não ganha papel no rig, porque é mais lento que o driver.
-- **"Carga" ou "Memória" falha no pack 1:** parar. Propor ao usuário o ds4 ou o `IQ1_S` da ISTA.
-- **"Prefill" ou "Decode" falha em todos os braços:** parar antes da etapa 4, porque o pack 2 lê mais do SSD.
-- **`d175b` só vence se** o decode for ≥ 1,15 × o do melhor braço exato. Senão, fica o exato.
+- **Escolha do braço:** `bias` só segue se o decode a 128K for ≥ 1,15 × o de `exact`. Duas partidas iguais costumam diferir cerca de 5%.
+- **Loop:** o pensamento ou a resposta termina com o mesmo bloco pelo menos 8 vezes. Uma resposta que chega ao teto de tokens é lida à mão.
+- **Resultado dos 25:** com 22 ou mais, propor o `lcb-hard-100`. Com 20 ou 21, o usuário decide. Com 19 ou menos, encerrar sem papel para o modelo em código difícil.
+- **Ruído:** um modelo com a taxa do driver (80%) faz 19 ou menos em 38% das vezes, e 22 ou mais em 23%. Os 25 sozinhos não dão um veredito entre modelos próximos.
+
+`T_turno` é a mediana do TTFT do `tool_turn` mais 512 tokens divididos pela mediana do decode quente. **Referência de velocidade:** o driver no Splash 1.9.2 a 128K faz `T_turno` de 5,5 s, 122 tok/s e cold TTFT de 133 s ([registros](../splash192-quick-2026-12/results/), 3 partidas).
 
 ## Execução
 
 Estado do rig em 31/12 ([nota](../../research/rig-stack-updates-20261231.md#pendências-da-campanha-do-deepseek-1214)): macOS 26.7.5 (o Sushi pede 26.2), `iogpu.wired_limit_mb` em 0 depois do reinício de 26/12, `sushi` não instalado. O disco tinha 1,0 TB livre em 26/12: medir de novo.
 
-- **Disco:** o pack 1 ocupa 332,1 GB e o pack 2 mais 196,6 GB. Parar se o disco livre ficar abaixo de 300 GB.
-- **Instalação:** baixar `sushi-bin-macos-arm64.tar.gz` da [v2.0.0](https://github.com/beamivalice/sushi/releases/tag/v2.0.0) para `~/.local/opt/qwen38/sushi-v2.0.0/` e conferir o SHA-256 (`4ee4dacff0fc7102850c4c641fe9422008044fa18f343a94cc9b879164ab0652`, 99,6 MB).
+- **Disco:** o pack 1 ocupa 332,1 GB, e o rig tinha cerca de 1,0 TB livre em 2027-01-01. Parar se o disco livre ficar abaixo de 300 GB.
+- **Instalação:** `INSTALL_EXPECTED_SHA256=4ee4dacff0fc7102850c4c641fe9422008044fa18f343a94cc9b879164ab0652 bash tools/bench/install_engine.sh sushi v2.0.0` (99,6 MB). Ela vai para `~/.local/opt/qwen38/sushi-v2.0.0/`.
 - **Download com revisão fixa** (o `sushi pull` não documenta uma opção de revisão):
 
   ```bash
@@ -145,14 +176,16 @@ Estado do rig em 31/12 ([nota](../../research/rig-stack-updates-20261231.md#pend
   ```
 
 - **Registro do peso:** antes do download, incluir a linha `testing` em `tools/scripts/rig-weights.tsv`, no PR que inicia a campanha.
-- **Servidor:** `127.0.0.1:12345`, sem acesso pela rede.
-- **Limite de wired:** o orçamento de 108 GiB pede `iogpu.wired_limit_mb` ≥ 120000. O [guia da 2.0.0](https://github.com/beamivalice/sushi/blob/v2.0.0/docs/usage.md#deepseek-launch) recomenda 125000, com `vm.global_user_wire_limit` e `vm.user_wire_limit` em 131072000000. Sem os dois últimos, o macOS limita a memória wired e o prefill fica mais lento, sem erro. Os três voltam ao padrão no reboot, e só o usuário os define.
+- **Servidor:** `127.0.0.1:8591`, a porta das campanhas, sem acesso pela rede.
+- **Limite de wired:** os três limites ficam no padrão do macOS, sem `sudo`. O orçamento de 96 GiB (103 GB) cabe no `vm.global_user_wire_limit` de 116,8 GB.
+- **Memória livre:** em 2027-01-01, sem modelo carregado, o rig teria cerca de 96 GB livres, porque a máquina virtual do Docker usa até 24 GB. O orçamento é de 103 GB. A etapa 1 mostra se o macOS usa swap. Não parar o Docker sem a aprovação do usuário.
+- **Memória após a carga:** o Sushi responde em `/v1/models` antes de carregar, então `load_s` e `memory_after_load.py` não valem. Ler `logs/<nome>-mem.jsonl` no fim da checagem `ready.py`.
 - **Quem executa:** uma [sessão do app do Claude na conexão SSH `macstudio`](../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent).
 - **Antes da primeira fila:** `rig hold deepseek-1214-sushi-2026-12`, que para o driver e trava o painel. Nenhum outro modelo cabe junto. Parar também o serviço de embeddings, com `~/rig-drivers/embed-service.sh stop`, porque a etapa 2 mede velocidade. Nunca alterar `~/rig-drivers/`.
 - **Depois da última fila, com qualquer resultado:** `rig release deepseek-1214-sushi-2026-12`, `~/rig-drivers/embed-service.sh` (sem argumento, liga o serviço) e `rig load flashnext-concise`.
-- **`rig pause --now` e `--live-text`:** decidir ao escrever os scripts. As etapas 1 a 4 medem velocidade e não usam `--live-text`.
-- **KV cache:** o Sushi grava até 20 GB em `~/.sushi/kv-cache`. Medir e registrar.
-- **Registro:** cada linha tem `wall_start`, `wall_end`, `prompt_tokens`, `completion_tokens`, leitura do SSD e taxa de acerto do cache de experts.
+- **`rig pause` e `--live-text`:** as etapas 4 e 5 usam `--live-text` e continuam depois de uma pausa. As etapas 1 a 3 não usam `--live-text`.
+- **KV cache:** até 20 GB em `~/.cache/local-llms/deepseek-1214-sushi-2026-12/kv-cache`. O `run-arm.sh` apaga a pasta antes de cada partida. Apagar também no fim.
+- **Registro:** `logs/<nome>-status.jsonl` guarda `/metrics.json` a cada 5 s, com a leitura do SSD e a taxa de acerto do cache de experts (`expert_stream`).
 - **Parar e esperar o usuário se:** o swap crescer mais de 2 GB, o wired passar de 118 GB, houver kernel panic ou o rig não voltar ao estado inicial.
 
 Guia de flags: [usage.md do Sushi 2.0.0](https://github.com/beamivalice/sushi/blob/v2.0.0/docs/usage.md).
@@ -182,10 +215,8 @@ Um [post no r/MacStudio](https://www.reddit.com/r/MacStudio/comments/1yyx9lu/) m
 ## Tasks
 
 - [x] **1. Versão.** Sushi 2.0.0, que tem a correção do #1388 (2027-01-01).
-- [ ] **2. Scripts.** Incluir `sushi` no `tools/bench/install_engine.sh`. Usar [tools/bench/](../../tools/bench/README.md) para o servidor, a fila e a sonda. Criar `scripts/serve-arm.sh`, `scripts/chain.sh` e `scripts/decide.py`, com testes para cada regra.
-- [ ] **3. Sonda.** Conferir que a `cache_probe` lê o TTFT, os tokens e o acerto do cache nas respostas do Sushi.
-- [ ] **4. Pré-voo.** Pedir ao usuário os três limites de wired. Registrar o peso, instalar, baixar o pack 1 e conferir os hashes. Gravar `results/etapa0-preflight.md`.
-- [ ] **5. Filas.** Etapas 1 a 3. Escrever o tempo previsto da etapa 5 neste plano.
-- [ ] **6. Pack 2.** Etapa 4, se a regra permitir: baixar sem os arquivos `engram-*` e clonar os do pack 1.
-- [ ] **7. Qualidade.** Etapa 5, depois da lista de 100 problemas pronta.
-- [ ] **8. Resumo.** `results/summary.md`, estado dos pesos no TSV, `campaign.yaml` e `build.py`. Apagar pesos só com aprovação do usuário.
+- [x] **2. Scripts.** `sushi` no `tools/bench/install_engine.sh`, `scripts/run-arm.sh`, `scripts/ready.py`, as filas e `scripts/decide.py`, com testes (2027-01-01).
+- [ ] **3. Pré-voo.** Instalar, baixar o pack 1 e conferir os hashes. Gravar `results/etapa0-preflight.md`.
+- [ ] **4. Sonda.** Na etapa 1, conferir que a `cache_probe` lê o TTFT, os tokens e o acerto do cache nas respostas do Sushi.
+- [ ] **5. Filas.** Etapas 1 a 5, com `decide.py` depois de cada uma.
+- [ ] **6. Resumo.** `results/summary.md`, estado dos pesos no TSV, `campaign.yaml` e `build.py`. Apagar pesos só com aprovação do usuário.

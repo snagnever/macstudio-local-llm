@@ -1,7 +1,7 @@
 id: deepseek-1214-sushi-2026-12
 short_title: DeepSeek-V4.1-Flash-1214 on Sushi
 title: DeepSeek-V4.1-Flash-1214 on Sushi with experts streamed from the SSD
-status: proposed
+status: approved
 track: model-eval
 topics:
 - new-model
@@ -12,15 +12,14 @@ started: null
 finished: null
 plain_question: Can this Mac run a model that is larger than its memory, at a useful speed?
 about: DeepSeek-V4.1-Flash-1214 does not fit in 128 GB of memory. The program Sushi keeps a part of it in memory and reads the rest from the disk. The test measures the speed, then the right answers on hard coding problems.
-question: Does DeepSeek-V4.1-Flash-1214 on Sushi run on the rig at a speed that is useful on demand, without swap or loops, and does it solve more hard problems than the Flash-Next driver (Swift 1.5)?
+question: Does DeepSeek-V4.1-Flash-1214 on Sushi run on the rig at a speed that is useful on demand, without swap or loops, and does it come near NemoChonk-Nano and the Flash-Next driver (Swift 1.5) in very hard code?
 verdict: ''
 waiting_for:
-- user
-- scripts
 - install
-next_step: 'Approve the plan with Sushi 2.0.0: a download of 332 GB, the install, the three wired memory limits, and about 3.5 hours of rig time for stages 1 and 2. Then write the scripts.'
-models: [deepseek-v4.1-flash-1214]
+next_step: Finish the download of the 332 GB pack and check its hashes. Then run the smoke test, stage 1.
+models: [deepseek-v4.1-flash-1214, nemochonk-nano-95b-a7b, swift-1.5-flash-next, qwen4-35b-a3b]
 runtimes: [sushi-2.0.0]
+compares: [deepseek-1214 on sushi-2.0.0, nemochonk-original on splash-1.9.3, flashnext-concise on splash-1.9.2, qwen4-original on splash-1.9.2]
 machine: rig
 metrics: []
 links:
@@ -30,13 +29,12 @@ links:
   reports: []
   demos: []
   prs: []
-  branch: bench/campaigns-20261226
+  branch: bench/deepseek-1214-sushi-2026-12
   references:
   - research/rig-stack-updates-20261226.md
   - https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214
   - https://github.com/beamivalice/sushi
   - https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-1.75bpw
-  - https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw
   - https://github.com/beamivalice/sushi/issues/1145
   - https://github.com/beamivalice/sushi/issues/1388
   - https://github.com/beamivalice/sushi/releases/tag/v2.0.0
@@ -45,4 +43,4 @@ links:
 depends_on: [deepseek-v4-flash]
 superseded_by: null
 parts: []
-notes: 'Requested by the user on 2026-12-26. The plan is written; the scripts are not, and nothing was downloaded or installed. Stage 5 (quality) uses the list lcb-hard-100. No published speed is from an M4 Max. On 2027-01-01 the plan moved from Sushi 1.11.1 to 2.0.0, which has the fix for issue 1388. The Reddit post and Splash PR 1680 are a reading reference, not an arm: the faster decode step needs an M5 or M6. The plan lists what to learn from them.'
+notes: 'Requested by the user on 2026-12-26. The user approved the design and the execution on 2027-01-01: 332.1 GB of weights, Sushi 2.0.0, and up to about 33 hours without the driver. Quality starts with lcb-hard-extra-25 by the choice of the user. It is a screening: 25 problems give no verdict between models that are near. The 2.7bpw pack and the 108 GiB budget are out of this campaign. The Reddit post and Splash PR 1680 are a reading reference, not an arm.'

@@ -248,7 +248,8 @@ Do this for an older plan too: a rule can be newer than the plan.
 
 1. Run `campaign.py status <id> <status>`. It sets `started` for `running` and `blocked` when the field is empty.
    - For `blocked`, also give `--waiting-for <value>...` and `--next-step '...'`.
-   - For `approved`, give `--waiting-for` with no value when nothing is missing.
+   - For `approved`, give `--waiting-for` with no value when nothing is missing. Merge this change into `main` before anything starts on the rig
+     (step 7 of the `campaign-start` skill).
    - To change only what the campaign waits for, repeat its present status with the new values.
    - `running`, `superseded` and `close` empty the two fields.
 2. Commit the manifest in the same PR as the work.

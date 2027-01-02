@@ -151,7 +151,8 @@ Keep it current in the same change as the work, at each of these steps:
 | --- | --- |
 | Propose a campaign or a test (in a chat answer you commit, a research note, a "suggested tests" list, or a `plan.md` of another campaign) | Add an item to `bench/backlog.yaml` |
 | Create `bench/<campaign>/` | Add `campaign.yaml` with `status: proposed`; delete its backlog item, if any |
-| Start, block or approve a campaign | Change `status` in `campaign.yaml` |
+| Approve a campaign | Set `status: approved` and merge it into `main` before anything starts on the rig ([why](#start-a-campaign)) |
+| Start or block a campaign | Change `status` in `campaign.yaml` |
 | Finish or drop a campaign | Set `done` or `abandoned`, with `verdict`, `metrics`, `links`, `compute_hours` and the token counts. Set the state of its [weights on the rig](#weights-on-the-rig-folders-and-record) |
 
 - Update the manifest in the same PR that changes the status.
@@ -198,6 +199,9 @@ for the session on the rig. Other documents have only the details of one step.
 
 - **The rig starts after the user says yes to the design card.** An order to run a campaign is not a yes to arms, a rule and a time that the
   user did not see.
+- **The approval goes to `main` at once,** in a small pull request with the manifest, the plan and the rows of the weights, before a download or a session
+  starts on the rig. Until the first queue, the tracker and the live page read the status only on `main`: an approval in a branch shows as
+  "Waiting for you".
 - **Use the settings that the maker of the model and the engine recommend:** the sampling, the thinking effort and the engine flags. Write the
   source of each value in the plan, and read it again for each campaign. Write each value that is not the recommended one, and why.
 - **Open [Standard benchmarks](docs/standard-benchmarks.md) and [Tests of the rig](docs/rig-tests.md) two times: before you write or change a
