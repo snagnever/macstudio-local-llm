@@ -45,6 +45,7 @@ TEXTS_KEEP = 200000  # characters in one part of the text of a recording. The la
 TEXT_KEEP = 20000  # characters of the live text that a browser gets when it comes late
 MAC_KEEP_S, MAC_READ = 900, 64_000  # the page draws ten minutes of the sensors, and a whole pause of 12. The first look reads this many bytes, not a file of days
 USED_ROWS, USED_AGAIN_S = 120, 30  # the chart of the test before a pause has at most these points. With no sensors yet, look again after this time
+STEPS_MAX = 512  # the page draws each writing step of a run of decode-profile
 PLAN_MAX = 6  # the page draws each part of a step, so a longer plan is only counted
 MIN_TOKENS = 32  # fewer tokens in an interval give no speed
 NOTE_MAX, NOTES_KEEP = 280, 200  # characters of a note of the agent (rig note refuses a longer one), and the notes that the page gets
@@ -246,6 +247,13 @@ def empty(row: dict) -> bool:
     return row.get("finish_reason") == "length" and row.get("correct") is not True and not str(row.get("raw_response", "?") or "").strip()
 
 
+def steps_of(values: object) -> Optional[list[float]]:
+    """The time of each writing step of one run of decode-profile, in ms, in their order. None when the record does not have them all."""
+    if not isinstance(values, list) or not 0 < len(values) <= STEPS_MAX or any((number(v) or 0) <= 0 for v in values):
+        return None
+    return [round(v, 2) for v in values]
+
+
 def record_of(row: dict) -> Optional[dict]:
     """The numbers of one record, or None when the page does not know its kind."""
     common = {"t": number(row.get("wall_end")), "session": name_of(row.get("session_id")), "prompt": number(row.get("prompt_tokens")),
@@ -261,7 +269,9 @@ def record_of(row: dict) -> Optional[dict]:
                 **common, "ttft_ms": None if ttft is None else round(ttft * 1000), "write_tps": number(row.get("decode_tps"))}
     if row.get("record_type") == "profile":  # decode-profile of Splash: the time of one writing step with a fixed number of rows
         side = name_of(row.get("name"), r"\w[\w .,:()+-]{0,79}") or " ".join(filter(None, map(name_of, (row.get("pack"), row.get("arm")))))
-        return {"kind": "profile", "side": side or None, "rows": number(row.get("rows")), "wall_ms": number(row.get("wall_ms")), **common}
+        return {"kind": "profile", "side": side or None, "group": name_of(row.get("group"), r"\w[\w .,:()+-]{0,79}"), "reference": row.get("reference") is True,
+                "rows": number(row.get("rows")), "wall_ms": number(row.get("wall_ms")), "kept": number(row.get("tokens_per_cycle")),
+                "context": number(row.get("context")), "steps": steps_of(row.get("steps_ms")), **common}
     if number(row.get("turn")) is not None:
         correct = row.get("correct")
         return {"kind": "tool", "turn": row["turn"], "tool": name_of(row.get("tool_name"), r"[\w.:-]{1,40}"),
@@ -750,6 +760,15 @@ def plan_of(step: dict) -> Optional[dict]:
     if not isinstance(names, list) or not 0 < len(names) <= PLAN_MAX:
         return None
     return {"names": [name_of(name) for name in names], "done": number(field(parts[0], "done")) or 0}
+
+
+def progress_of(step: dict) -> Optional[dict]:
+    """How many parts of a step ended, and the name of the one that runs, for a plan of any length. The runs of decode-profile use it."""
+    parts = list((step.get("parts") or {}).values())
+    names = field(parts[0], "plan") if len(parts) == 1 else None
+    if not isinstance(names, list) or not names:
+        return None
+    return {"of": len(names), "done": number(field(parts[0], "done")) or 0, "now": name_of(field(parts[0], "current"), r"\w[\w .,:()+-]{0,119}")}
 
 
 def estimate(document: dict, step: dict) -> Optional[float]:
@@ -1624,7 +1643,7 @@ def named(document: dict, step: dict) -> dict:
     return {"id": step["id"], "title": step.get("title") or step["id"], "model_id": model_of(step.get("model_id")),
             "model": catalog.running(document.get("campaign"), model_of(step.get("model_id")), step.get("server_command")),
             "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step),
-            "plan": plan_of(step)}
+            "plan": plan_of(step), "progress": progress_of(step)}
 
 
 def opened(folder: Path, step: dict, look: Callable[[], object] = lambda: None) -> Step:

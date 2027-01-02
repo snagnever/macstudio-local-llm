@@ -978,6 +978,15 @@ def test_a_run_can_have_a_name_for_the_reader(campaign):
     assert shown_runs(reader.View().snapshot()["step"]) == [("oQ4e, no change", 2, 20.5, False)]
 
 
+@pytest.mark.parametrize("steps, seen", [([22.041, 21.9], [22.04, 21.9]), (None, None), ([], None), ([22, "x"], None), ([22, 0], None), ([22.0] * 513, None)])
+def test_a_run_can_have_the_time_of_each_step(campaign, steps, seen):
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    profile(now, campaign=campaign, name="cycles", group="oQ4e", reference=True, tokens_per_cycle=1.62, context=32768, steps_ms=steps)
+    (run,) = reader.View().snapshot()["step"]["records"]
+    assert run["steps"] == seen and (run["group"], run["reference"], run["kept"], run["context"]) == ("oQ4e", True, 1.62, 32768)
+
+
 def test_the_copy_of_a_campaign_has_the_runs_of_decode_profile(campaign):
     now = time.time()
     without_server(campaign, started=now - 100)
@@ -995,6 +1004,14 @@ def test_the_parts_of_a_step(campaign):
     assert reader.View().snapshot()["step"]["plan"] is None
     campaign.state.part("b1", "s1", plan=["cold", "identical", "append"], done=1, current="identical")
     assert reader.View().snapshot()["step"]["plan"] == {"names": ["cold", "identical", "append"], "done": 1}
+
+
+def test_the_progress_of_a_step_with_many_parts(campaign):
+    campaign.step()
+    assert reader.View().snapshot()["step"]["progress"] is None
+    campaign.state.part("b1", "runs", plan=[f"run {n}" for n in range(12)], done=4, current="oQ4e: no change, 2 tokens")
+    step = reader.View().snapshot()["step"]
+    assert step["progress"] == {"of": 12, "done": 4, "now": "oQ4e: no change, 2 tokens"} and step["plan"] is None
 
 
 @pytest.mark.parametrize("parts", [{"s1": 8}, {"s1": 2, "s2": 2}])
