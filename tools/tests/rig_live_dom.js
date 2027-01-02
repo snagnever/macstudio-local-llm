@@ -46,7 +46,7 @@ class Node {
   scrollIntoView() { this.seen = (this.seen ?? 0) + 1; }
   getContext() { return brush; }
 }
-Node.prototype.offsetLeft = 0;  // a test can give another one
+Object.assign(Node.prototype, {offsetLeft: 0, offsetWidth: 0, offsetHeight: 0});  // a test can give other ones
 class Text {
   nodeType = 3;
   constructor(data) { this.data = data; }

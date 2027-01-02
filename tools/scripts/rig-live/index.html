@@ -164,6 +164,19 @@ body.replay #toc-open{bottom:84px} body.replay #toc.shown{bottom:138px}
 .agent-say{width:fit-content; margin:0; padding:11px 15px 12px; border-radius:5px 18px 18px; background:var(--tint); font-size:.92rem; line-height:1.43; text-wrap:pretty; overflow-wrap:anywhere} .agent-old .agent-tag{margin:5px 0 4px 4px} .agent-chat>footer{flex:none; padding:11px 18px 12px; border-top:1px solid var(--line); background:var(--surface); font-size:.83rem; line-height:1.4; color:var(--muted)}
 .toc-button .agent-balloon{left:0; right:auto; bottom:80px; width:min(360px,calc(100vw - 36px)); transform-origin:28px calc(100% + 12px)} .toc-button .agent-balloon::after{left:18px; right:auto; transform:scaleX(-1)} .toc-button .agent-chat{left:18px; right:auto; bottom:92px; transform-origin:28px 100%} .agent-shade{display:none}
 @media (max-width:760px){.agent-shade{display:block; position:fixed; inset:0; background:rgba(0,0,0,.45)} .toc-button .agent-chat{left:0; right:0; bottom:0; width:auto; height:88dvh; border-radius:22px 22px 0 0; animation-name:agent-sheet} [data-view=chat] .agent-open{visibility:hidden}} @keyframes agent-sheet{from{transform:translateY(100%)}}
+/* The cursor of the agent, in #dock: the mark on the target, the balloon and the arrow. Only the balloon takes the pointer. guide.js gives the places. */
+.guide{position:fixed; inset:0; overflow:hidden; pointer-events:none} .guide>*{position:absolute; left:0; top:0}
+[data-view=points] .agent-open:not(:focus-visible){opacity:0; pointer-events:none}
+.guide-mark{width:0; height:0; opacity:0; transition:opacity .2s} .marks .guide-mark{opacity:1} .guide-mark svg{position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible}
+.guide-mark path{fill:none; stroke:var(--agent); stroke-width:3; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1} .marks .guide-mark path{stroke-dashoffset:0; transition:stroke-dashoffset .6s ease-in-out}
+.guide-cursor{width:0; height:0} .guide-cursor svg{position:absolute; left:-2px; top:-2px; width:27px; height:27px; overflow:visible; transform-origin:2px 2px; transition:transform .45s var(--ease)} .guide-cursor path{fill:var(--agent); stroke:#fff; stroke-width:1.8; stroke-linejoin:round}
+[data-side=up] .guide-cursor svg{transform:rotate(45deg)} [data-side=down] .guide-cursor svg{transform:rotate(-135deg)}
+.guide-label{position:absolute; left:17px; top:19px; padding:4px 12px; border-radius:99px; background:var(--agent); color:#fff; font-size:.84rem; font-weight:600; white-space:nowrap; box-shadow:var(--lift); transition:opacity .16s} .says .guide-label{opacity:0}
+.guide-tap{position:absolute; left:-22px; top:-22px; width:44px; height:44px; border:3px solid var(--agent); border-radius:50%; opacity:0} .marks .guide-tap{animation:guide-tap .6s ease-out 2} @keyframes guide-tap{from{opacity:.9; transform:scale(.2)} to{opacity:0; transform:scale(1.25)}}
+.guide-tell{width:min(370px,calc(100vw - 24px)); pointer-events:auto} #dock .guide-tell .agent-balloon{position:relative; left:0; right:auto; bottom:0; width:auto; transform-origin:50% 100%} .guide-tell .agent-balloon::after{display:none}
+#dock [data-corner=tl] .agent-balloon{border-top-left-radius:5px; transform-origin:0 0} #dock [data-corner=tr] .agent-balloon{border-top-right-radius:5px; transform-origin:100% 0} #dock [data-corner=bl] .agent-balloon{border-bottom-left-radius:5px; transform-origin:0 100%} #dock [data-corner=br] .agent-balloon{border-bottom-right-radius:5px; transform-origin:100% 100%}
+#dock .guide-show{display:none; align-items:center; gap:7px; min-height:36px; margin:10px 8px 0 0; padding:4px 15px; border:0; border-radius:99px; background:var(--agent); color:#fff; font-size:.9rem; font-weight:650} #dock.fresh .guide-show{background:#fff; color:#3a3fae} #dock .far .guide-show{display:inline-flex}
+.guide-show svg{width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round} .up .guide-show svg{transform:rotate(180deg)}
 /* The same notes in a part of the page. */
 .agent-rows h3{margin:16px 0 4px; font-size:.86rem; font-weight:650; color:var(--ink-2)} .agent-rows ol{list-style:none; margin:0; padding:0} .agent-rows li{display:grid; grid-template-columns:3.3rem minmax(0,1fr); padding:10px 0; border-top:1px solid var(--line); font-size:.95rem} .agent-rows time{color:var(--muted)}
 .agent-rows p{margin:0; max-width:84ch; text-wrap:pretty; overflow-wrap:anywhere} .agent-rows small{display:block; margin-top:2px; font-size:.84rem; color:var(--muted)} .agent-rows .agent-logo{width:18px; height:18px; margin-right:6px; padding:3px; border-radius:5px; background:#fff; vertical-align:-4px; box-shadow:0 0 0 1px var(--line)}
@@ -2244,7 +2257,7 @@ let before = performance.now();
 function frame(now) {
   const seconds = Math.min(1, (now - before) / 1000);
   before = now;
-  try { clock.tick(seconds); drawTalk(seconds); verdict.draw(seconds); draw(); enter.draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
+  try { clock.tick(seconds); drawTalk(seconds); verdict.draw(seconds); draw(); guide.draw(); enter.draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
 }
 function schedule() {  // without motion, one look in a second is enough
   if (still() && !(clock.replay && clock.playing)) setTimeout(() => requestAnimationFrame(frame), 1000);
@@ -2484,6 +2497,7 @@ async function look() {
 addEventListener('hashchange', go);
 addEventListener('online', () => { if (!clock.replay && failures) connect(wanted); });
 addEventListener('resize', () => draw(true));
+document.addEventListener('scroll', () => { if (still()) guide.draw(); }, {passive: true, capture: true});  // without motion, the next picture comes only after a second
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { listen(); look(); } });
 setInterval(listen, 5000);
 setInterval(count, 500);

@@ -286,6 +286,15 @@ const press = name => withClass($('dock'), name).at(-1).onclick();
 const chatRows = () => nodesIn(withClass($('dock'), 'agent-old').at(-1), ['li']).map(one => one.children[1].children.map(c => c.textContent).join(' | '));
 /* The place of a target of the agent. */
 const stateOf = at => { const found = guide.find(at); return !found ? 'absent' : found.hidden ? 'hidden' : 'shown'; };
+/* A title on the page that the cursor can go to, and what the cursor does. */
+async function titled() {
+  sources[0].send('snapshot', noted()); await run(1);
+  const title = new Node('h2'), at = {kind: 'part', id: 'track'}, calls = {arrives: 0, lost: 0}; $('track').append(title); Object.assign(title, {left: 300, right: 500, top: 400, bottom: 430});
+  const point = () => guide.point(at, {from: [60, 740], label: new Node(), arrives: () => { calls.arrives++; return Object.assign(new Node('div'), {class: 'balloon', offsetWidth: 370, offsetHeight: 150}); }, lost: () => { calls.lost++; }});
+  return {title, at, calls, point, tip: guide.find(at).tip};
+}
+const placeOf = name => withClass($('dock'), name)[0]?.style.transform?.match(/-?[\d.]+/g).map(Number) ?? null, pointer = () => placeOf('guide-cursor');
+const guided = name => withClass($('dock'), 'guide')[0]?.names.has(name) ?? null;
 const SCENARIOS = {
   async the_steps_of_a_live_queue() {
     sources[0].send('snapshot', queue()); await run(.5);
@@ -1536,6 +1545,45 @@ const SCENARIOS = {
     screen.still = true; const first = noted(); sources[0].send('snapshot', first); await run(1);
     sources[0].send('update', {notes: [...first.notes, {t: wall + 1, agent: 'claude', text: 'It runs again.', phase: 'a'}]}); await run(1);
     const open = dock(); await run(25); return shown({open, closes: dock().view});
+  },
+  async the_places_of_the_guide() {
+    const size = {w: 1000, h: 800, foot: 0}, big = {w: 370, h: 150}, spot = (x, y, foot = 0) => { const {side, at} = guide.spot([x, y], {...size, foot}); return [side, at]; };
+    const beside = (at, side, phone = false) => { const {x, y, corner} = guide.beside(at, side, big, {...size, phone}); return [x, y, corner]; };
+    return shown({spot: {middle: spot(500, 400), below: spot(500, 1400), above: spot(500, -300), left: spot(4, 1400), right: spot(990, -300), foot: spot(500, 700, 150)},
+      beside: {room: beside([500, 400], 'here'), right_edge: beside([900, 400], 'here'), low: beside([500, 700], 'here'), down: beside([500, 786], 'down'), up: beside([500, 14], 'up'), phone: beside([500, 300], 'here', true)}});
+  },
+  async the_cursor_goes_to_its_target() {
+    const {calls, point, tip} = await titled(), from = [60, 740]; point(); guide.draw();
+    const start = pointer(), before = [guided('marks'), calls.arrives], began = now; await run(.3, 50); const half = pointer();
+    while (!calls.arrives && now - began < 5000) await run(.05, 50);
+    const arrived_after = (now - began) / 1000; await run(.5, 50);
+    const out = {from, tip, start, half, before, arrived_after, end: pointer(), after: [guided('marks'), calls.arrives], balloon: withClass($('dock'), 'balloon').length, said: guided('says')};
+    let home = 0; guide.leave([60, 740], () => { home++; }); const left = [guided('marks'), withClass($('dock'), 'balloon').length]; await run(2, 50);
+    return shown({...out, left, home, on: guide.on, gone: withClass($('dock'), 'guide').length});
+  },
+  async the_cursor_follows_a_scroll() {
+    const {title, point, calls} = await titled(), scroll = y => { title.top -= y; title.bottom -= y; }; point(); await run(3, 50);
+    const there = pointer(); scroll(100); guide.draw(); const moved = there[1] - pointer()[1];
+    scroll(-900); await run(3, 50); const edge = [guided('far') ? 'far' : '', guided('marks')], low = pointer(), up = guided('up');
+    scroll(900); await run(3, 50); const back = [guided('far') ? 'far' : '', guided('marks')];
+    scroll(900); await run(3, 50); return shown({moved, edge, low, up, back, high: [pointer(), guided('up')], arrives: calls.arrives});
+  },
+  async the_cursor_waits_for_a_hidden_target() {
+    Object.assign(Node.prototype, {left: 300, right: 500, top: 400, bottom: 430});  // each node is on the screen
+    const {calls} = await titled(), test = quality(), row = test.step.records[0]; test.step.records = Array.from({length: 12}, (_, i) => ({...row, of: 12, question: i + 1, t: wall - 100 + i}));
+    sources[0].send('snapshot', test); await run(1); $('test').append(new Node('h2'));
+    const {id: step, started} = test.step; guide.point({kind: 'question', id: 2, step, started}, {from: [0, 0], label: new Node(), arrives: () => { calls.arrives++; return new Node(); }, lost: () => { calls.lost++; }}); await run(3, 50);
+    const waits = [calls.arrives, guided('far'), guided('marks')]; guide.reveal(); await run(3, 50);
+    return shown({waits, shows: [calls.arrives, guided('marks')], lost: calls.lost});
+  },
+  async a_target_goes_away() {
+    const {at, calls, point} = await titled(); point(); await run(3, 50); $('track').replaceChildren(); await run(1);
+    const out = {lost: calls.lost, on: guide.on, nodes: withClass($('dock'), 'guide').length}; return shown({...out, absent: guide.point(at, {from: [0, 0], label: new Node(), arrives: () => new Node(), lost() {}})});
+  },
+  async the_guide_with_no_motion() {
+    screen.still = true; const {title, calls, point, tip} = await titled(); point(); const at_once = [guided('marks'), calls.arrives, pointer()];
+    title.top += 50; title.bottom += 50; clicks.scroll.forEach(f => f()); const after = pointer(); let back = 0; guide.leave([0, 0], () => { back++; });
+    return shown({tip, at_once, moved: after[1] - tip[1], home: [guide.on, back]});
   },
   async the_history_of_the_pauses() {
     const rows = () => $('pauses-list').children.map(li => li.children.map(c => c.textContent));

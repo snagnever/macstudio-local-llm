@@ -1877,3 +1877,44 @@ def test_the_guide_finds_the_title_of_a_part(page):
 def test_a_question_has_its_words_marked_and_not_its_row(page):
     found = page("a_question_has_its_words_marked")
     assert not found["errors"] and found["wide"] == 415 < found["cost"] and found["phone"] == 1000 - 11  # the line stays on the screen
+
+
+# The cursor that goes to the place
+
+def test_the_places_of_the_cursor_and_of_the_balloon(page):
+    found = page("the_places_of_the_guide")  # a window of 1000 x 800, a balloon of 370 x 150
+    assert found["spot"] == {"middle": ["here", [500, 400]], "below": ["down", [500, 786]], "above": ["up", [500, 14]], "left": ["down", [30, 786]],
+                             "right": ["up", [940, 14]], "foot": ["down", [500, 606]]}  # foot: 800 - 150 - 30 - 14
+    assert found["beside"] == {"room": [520, 426, "tl"], "right_edge": [524, 426, "tr"], "low": [520, 530, "bl"], "down": [520, 602, "bl"],
+                               "up": [520, 48, "tl"], "phone": [315, 636, ""]}
+
+
+def test_the_cursor_goes_to_its_target(page):
+    found = page("the_cursor_goes_to_its_target")
+    assert not found["errors"] and found["start"] == found["from"] and found["arrived_after"] <= 1.1
+    assert found["half"] not in (found["from"], found["tip"]) and found["end"] == found["tip"] == [503, 436]
+    assert found["before"] == [False, 0] and found["after"] == [True, 1]  # the mark and the balloon come when it is there
+    assert found["balloon"] == 1 and found["said"] and found["left"] == [False, 0]
+    assert (found["home"], found["on"], found["gone"]) == (1, False, 0)  # it goes back, and nothing stays
+
+
+def test_the_cursor_follows_a_scroll_at_once_and_waits_at_the_edge(page):
+    found = page("the_cursor_follows_a_scroll")
+    assert not found["errors"] and found["moved"] == 100 and found["edge"] == ["far", False] and found["back"] == ["", True]
+    assert found["low"] == [503, 786] and not found["up"] and found["high"] == [[503, 14], True]
+    assert found["arrives"] == 1  # the balloon is the same one
+
+
+def test_the_cursor_waits_for_a_hidden_target(page):
+    found = page("the_cursor_waits_for_a_hidden_target")
+    assert not found["errors"] and found["waits"] == [1, True, False] and found["shows"] == [1, True] and found["lost"] == 0
+
+
+def test_a_target_that_goes_away_says_so_one_time(page):
+    found = page("a_target_goes_away")
+    assert not found["errors"] and found["lost"] == 1 and found["on"] is False and found["nodes"] == 0 and found["absent"] is False
+
+
+def test_the_guide_with_no_motion(page):
+    found = page("the_guide_with_no_motion")  # all in the same call, with no frame
+    assert not found["errors"] and found["at_once"] == [True, 1, found["tip"]] and found["moved"] == 50 and found["home"] == [False, 1]
