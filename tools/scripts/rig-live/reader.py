@@ -129,8 +129,10 @@ class Tail:
 
 
 def sample_of(row: dict) -> dict:
-    """A status page of Splash (schemas 8 and 9) without the names of the engine. A field that is absent is None."""
+    """A status page of Splash (schemas 8 and 9) or of Sushi without the names of the engine. A field that is absent is None."""
     page, requests = row.get("status"), None
+    if isinstance(field(page, "counters"), dict):
+        return sushi_of(row)
     if isinstance(field(page, "active_requests"), list):
         requests = []
         for r in page["active_requests"]:
@@ -147,6 +149,30 @@ def sample_of(row: dict) -> dict:
             "write_ms": number(field(page, "metrics", "decode_wall_ms")),
             "reused": number(field(page, "cache", "reused_tokens")), "completed": number(field(page, "requests", "completed")),
             "bytes": number(field(page, "memory_actual", "current_bytes"))}
+
+
+def sushi_of(row: dict) -> dict:
+    """The same for /metrics.json of Sushi 2.0.0. Its counters get a prompt only when the request ends: until then, `part` has the tokens and the
+    ms of the blocks that the request read. Sushi has no total for the cache, because each request tells its own."""
+    page, requests = row.get("status"), None
+    if isinstance(page.get("sessions"), list):
+        requests = []
+        for r in page["sessions"]:
+            if not isinstance(r, dict) or not isinstance(r.get("request_id"), (int, str)) or number(r.get("context_tokens")) is None:
+                continue
+            generated, cached, age = number(r.get("generated_tokens")) or 0, number(r.get("cached_tokens")), number(r.get("elapsed_seconds"))
+            phase = PHASES.get(str(r.get("phase"))) or ("write" if generated else "read")
+            prompt = r["context_tokens"] - generated
+            done, ms = (number(field(r, "prefill", key)) for key in ("processed", "time_ms"))
+            requests.append({"id": r["request_id"], "phase": phase, "prompt": prompt, "done": prompt if phase == "write" else done or 0,
+                             "generated": generated, "cached": cached,
+                             "age": None if age is None or phase != "write" else age * 1000,  # while it reads, it is the age at the end of a block
+                             "part": None if None in (done, ms, cached) else [done - cached, ms]})
+    read_s, write_ns = number(field(page, "histograms", "prefill_time_seconds", "sum")), number(field(page, "counters", "decode_step_ns_total"))
+    return {"t": number(row.get("t")), "requests": requests,
+            "read_tokens": number(field(page, "counters", "prefill_tokens_total")), "read_ms": None if read_s is None else read_s * 1000,
+            "write_tokens": number(field(page, "gauges", "generation_tokens_live")), "write_ms": None if write_ns is None else write_ns / 1e6,
+            "reused": None, "completed": number(field(page, "counters", "requests_success_total")), "bytes": None, "blocks": True}
 
 
 def sensors_of(row: dict) -> Optional[list]:
@@ -332,7 +358,11 @@ class Engine:
         self.live = now["requests"] is not None
         completed = growth(before, now, "completed") if before else now["completed"]
         self.finished += completed or 0
-        self.speed.append([now["t"], self.rate(before, now, "read"), self.rate(before, now, "write")])
+        if now.get("blocks"):
+            self.parts(before, now, completed)
+        read, write = self.rate(before, now, "read"), self.rate(before, now, "write")
+        if read is not None or write is not None or not self.in_block(before, now):
+            self.speed.append([now["t"], read, write])
         if now["bytes"] is not None:
             self.memory.append([now["t"], round(now["bytes"] / 1e9, 1)])
         self.follow(before, now, completed)
@@ -342,14 +372,43 @@ class Engine:
     def rate(before: Optional[dict], now: dict, name: str) -> Optional[float]:
         """Tokens over busy time. The counters also have the requests that lived between two samples."""
         tokens, ms = (growth(before, now, f"{name}_{unit}") if before else None for unit in ("tokens", "ms"))
+        if name == "read" and tokens is not None and ms is not None:  # what the open requests read, and the counters do not have yet
+            tokens, ms = (total + sum(r["part"][i] for r in now["requests"] or [] if r.get("part"))
+                          - sum(r["part"][i] for r in before["requests"] or [] if r.get("part")) for i, total in enumerate((tokens, ms)))
         return None if tokens is None or not ms or ms < 0 or tokens < MIN_TOKENS else round(tokens / (ms / 1000), 1)
+
+    @staticmethod
+    def parts(before: Optional[dict], now: dict, completed: Optional[float]) -> None:
+        """A request of Sushi that writes does not tell what it read, so it keeps its last `part`. At its first sample, the whole prompt is read, and
+        the time of the reading is its age without the time of the writing. That is known only when no other request wrote since the sample before."""
+        if not before or before["requests"] is None or now["requests"] is None:
+            return
+        earlier = {r["id"]: r for r in before["requests"]}
+        alone = len(now["requests"]) == 1 and completed == 0 and all(r["phase"] != "write" for r in before["requests"])
+        wrote = growth(before, now, "write_ms")
+        for r in now["requests"]:
+            if r["part"]:
+                continue
+            r["part"] = earlier.get(r["id"], {}).get("part")
+            if r["phase"] == "write" and alone and None not in (wrote, r["age"], r["cached"]):
+                whole = [r["prompt"] - r["cached"], r["age"] - wrote]
+                if all(a > b for a, b in zip(whole, r["part"] or [0, 0])):
+                    r["part"] = whole
+
+    @staticmethod
+    def in_block(before: Optional[dict], now: dict) -> bool:
+        """Sushi reads a block of the prompt after another one, and tells nothing until its end. The line of the chart goes from one to the next."""
+        if not now.get("blocks") or not before:
+            return False
+        earlier = {r["id"]: r["part"] for r in before["requests"] or [] if r["phase"] == "read" and r["part"] and r["part"][1] > 0}
+        return any(r["phase"] == "read" and r["id"] in earlier and r["part"] == earlier[r["id"]] for r in now["requests"] or [])
 
     def follow(self, before: Optional[dict], now: dict, completed: Optional[float]) -> None:
         requests = sorted(now["requests"] or [], key=lambda r: str(r["id"]).zfill(12))
         here = {r["id"] for r in requests}
         for key in [k for k in self.open if k not in here]:
             self.end(key, before["t"] if before else now["t"], now["t"], completed is None or completed > 0)
-        cached = self.share(before, now, requests)
+        cached = {**self.share(before, now, requests), **{r["id"]: r["cached"] for r in requests if r.get("cached") is not None}}
         self.more_requests = 0
         for r in requests:
             if r["prompt"] < LANE_MIN and r["generated"] < LANE_ANSWER and r["id"] not in self.open:
@@ -1611,7 +1670,7 @@ class Step:
         if step.get("ended") and not self.finished:
             self.finished = True
             self.engine.finish(step["ended"])
-        times = [rows[-1][0] for rows in (self.memory, self.engine.speed) if rows]
+        times = ([self.memory[-1][0]] if self.memory else []) + ([self.engine.last["t"]] if self.engine.last else [])
         self.last_sample = max(times) if times else None
         return True
 
