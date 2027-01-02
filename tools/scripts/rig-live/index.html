@@ -1732,10 +1732,11 @@ const SQUARES = [64, 128, 256, 512], DOTS = [1, 2, 5, 10, 20, 50, 100, 200, 500,
 const LIVE_DOTS = [1, 2, 3, 4, 5, 8, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, ...DOTS.filter(n => n > 150)];  // small steps: the dots of now come as fast as they can
 const LANE = {read: ['read', 'Reading'], write: ['write', 'Writing'], wait: ['wait', 'Waiting'], done: ['right', 'Finished'], free: ['wait', 'Free']};
 const middle = values => { const v = [...values].sort((a, b) => a - b), n = v.length; return n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2; };
-/* The median answer until this time: of the test, or of the requests that ended when the step has no test. Fewer than three answers have none. */
+/* The median answer until this time: of the test, or of the requests that ended when the step has no test. Fewer than three answers have none.
+   A request with `at_least` is not in it: the samples do not have the end of its answer. */
 function medianAt(t) {
   const test = testAt(t)?.unit === 'question' ? testAt(t) : null;  // a scenario has many requests
-  const sizes = test ? test.rows.map(r => r.output).filter(n => n != null) : store.data.step.requests.filter(r => r.end != null && r.end <= t).map(r => r.points.at(-1)[2]);
+  const sizes = test ? test.rows.map(r => r.output).filter(n => n != null) : store.data.step.requests.filter(r => r.end != null && r.end <= t && !r.at_least).map(r => r.points.at(-1)[2]);
   return sizes.length < 3 ? null : {tokens: middle(sizes), of: test ? 'test' : 'step'};
 }
 const strip = {key: null, unit: 1, at: 0, moving: false};  // unit: the tokens of one dot on the screen, which goes to its new value in half a second
@@ -1820,7 +1821,8 @@ function drawLane(L, r, t, most, last) {
     L.node.setAttribute('class', `lane ${phase}`); L.s.replaceChildren(sign(LANE[phase][0])); motion.word(L.b, LANE[phase][1]);
   }
   motion.number(L.reads, !r ? '' : done < r.prompt - 20 ? `${fmt(done)} of ${fmt(r.prompt)} tokens` : `${fmt(r.prompt)} tokens read`);
-  motion.number(L.out, [written >= 1 && `${fmt(Math.floor(written))} tokens written`, times, cached >= 1024 && `${fmt(cached)} from the cache`].filter(Boolean).join(', '));
+  const least = phase === 'done' && !most.tokens && r.at_least;
+  motion.number(L.out, [written >= 1 ? `${least ? 'at least ' : ''}${fmt(Math.floor(written))} tokens written` : least && 'answer not measured', times, cached >= 1024 && `${fmt(cached)} from the cache`].filter(Boolean).join(', '));
 }
 function drawLanes(t, lanes) {
   const {requests, engine, short_requests, more_requests, live} = store.data.step, talks = !$('talk').hidden;

@@ -316,6 +316,9 @@ opened there shows a warning and does not animate, but the browser still draws i
   step. Live, it has room for the median answer, so an answer of the usual length fills most of it. When the live answer is longer, a
   dot becomes more tokens and the strip gets narrower slowly. After three answers, a black line marks the median answer of the test so far. In
   a step with no test, it is the median of the drawn requests that ended. The page says when the answer of now has two times the median or more.
+- **The length of an answer that ended between two samples** comes from the counter of the engine. When two requests or more ended between the two samples,
+  the counter does not tell the part of each one. The page then says "at least N tokens written", or "answer not measured" when the last sample had
+  no token, until a record gives the exact number. These answers are not in the median of the step.
 - **The light beside "Live":** a blue ring leaves it while the campaign runs and new data comes. It is gray and does not move when the
   connection is lost or the samples stop. The light and the bars do not move when the system of the reader asks for less motion, nor on the Mac Studio.
 - **State of a question:** a blue check is a right answer, a red cross is a wrong one, and a light that blinks is the question that the
@@ -747,7 +750,7 @@ live      = null | {question, started, read: null | [done, total, cached], think
 check     = null | {question, of, done, state: "checking"|"right"|"wrong"|"open"|"none"|"failed", reason, code}
 reason    = null | {kind: "output", test, input, expected, got, many} | {kind: "error", test, input, expected, error} | {kind: "timeout", test, input, expected}
           | {kind: "choice"|"value", expected, got} | {kind: "missing", what: "code"|"result"} | {kind: "cut"}
-request   = {id, lane, prompt, cached, thinking, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
+request   = {id, lane, prompt, cached, thinking, at_least, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "text", t, session, task: "cold"|name, context, prompt, cached, ttft_ms, output, write_tps, failed}   decode_probe.py. "cold" is the new prompt
           | {kind: "profile", t, group, side, reference, rows, wall_ms, kept, context, steps: null | [ms], failed}   decode-profile of Splash: the time of one writing step that checks `rows` tokens. kept: the tokens that a step kept on average
@@ -774,6 +777,7 @@ update    = {now, campaigns?, next?, campaign?, notes?, situation?, mac?, mac_ad
 - `engine` is false when the engine gives no progress of its requests.
 - `speed` has no row for a sample of Sushi between the ends of two blocks, so the line of the chart does not break. `points` of the request has all the samples.
 - `cached` of a request is exact with Sushi. With Splash it is an estimate until the record comes.
+- `at_least` of a request is true when it ended and nobody knows its last tokens: the answer has at least the tokens of the last of its `points`.
 - `thinking` is the number of tokens of the thinking, or null when no record tells it. `bench2.py` writes 0 also when the engine does not tell it, so a 0
   counts only when `reasoning_chars` is 0 too.
 - `at` is the position in `step.requests` of a new or changed request.

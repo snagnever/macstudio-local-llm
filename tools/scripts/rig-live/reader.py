@@ -413,8 +413,9 @@ class Engine:
     def follow(self, before: Optional[dict], now: dict, completed: Optional[float]) -> None:
         requests = sorted(now["requests"] or [], key=lambda r: str(r["id"]).zfill(12))
         here = {r["id"] for r in requests}
+        last = self.last_tokens(before, now, completed)
         for key in [k for k in self.open if k not in here]:
-            self.end(key, before["t"] if before else now["t"], now["t"], completed is None or completed > 0)
+            self.end(key, before["t"] if before else now["t"], now["t"], completed is None or completed > 0, last)
         cached = {**self.share(before, now, requests), **{r["id"]: r["cached"] for r in requests if r.get("cached") is not None}}
         self.more_requests = 0
         for r in requests:
@@ -433,6 +434,17 @@ class Engine:
                 since = max(request["start"], before["t"]) if before else request["start"]
                 request["phases"].append([since, r["phase"]])
             self.changed.add(at)
+
+    @staticmethod
+    def last_tokens(before: Optional[dict], now: dict, completed: Optional[float]) -> Optional[float]:
+        """The tokens that a request wrote after its last sample: what the counter grew, without the tokens of the other requests. None when
+        more than one request ended, because the counter does not tell the part of each one."""
+        wrote = growth(before, now, "write_tokens") if before else None
+        if wrote is None or completed != 1 or before["requests"] is None or now["requests"] is None:
+            return None
+        earlier, here = ({r["id"]: r["generated"] for r in sample["requests"]} for sample in (before, now))
+        others = sum(generated - earlier.get(key, 0) for key, generated in here.items())
+        return wrote - others if len(earlier.keys() - here.keys()) == 1 and wrote >= others else None
 
     def share(self, before: Optional[dict], now: dict, requests: list[dict]) -> dict:
         """An estimate, because the engine gives only the total: the reused tokens of this interval go to the requests that left
@@ -458,17 +470,19 @@ class Engine:
         start = t - r["age"] / 1000 if r["age"] is not None else (before["t"] + t) / 2 if before else t
         start = min(t, max(start, earliest))
         self.open[r["id"]] = len(self.requests)
-        self.requests.append({"id": r["id"], "lane": lane, "prompt": r["prompt"], "cached": 0, "thinking": None, "start": start, "end": None,
+        self.requests.append({"id": r["id"], "lane": lane, "prompt": r["prompt"], "cached": 0, "thinking": None, "at_least": False, "start": start, "end": None,
                               "points": [[start, 0, 0]], "phases": []})
         return True
 
-    def end(self, key: object, after: float, until: float, complete: bool) -> None:
+    def end(self, key: object, after: float, until: float, complete: bool, last: Optional[float] = None) -> None:
+        """last: the tokens after the last sample. None: nobody knows them, so the answer has at least the tokens of that sample."""
         at = self.open.pop(key)
         request = self.requests[at]
         end = (after + until) / 2
         _, done, generated = request["points"][-1]
         request["end"] = end
-        request["points"].append([end, request["prompt"] if complete else done, generated])
+        request["points"].append([end, request["prompt"] if complete else done, generated + (last or 0)])
+        request["at_least"] = last is None
         self.drawn += complete
         self.changed.add(at)
         if complete:
@@ -490,7 +504,8 @@ class Engine:
                 last = request["points"][-1]
                 following = min((r["start"] for r in self.requests[at + 1:] if r["lane"] == request["lane"]), default=until)
                 request["end"] = last[0] = max(request["points"][-2][0], after, min(until, following, record["t"]))
-                last[2] = max(last[2], record["output"] or 0)
+                if record["output"] is not None:
+                    last[2], request["at_least"] = max(request["points"][-2][2], record["output"]), False
                 if record["cached"] is not None:
                     request["cached"] = record["cached"]
                 request["thinking"] = record.get("thinking")

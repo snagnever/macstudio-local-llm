@@ -1342,6 +1342,12 @@ def test_a_step_with_no_test_has_the_median_of_its_requests(page):
     assert not found["errors"] and (found["mark"], found["out"]) == ("Median of this step: 300 tokens", "400 tokens written")
 
 
+def test_an_answer_that_was_not_measured_to_its_end_is_not_in_the_median(page):
+    found = page("answers_with_no_exact_end")
+    assert not found["errors"] and found["mark"] == "Median of this step: 300 tokens"
+    assert found["out"] == ["at least 40 tokens written", "answer not measured", "500 tokens written"]
+
+
 def test_the_reading_of_a_question_fills_the_squares(page):
     found = page("the_reading_of_a_question")
     assert not found["errors"] and found["stages"] == [["on", "Read", "100 of 400 tokens"], ["later", "Thinking", ""], ["later", "Answer", ""], ["later", "Check", ""]]
