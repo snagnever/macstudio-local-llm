@@ -47,6 +47,15 @@ opened there shows a warning and does not animate, but the browser still draws i
   corner, because the button "Contents" is at the right.
   - **A new note** opens a balloon beside the face: three dots, and then the words one by one. It closes after 20 s, and it stays open while the pointer or the
     keyboard is on it. When two notes come together, it shows only the last one. A note older than 10 minutes opens no balloon.
+  - **A note with a place** (`rig note --at`) points at it. The face calls, and the cursor of the agent leaves it and goes to the question, the point of a chart, the
+    phase or the part. There it draws a line by hand around the place, and the balloon opens beside it. After 20 s, with the cross or with Escape, the cursor goes back.
+    - **The page does not scroll by itself.** When the place is outside of the screen, the cursor waits at the edge on its side, and the balloon has the button
+      "Show me". It waits at the title of the part when a filter, a closed list or the view of the phases hides the place. "Show me" opens only what hides it.
+    - **When the page does not have the place,** the note opens beside the face. This happens with a test that ended or started again, with a point of a chart that
+      has no value, and in a pause. A new note with another place moves the cursor from place to place.
+    - **"Show on the page"** in the conversation points again at the place of the last note, when the page still has it.
+    - **With less motion,** and on the Mac Studio itself, the mark, the cursor and the balloon are there at once.
+    - A recording does not point.
   - **A number on the face** counts the notes that came since the page opened and that the person did not open.
   - **A click on the face** opens all the notes: the last one in large letters, and the older ones in balloons below it. The same button, the cross and Escape
     close them. On a phone they are a sheet over the page. "Notes from Claude", a closed part of the page, has the same notes with the phase of each one.
@@ -644,7 +653,7 @@ speed.
 | `speed.js` | shows the speed tests in the result: the bars, the numbers of each start and the earlier phases. `result.js` puts them in their place |
 | `profile.js` | shows the runs of `decode-profile`: what a writing step is, a dot for each one, and what the numbers do not say |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
-| `guide.js` | finds the place on the page that a note of the agent points at (`rig note --at`) |
+| `guide.js` | finds the place on the page that a note of the agent points at (`rig note --at`), and moves the cursor, its mark and the balloon there |
 | `agent.js` | shows the agent that runs the campaign: the face, the note that comes in and all its notes |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |

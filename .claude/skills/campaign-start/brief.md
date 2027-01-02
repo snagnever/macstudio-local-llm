@@ -40,7 +40,9 @@ asks for rig resume. Send one note with the results so far, from the files that 
 NOTES FOR THE LIVE PAGE: rig note "<text>", after the first queue starts, after each failure or decision, in a pause for a person, at the
 end of each queue, and with the verdict before campaign.py close. In a pause, give the results so far with the number of answers or tests
 behind them, and name no winner. At most 280 characters, in English, for a person who does not know the project. Name the model or the
-engine, and write no "I", no path and no name of a person. A note that fails does not stop the campaign.
+engine, and write no "I", no path and no name of a person. When the note is about a place of the page, point at it with --at, before the
+text: question:12, chart:writing@23 (the minute of the test), phase:<id> or part:result. The text must be clear without the cursor. A note
+that fails does not stop the campaign.
 
 LIMITS: only this worktree. No push and no pull request. Change nothing in ~/rig-drivers/. Raw logs stay in logs/. The repository is
 public: no key, no password, no e-mail address and no tailnet name.
