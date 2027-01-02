@@ -130,6 +130,15 @@ def loops(written: dict[tuple, str]) -> list:
     return sorted({key[0] for key, text in written.items() if looped(text)})
 
 
+def cuts(log: Path) -> list[str] | None:
+    """The loops that Sushi cut by itself, from its log. Such a text does not end with the loop, so loops() does not see it.
+
+    It is for a person to read: it changes no verdict. None when there is no log."""
+    if not log.exists():
+        return None
+    return [line.strip() for line in log.read_text(errors="replace").splitlines() if "[loop-stop]" in line or "[loop-recover]" in line]
+
+
 def first5(rows: list[dict], written: dict[tuple, str], run: dict) -> dict:
     if len(rows) < FIRST:
         raise Missing(f"{FIRST} answers; there are {len(rows)}")
@@ -185,14 +194,16 @@ def stage_tools() -> dict:
 
 def stage_first5() -> dict:
     name = f"{chosen()}-lcb-first5"
-    return first5(read(RESULTS / f"{name}.jsonl"), texts(read(LOGS / f"{name}-text.jsonl")), run_of(name))
+    result = first5(read(RESULTS / f"{name}.jsonl"), texts(read(LOGS / f"{name}-text.jsonl")), run_of(name))
+    return {**result, "read by hand, cut by Sushi": cuts(LOGS / f"{name}-server.log")}
 
 
 def stage_final() -> dict:
     arm = chosen()
     written = {key: text for test in ("lcb-first5", "lcb-25") for key, text in texts(read(LOGS / f"{arm}-{test}-text.jsonl")).items()}
-    return final(read(RESULTS / f"{arm}-lcb-25.jsonl"),
-                 {name: read(STRESS / f"{name}-lcb-25-r1.jsonl") for name in ("nemochonk", "flashnext", "qwen4")}, written)
+    result = final(read(RESULTS / f"{arm}-lcb-25.jsonl"),
+                   {name: read(STRESS / f"{name}-lcb-25-r1.jsonl") for name in ("nemochonk", "flashnext", "qwen4")}, written)
+    return {**result, "read by hand, cut by Sushi": {test: cuts(LOGS / f"{arm}-{test}-server.log") for test in ("lcb-first5", "lcb-25")}}
 
 
 STAGES = {"smoke": lambda: smoke(read(RESULTS / "exact-smoke.jsonl"), run_of("exact-smoke")),

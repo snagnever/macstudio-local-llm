@@ -48,11 +48,10 @@
 | hashes | 98 de 98 iguais aos publicados: SHA-256 nos arquivos LFS e hash de blob do git nos pequenos |
 | download | 20:31 a 21:23, com saída 0 |
 | disco livre depois do download | 749 GB (697 GiB) |
-| memória livre sem modelo | 88,8 GB às 21:07, durante o download. O plano previa cerca de 96 GB |
+| memória livre sem modelo | 88,8 GB às 21:07, durante o download, e 105,7 GB às 21:25, depois dele. O plano previa cerca de 96 GB |
 
 - **Quem conferiu os hashes:** a sessão do MacBook, com o `verify_pack.py`. Esta sessão conferiu a saída do download, a revisão e o
   tamanho de cada arquivo.
 - **Restos:** oito arquivos `.incomplete` (3,5 GB) de um primeiro download interrompido foram para a Lixeira. O espaço deles só volta quando
   a Lixeira for esvaziada.
-- **Memória:** o orçamento do Sushi é de 103 GB, 14 GB acima da memória livre medida. O `with_server.py` pede 82 GB livres para
-  começar. O smoke mostra se o macOS usa swap.
+- **Memória:** o orçamento do Sushi é de 103 GB, perto da memória livre. O smoke mostra se o macOS usa swap.

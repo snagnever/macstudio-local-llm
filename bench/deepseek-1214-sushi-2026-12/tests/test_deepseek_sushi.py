@@ -88,6 +88,14 @@ def test_the_live_text_keeps_the_last_try():
     assert decide.texts(rows) == {(1, "think"): "new", (1, "answer"): "7"}
 
 
+def test_the_loops_that_sushi_cut(tmp_path):
+    log = tmp_path / "server.log"
+    assert decide.cuts(log) is None
+    log.write_text("ready\n[loop-recover] repetition loop inside the thought at 900 generated tokens; closing it req=7\n"
+                   "  [loop-stop] degenerate tail loop cut after 950 generated tokens req=7\n<- 10+950 tokens [stop]\n")
+    assert [line.split()[0] for line in decide.cuts(log)] == ["[loop-recover]", "[loop-stop]"]
+
+
 def answers(hours=20.0, size=5):
     return [{"question_num": n, "elapsed_s": hours * 3600 / 25, "correct": True, "finish_reason": "stop"} for n in range(1, size + 1)]
 
