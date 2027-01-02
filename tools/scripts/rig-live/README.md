@@ -185,7 +185,9 @@ opened there shows a warning and does not animate, but the browser still draws i
 
 - **The bar of a quality test** has the right answers in blue, the wrong ones in graphite and the questions with no answer with stripes. A question
   has no answer when its request failed, or when the model reached the token limit before the first text of the answer. When the test ended, the
-  questions that it did not reach count there too. A gray part has no grade, or no result yet: tool-eval-bench writes its results only at its end.
+  questions that it did not reach count there too. A gray part has no grade, or no result yet.
+  tool-eval-bench writes its records only at its end, so the page reads the result of each scenario in the log of the line until then. Those
+  results have no tokens, and a scenario that the server failed is wrong there. The records of the end correct both.
   A slow light goes over the empty part of the live bar. The bar grows one time, and then the light is its only movement.
 - **"62% done"**, above the bar of the live phase, is always visible, but not in the view "Cards". It counts the questions of all the steps of the
   phase, also of the steps that did not start. A phase with no quality test counts its steps. When the live step does not say how far it is, the label has its time.
@@ -754,7 +756,7 @@ record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, outpu
           | {kind: "predictions", t, group, side, noise, limit, kl, same, places, failed}   how far a change moves the predictions. same: the share of the places with the same first choice
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
           | {kind: "question", t, session, test, question, of, prompt, cached, output, thinking, time_s, write_tps, correct, cut, empty, failed}
-          | {kind: "case", t, session, test, case, prompt, cached, output, time_s, turns, correct, partial, failed}     a scenario of tool-eval-bench
+          | {kind: "case", t, session, test, case, of, prompt, cached, output, time_s, turns, correct, partial, failed}     a scenario of tool-eval-bench
 update    = {now, campaigns?, next?, campaign?, notes?, situation?, mac?, mac_add?: [new rows], step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
 ```
 

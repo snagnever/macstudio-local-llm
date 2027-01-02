@@ -1092,6 +1092,15 @@ def test_a_question_with_no_answer_and_a_scenario(page):
     assert "3 scenarios done, 1 right." in found["sub"] and found["list"]  # the list of questions is only for questions
 
 
+def test_the_scenarios_of_a_test_that_runs(page):
+    """The page knows how many scenarios the test has and which ones are right, but not their tokens."""
+    found = page("scenarios_from_the_log")
+    assert not found["errors"] and "2 of 112 scenarios done, 1 right." in found["sub"]
+    assert found["phase"] == ["Phase 1, Two sessions of 256K: Live, 2 of 112 scenarios. 1 right, 1 wrong, of 112", {"right": 1, "wrong": 1},
+                              ["1 right", "1 wrong"], ["2% done", "left:2%;transform:translateX(-2%)"]]
+    assert found["rows"] == [["TC-02", "wrong", "", "", "", "45 s"], ["TC-01", "right", "", "", "", "45 s"]]
+
+
 def test_a_quality_test_shows_its_progress(page):
     found = page("a_test")
     assert found["score"] == "3 of 6 questions answered: 1 right, 1 wrong, 1 not graded." and not found["errors"]

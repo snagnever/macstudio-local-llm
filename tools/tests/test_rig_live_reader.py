@@ -417,7 +417,7 @@ CASE = {"benchmark": "tool-eval-bench", "case_id": "TC-01", "category": "A", "st
 def test_the_record_of_a_scenario(row, changed):
     assert reader.record_of({**CASE, **row}) == {
         "kind": "case", "t": 90.5, "test": "tool-eval-bench", "case": "TC-01", "session": None, "prompt": 100, "cached": None, "output": 7,
-        "time_s": 3.5, "turns": 2, "correct": True, "partial": False, "failed": False, **changed}
+        "of": None, "time_s": 3.5, "turns": 2, "correct": True, "partial": False, "failed": False, **changed}
 
 
 def test_a_tool_name_that_the_model_made_up_is_not_shown():

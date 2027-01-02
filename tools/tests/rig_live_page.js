@@ -674,6 +674,13 @@ const SCENARIOS = {
     const table = $('tables').children[0].children[1].children.map(tr => tr.children.slice(0, 2).map(td => td.textContent));
     return shown({question, table, list: $('test').hidden});
   },
+  async scenarios_from_the_log() {  // tool_eval.py has no records yet, so the results have no tokens
+    const cases = copy(live), row = {kind: 'case', t: null, session: null, test: 'tool-eval-bench', of: 112, prompt: null, cached: null, output: null, time_s: 44.5, turns: null, correct: false, partial: false, failed: false};
+    cases.step.questions = []; cases.step.records = [{...row, case: 'TC-01', correct: true}, {...row, case: 'TC-02'}];
+    sources[0].send('snapshot', cases); await run(1);
+    const [first] = phases();
+    return shown({phase: [first.title, first.bar, first.score, first.far], says: withClass($('route'), 'said').map(node => node.textContent), rows: $('tables').children[0].children[1].children.map(tr => tr.children.map(td => td.textContent))});
+  },
   async a_test() {
     const test = quality();
     sources[0].send('snapshot', test); await run(3);

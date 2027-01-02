@@ -1195,7 +1195,7 @@ function lookOf(campaign, s, shown, test) {
   if (clock.replay && s.id === shown?.id) return {kind: 'watch', icon: 'play', says: 'You are watching', took};
   if (s.id === campaign.current && campaign.live) {
     const now = s.id === shown?.id ? test : s.answers && {of: s.answers.of, done: doneIn(s.answers)};
-    const far = now?.of ? `${fmt(now.done)} of ${fmt(now.of)} questions` : s.parts_total ? `${fmt(s.parts_done)} of ${fmt(s.parts_total)} parts` : s.parts_done ? `${fmt(s.parts_done)} done` : s.started != null ? `since ${hour(s.started)}` : '';
+    const far = now?.of ? `${fmt(now.done)} of ${fmt(now.of)} ${now.unit ?? 'question'}s` : s.parts_total ? `${fmt(s.parts_done)} of ${fmt(s.parts_total)} parts` : s.parts_done ? `${fmt(s.parts_done)} done` : s.started != null ? `since ${hour(s.started)}` : '';
     return {kind: 'live', icon: 'light', says: `Live${far && `, ${far}`}`, took: far, link: clock.replay ? `#campaign=${encodeURIComponent(campaign.id)}` : null};
   }
   if (s.status === 'interrupted' && rest.lent()?.next === s.id) return {kind: 'held', says: 'Paused', status: 'pending', ended: null};  // it did not fail: it runs again after the pause

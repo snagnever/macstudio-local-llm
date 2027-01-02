@@ -318,6 +318,7 @@ def record_of(row: dict) -> Optional[dict]:
     if row.get("case_id") is not None:  # a scenario of tool-eval-bench, without its texts
         correct = row.get("correct")
         return {"kind": "case", "test": name_of(row.get("benchmark"), r"[\w.-]{1,40}"), "case": name_of(row["case_id"], r"[\w.-]{1,40}"),
+                "of": number(row.get("case_of")),
                 "time_s": number(row.get("elapsed_s")), "turns": number(row.get("turns")),
                 "correct": correct if isinstance(correct, bool) else None, "partial": row.get("status") == "partial", **common}
     return None
@@ -992,7 +993,8 @@ def model_of(name: object) -> Optional[str]:
 
 def files_of(campaign: Path, step: dict) -> dict[str, Path]:
     """The files of a step that the page reads. A quality test writes each answer to `answers` at once, and `records` gets a
-    copy of them at the end. When the index has no `answers`, they are in the folder that tools/bench/README.md gives."""
+    copy of them at the end. When the index has no `answers`, they are in the folder that tools/bench/README.md gives.
+    tool_eval.py writes its records at the end only: until then, `events` is the log of the line (see scenarios_in)."""
     paths = {key: inside(campaign, field(step, "files", key)) for key in ("engine_status", "memory", "records", "answers", "text")}
     folder = None if paths["answers"] else inside(campaign, f"logs/{step.get('run')}-answers")
     if folder:
@@ -1004,8 +1006,26 @@ def files_of(campaign: Path, step: dict) -> dict[str, Path]:
         texts = paths["answers"].with_name(f"{paths['answers'].stem}_questions.json")
         paths["questions"] = texts if texts.is_file() else None
     paths["records"] = paths["records"] or state.profile_path(campaign, step)
+    if "scenarios" in (step.get("parts") or {}) and not has_data(paths["records"]):
+        paths["events"] = inside(campaign, field(step, "files", "line_log"))
     again = regraded_of(campaign, step)
     return {key: path for key, path in {**paths, "regraded": again}.items() if path}
+
+
+def has_data(path: Optional[Path]) -> bool:
+    try:
+        return bool(path and path.stat().st_size)
+    except OSError:
+        return False
+
+
+def scenarios_in(rows: list[dict], step: dict) -> list[dict]:
+    """The results of the scenarios in the log of tool_eval.py, in the format of its records. They have no tokens and no turns, and do
+    not tell a failed server from a wrong answer. The log of an older tool_eval.py has no time either."""
+    total = number(field(step, "parts", "scenarios", "total"))  # after an interruption, the total of an event is only what was left
+    return [{"benchmark": "tool-eval-bench", "case_id": row["scenario_id"], "case_of": total, "status": row.get("status"),
+             "correct": row.get("status") == "pass", "elapsed_s": row.get("duration_seconds"), "wall_start": row.get("wall_start"),
+             "wall_end": row.get("wall_end")} for row in rows if row.get("event") == "scenario_result" and row.get("scenario_id")]
 
 
 def regraded_of(campaign: Path, step: dict) -> Optional[Path]:
@@ -1091,7 +1111,7 @@ def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str
     if key in _answers and step.get("ended"):
         return _answers[key][1:]
     paths = files_of(folder, step)
-    path = paths.get("answers") or paths.get("records")
+    path = paths.get("answers") or paths.get("events") or paths.get("records")
     try:
         info = path.stat() if path else None
     except OSError:
@@ -1099,6 +1119,7 @@ def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str
     mark = info and (path, info.st_ino, info.st_size, info.st_mtime_ns)
     if key not in _answers or _answers[key][0] != mark:
         rows = Tail(path).read()[1] if mark else []
+        rows = scenarios_in(rows, step) if path == paths.get("events") else rows
         grades = grades_in(again)
         if step.get("ended") and "answers" in paths:  # with_server.py writes the energy at the end, in the copy of the answers
             spent_by = energy_in(paths.get("records"))
@@ -1106,7 +1127,7 @@ def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str
         rows = [regraded(row, grades) for row in rows if "answers" in paths or (number(row.get("wall_end")) or math.inf) >= step["started"] - 1]
         found, efforts = [r for r in map(record_of, rows) if r], {name_of(row.get("reasoning_effort")) for row in rows} - {None}
         _answers[key] = (mark, count_of(found, len(questions_of(paths.get("questions")))), grades_of(found),
-                         " and ".join(sorted(efforts)) or None, used_by(rows))
+                         " and ".join(sorted(efforts)) or None, {} if path == paths.get("events") else used_by(rows))
     return _answers[key][1:]
 
 
@@ -1574,8 +1595,8 @@ def count_of(records: list[dict], questions: int) -> Optional[dict]:
     if not records and not questions:
         return None
     asked = {r["question"]: r for r in records if r["kind"] == "question"}  # the last answer of a question counts
-    cases = {} if asked else {r["case"]: r for r in records if r["kind"] == "case"}  # tool_eval.py writes them all at the end
-    of = questions or max((r["of"] or 0 for r in asked.values()), default=0) or len(cases) or None
+    cases = {} if asked else {r["case"]: r for r in records if r["kind"] == "case"}
+    of = questions or max((r["of"] or 0 for r in (asked or cases).values()), default=0) or len(cases) or None
     count = {"right": 0, "wrong": 0, "none": 0, "open": 0, "of": of}
     for r in (asked or cases).values() if asked or cases else records:
         if r["failed"] or r.get("empty"):
@@ -1597,6 +1618,9 @@ class Step:
         self.questions = [short(row) for row in questions_of(paths.pop("questions", None))]
         if self.answers:
             paths["records"] = paths.pop("answers")
+        self.events = "events" in paths  # when the records come, the key of the step changes, and the caller makes a new Step
+        if self.events:
+            paths["records"] = paths.pop("events")
         self.grades = grades_in(paths.pop("regraded", None))
 
         def looking(keep: Callable[[dict], object]) -> Callable[[dict], object]:
@@ -1629,6 +1653,7 @@ class Step:
     def read(self, step: dict) -> bool:
         """Read what is new. False: a file started again, and the caller must make a new Step."""
         again, rows = self.tails["records"].read() if "records" in self.tails else (False, [])
+        rows = scenarios_in(rows, step) if self.events else rows
         rows = [regraded(row, self.grades) for row in rows if self.answers or self.new(row.get("wall_end"))]  # a test goes on after a pause
         found = [record_of(row) for row in rows]
         records = [r for r in found if r]

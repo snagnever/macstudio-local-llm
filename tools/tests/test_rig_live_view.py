@@ -629,6 +629,74 @@ def test_the_count_of_a_test_with_scenarios(campaign):
     assert reader.campaign_state("alpha")["campaign"]["steps"][0]["answers"] == {"right": 2, "wrong": 2, "none": 1, "open": 0, "of": 5}
 
 
+def scenario(n, status, **fields):
+    """The line that tool-eval-bench writes at the end of a scenario."""
+    return {"event": "scenario_result", "scenario_id": f"TC-{n:02}", "status": status, "points": 2, "index": n - 1, "total": 112,
+            "duration_seconds": 44.5, **fields}
+
+
+@pytest.fixture
+def scenarios(campaign):
+    """A step of tool_eval.py that runs: its records come only at its end."""
+    campaign.step(started=1000.0, parts={"scenarios": {"plan": [], "done": 3, "current": "TC-04", "total": 112, "resumes": True}})
+    (campaign.dir / "logs/lines").mkdir(exist_ok=True)
+    with (campaign.dir / FILES["line_log"]).open("a") as f:
+        f.write(">>> ready after 1.0 s\n")
+    campaign.add("line_log", {"event": "scenario_start", "scenario_id": "TC-01", "title": "SECRET", "index": 0, "total": 112},
+                 scenario(1, "pass"), scenario(2, "partial"), scenario(3, "fail", wall_end=1200.0))
+    return campaign
+
+
+def test_a_scenario_has_its_result_before_the_end_of_the_test(scenarios):
+    shown = reader.View().snapshot()
+    assert shown["campaign"]["steps"][0]["answers"] == {"right": 1, "wrong": 2, "none": 0, "open": 0, "of": 112}
+    records = shown["step"]["records"]
+    assert [(r["kind"], r["test"], r["case"], r["correct"], r["partial"], r["time_s"], r["of"], r["t"]) for r in records] == [
+        ("case", "tool-eval-bench", "TC-01", True, False, 44.5, 112, None), ("case", "tool-eval-bench", "TC-02", False, True, 44.5, 112, None),
+        ("case", "tool-eval-bench", "TC-03", False, False, 44.5, 112, 1200.0)]
+    assert shown["step"]["other_records"] == 0 and "SECRET" not in json.dumps(shown)
+
+
+def test_a_new_scenario_comes_as_an_update(scenarios):
+    view = reader.View()
+    scenarios.add("line_log", scenario(4, "pass"))
+    kind, data = view.poll()
+    assert kind == "update" and [r["case"] for r in data["step"]["add"]["records"]] == ["TC-04"]
+
+
+@pytest.mark.parametrize("empty", [True, False])
+def test_the_records_of_the_end_replace_the_scenarios_of_the_log(scenarios, empty):
+    if empty:  # with_server.py empties the file at the start
+        (scenarios.dir / FILES["records"]).touch()
+    view = reader.View()
+    assert len(view.snapshot()["step"]["records"]) == 3
+    scenarios.add("records", *({"benchmark": "tool-eval-bench", "case_id": f"TC-{n:02}", "status": "pass", "correct": True, "wall_end": 1100.0 + n,
+                                "prompt_tokens": 10, "completion_tokens": 5} for n in (1, 2)))
+    view.poll()
+    shown = view.snapshot()
+    assert [(r["case"], r["output"]) for r in shown["step"]["records"]] == [("TC-01", 5), ("TC-02", 5)]
+    assert shown["campaign"]["steps"][0]["answers"] == {"right": 2, "wrong": 0, "none": 0, "open": 0, "of": 2}
+
+
+def test_a_test_that_failed_keeps_the_scenarios_of_the_log(scenarios):
+    scenarios.state.end_step("b1", 1)
+    assert [r["case"] for r in reader.replay("alpha", "b1")["step"]["records"]] == ["TC-01", "TC-02", "TC-03"]
+
+
+def test_the_scenarios_of_the_log_have_no_tokens_to_compare(scenarios):
+    """A scenario with no tokens is not a request that failed."""
+    step = scenarios.document()["steps"][0]
+    _, grades, _, used = reader.graded(scenarios.dir, step)
+    assert len(grades) == 3 and used == {}
+
+
+def test_the_log_of_another_step_is_not_read(campaign):
+    campaign.step(started=1000.0)
+    (campaign.dir / "logs/lines").mkdir(exist_ok=True)
+    campaign.add("line_log", scenario(1, "pass"))
+    assert reader.campaign_state("alpha")["campaign"]["steps"][0]["answers"] is None
+
+
 def test_the_records_of_an_ended_step_are_read_once(campaign, monkeypatch):
     campaign.step()
     campaign.add("records", asked(1, True))
