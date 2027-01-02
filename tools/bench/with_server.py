@@ -12,7 +12,7 @@ usage: with_server.py --campaign DIR --name NAME --port N --run COMMAND [options
   --expect-version V    refuse to start when "<first word of the server command> --version" gives another version
   --status-path PATH    save this page of the server every 5 s in logs/NAME-status.jsonl, for example /status
   --parts N             how many parts the command has, for example 20 sessions. The run index shows it (state.py)
-  --sensors             save the GPU temperature, power and use, and the power of the Mac, every 5 s in logs/NAME-sensors.jsonl. Off by default: it runs
+  --sensors             save the GPU temperature, power and use, the power of the Mac and the speed of the SSD, every 5 s in logs/NAME-sensors.jsonl. Off by default: it runs
                         macmon during the measurement, and nobody measured its cost yet
   --live-text           the live page shows the text of each answer while the model writes it: bench2.py then asks for streamed
                         answers and writes their text to logs/NAME-text.jsonl. Off by default: README.md says what it costs
@@ -215,7 +215,8 @@ class Sampler(threading.Thread):
 
 
 class Sensors(threading.Thread):
-    """The sensors of macmon until stop(). Without macmon the file stays empty, and the run goes on. `more` gives other fields for each row."""
+    """The sensors of macmon and the speed of the SSD until stop(). Without macmon the file stays empty, and the run goes on. `more` gives other
+    fields for each row."""
 
     def __init__(self, path: Path, more: Callable[[], dict] = dict):
         super().__init__(daemon=True)
@@ -224,6 +225,7 @@ class Sensors(threading.Thread):
     def run(self) -> None:
         try:
             self.path.touch()  # a new queue keeps the rows of the earlier one: its records need them
+            ssd = rig_state.SsdSpeed()
             self.process = subprocess.Popen([rig_state.macmon(), "pipe", "--interval", str(int(SAMPLE_S * 1000))],
                                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
                                             text=True, start_new_session=True)
@@ -235,7 +237,7 @@ class Sensors(threading.Thread):
                     row = {"t": round(time.time(), 1), "gpu_temp_c": now["temp"]["gpu_temp_avg"],
                            "gpu_power_w": now["gpu_power"], "gpu_use": now["gpu_usage"][1],
                            "chip_temp_c": rig_state.chip_temperature(now["temp"]), "cpu_use": now.get("cpu_usage_pct"),
-                           "sys_power_w": now.get("sys_power"), "chip_power_w": now.get("chip_power", now.get("all_power")), **self.more()}
+                           "sys_power_w": now.get("sys_power"), "chip_power_w": now.get("chip_power", now.get("all_power")), **ssd(), **self.more()}
                 except Exception:  # a row that cannot be read is left out
                     continue
                 with self.path.open("a") as f:

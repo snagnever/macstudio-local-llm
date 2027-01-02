@@ -305,7 +305,7 @@ exec sleep 30""")
     (row,) = rows(sample)
     assert (row["gpu_temp_c"], row["gpu_power_w"], row["gpu_use"]) == (41.5, 12.25, 0.5) and row["t"] > 1e9
     assert (row["chip_temp_c"], row["cpu_use"]) == (41.5, 0.07)
-    assert (row["sys_power_w"], row["chip_power_w"]) == (61.5, 48.25)
+    assert (row["sys_power_w"], row["chip_power_w"]) == (61.5, 48.25) and (row["ssd_read_mb_s"], row["ssd_write_mb_s"]) == (0, 0)
     assert rig.index()["steps"][0]["files"]["sensors"] == "logs/a-sensors.jsonl"
     pid, *call = (rig.tmp / "macmon-call").read_text().split()
     assert call == ["pipe", "--interval", "5000"]
@@ -321,6 +321,16 @@ def test_the_power_of_the_whole_mac(rig, monkeypatch, more, want):
     sensors.run()
     (row,) = rows(rig.tmp / "s.jsonl")
     assert (row["sys_power_w"], row["chip_power_w"]) == want and row["gpu_power_w"] == 12.25
+
+
+def test_a_mac_with_no_counters_of_the_ssd_keeps_the_other_sensors(rig, monkeypatch):
+    rig.command("ioreg", "exit 1")
+    monkeypatch.setenv("PATH", f"{rig.bin}:{os.environ['PATH']}")
+    rig.command("macmon", """echo '{"temp": {"gpu_temp_avg": 41.5}, "gpu_power": 12.25, "gpu_usage": [900, 0.5]}'""")
+    monkeypatch.setenv("MACMON_BIN", str(rig.bin / "macmon"))
+    with_server.Sensors(rig.tmp / "s.jsonl").run()
+    (row,) = rows(rig.tmp / "s.jsonl")
+    assert (row["ssd_read_mb_s"], row["ssd_write_mb_s"], row["chip_temp_c"]) == (None, None, 41.5)
 
 
 def test_the_live_text_is_off_until_the_campaign_asks_for_it(rig, port, monkeypatch):

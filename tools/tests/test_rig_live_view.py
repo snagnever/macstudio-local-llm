@@ -872,6 +872,9 @@ def sensors(campaign, *rows, name="logs/queue-sensors.jsonl"):
         f.writelines(json.dumps(row) + "\n" for row in rows)
 
 
+NO_MORE = [None] * 3  # the power of the Mac and the two speeds of the SSD, which older tools did not write
+
+
 def sensor(t, chip=55.25, gpu=0.5, cpu=0.071, wired=4.5, power=36.04):
     return {"t": t, "gpu_temp_c": 3.9, "gpu_power_w": power, "gpu_use": gpu, "chip_temp_c": chip, "cpu_use": cpu, "wired_gb": wired}
 
@@ -880,7 +883,7 @@ def test_the_page_gets_the_last_minutes_of_the_sensors(campaign):
     now = time.time()
     assert reader.View().snapshot()["mac"] is None  # an older queue, or one with no sensors
     sensors(campaign, sensor(now - 900), sensor(now - 300), sensor(now - 5, chip=None))
-    assert reader.View().snapshot()["mac"] == [[now - 300, 55.2, 50, 7, 4.5, 36.0, None], [now - 5, None, 50, 7, 4.5, 36.0, None]]
+    assert reader.View().snapshot()["mac"] == [[now - 300, 55.2, 50, 7, 4.5, 36.0, *NO_MORE], [now - 5, None, 50, 7, 4.5, 36.0, *NO_MORE]]
 
 
 def test_a_new_row_of_the_sensors_is_an_update(campaign):
@@ -889,7 +892,7 @@ def test_a_new_row_of_the_sensors_is_an_update(campaign):
     view = reader.View()
     sensors(campaign, sensor(now))
     kind, change = view.poll()
-    assert kind == "update" and change["mac_add"] == [[now, 55.2, 50, 7, 4.5, 36.0, None]] and "mac" not in change
+    assert kind == "update" and change["mac_add"] == [[now, 55.2, 50, 7, 4.5, 36.0, *NO_MORE]] and "mac" not in change
     assert view.poll() is None and len(view.snapshot()["mac"]) == 2
 
 
@@ -898,14 +901,17 @@ def test_the_sensors_of_another_queue_replace_the_old_ones(campaign):
     sensors(campaign, sensor(now - 9), sensor(now - 5))
     view = reader.View()
     (campaign.dir / "logs/queue-sensors.jsonl").write_text(json.dumps(sensor(now, chip=41.0)) + "\n")
-    assert view.poll()[1]["mac"] == [[now, 41, 50, 7, 4.5, 36.0, None]]
+    assert view.poll()[1]["mac"] == [[now, 41, 50, 7, 4.5, 36.0, *NO_MORE]]
 
 
 def test_a_long_file_of_sensors_is_not_read_from_its_start(campaign):
     now = time.time()
-    sensors(campaign, *(sensor(now - 5 * i) for i in range(9000, 0, -1)))
+    full = {"gpu_temp_c": 76.1413803100586, "gpu_power_w": 47.12916564941406, "gpu_use": 0.9999999403953552, "chip_temp_c": 76.1413803100586,
+            "cpu_use": 0.05027548968791962, "sys_power_w": 123.73157501220703, "chip_power_w": 48.038963317871094, "wired_gb": 98.61,
+            "ssd_read_mb_s": 16123.4, "ssd_write_mb_s": 12345.6}  # a row is not longer than this one, and the first look reads 15 minutes of them
+    sensors(campaign, *({"t": round(now - 5 * i, 1), **full} for i in range(9000, 0, -1)))
     rows = reader.View().snapshot()["mac"]
-    assert len(rows) == 179 and rows[-1][0] == now - 5
+    assert len(rows) == 179 and rows[-1][0] == round(now - 5, 1)
 
 
 def test_the_sensors_of_a_queue_that_ended_are_not_the_ones_of_now(campaign):
@@ -970,12 +976,12 @@ def test_a_recording_has_the_sensors_of_its_step(campaign):
     middle = (step["started"] + step["ended"]) / 2
     assert reader.replay("alpha", "b1")["mac"] is None  # an older queue
     sensors(campaign, sensor(step["started"] - 5), sensor(middle), sensor(step["ended"] + 5))
-    assert reader.replay("alpha", "b1")["mac"] == [[middle, 55.2, 50, 7, 4.5, 36.0, None]]
+    assert reader.replay("alpha", "b1")["mac"] == [[middle, 55.2, 50, 7, 4.5, 36.0, *NO_MORE]]
     kept = reader.state.sensors_path(reader.state.recordings() / campaign.dir.name, "b1")
     kept.parent.mkdir(parents=True)
     kept.write_text(json.dumps(sensor(middle, chip=60)) + "\n")
     (campaign.dir / "logs/queue-sensors.jsonl").write_text("")  # a new queue
-    assert reader.replay("alpha", "b1")["mac"] == [[middle, 60, 50, 7, 4.5, 36.0, None]]
+    assert reader.replay("alpha", "b1")["mac"] == [[middle, 60, 50, 7, 4.5, 36.0, *NO_MORE]]
 
 
 def test_the_sensors_of_a_step_that_runs(campaign):
@@ -1972,7 +1978,11 @@ def test_the_energy_of_a_scenario_is_in_its_own_record(campaign):
 
 def test_the_power_of_the_whole_mac_or_nothing():
     row = {"t": 1, "sys_power_w": 61.52, "chip_power_w": 48.0}
-    assert reader.sensors_of(row)[-1] == 61.5 and reader.sensors_of({**row, "chip_power_w": 61.52})[-1] is None and reader.sensors_of({"t": 1})[-1] is None
+    assert reader.sensors_of(row)[6] == 61.5 and reader.sensors_of({**row, "chip_power_w": 61.52})[6] is None and reader.sensors_of({"t": 1})[6] is None
+
+
+def test_the_speeds_of_the_ssd_are_the_last_values_of_a_row():
+    assert reader.sensors_of({"t": 1, "ssd_read_mb_s": 5912.34, "ssd_write_mb_s": 0})[7:] == [5912.3, 0]
 
 
 
