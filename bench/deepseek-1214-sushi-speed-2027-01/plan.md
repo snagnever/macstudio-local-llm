@@ -108,6 +108,14 @@ Sushi lê o prompt inteiro de novo em cada uma (41 s no registro).
 | `block` | `SUSHI_DSV41_BLOCK_VERIFY=1` | Verifica o draft sorteado como um bloco ([arXiv 2403.10444](https://arxiv.org/abs/2403.10444), algoritmo 2). A distribuição do texto continua igual à do modelo. A exceção já existe no Sushi, nos dois métodos: o número de tokens verificados pode depender de tokens posteriores do draft |
 | `ahead` | `SUSHI_DSV41_WIDE_PREFETCH=1` | Em trechos de 17 a 2048 tokens do prompt, usa a entrada de uma camada para prever os experts da próxima. Lê do SSD até 192 MiB deles enquanto a GPU calcula |
 
+**Testes do Sushi no MacBook (M5 Pro, 24 GB), 2027-01-02:** `zig build test -Dmodel=dsv41`, com e sem os patches.
+
+- Os três testes novos passam: `block_verify`, a lista do `ahead` e o cache de experts.
+- Os grupos com falha rodaram de novo, com um teste de GPU por vez, nas duas versões. O Sushi 2.0.0 sem mudanças tem 79 testes com falha neste Mac, e a
+  versão com os patches tem os mesmos 79. Nenhuma falha é só dos patches.
+- A condição "passar nos testes do Sushi" foi lida como "nenhuma falha nova", porque o original também não passa em todos.
+- Mais de 500 testes não rodaram, porque precisam de modelos pequenos que não vêm no repositório.
+
 ## Approvals
 
 | What the user approved | Date | Words of the user |
