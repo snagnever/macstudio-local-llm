@@ -96,6 +96,9 @@ As etapas 1 e 2 custam 1 hora de rig e não mudam o Sushi. Só a etapa 2 pode en
   - a hipótese 4 só é calculada se a 2 ou a 3 falhar.
 - **Uma hipótese com tempo calculado de 1x ou mais não roda.** Se todas ficam assim, o plano termina, e nenhum código entra no Sushi.
 
+**Resultado, 2027-01-02:** passam as três. Tempo calculado de 0,931x, 0,835x e 0,735x, e erro máximo de 0,13% em FP16. INT8 passa do limite de erro em duas contas,
+portanto a etapa 3 usa FP16 ([resultado](results/summary.md#the-neural-engine-beside-the-gpu-stages-1-and-2)).
+
 ### Etapa 3: as hipóteses no Sushi
 
 - **Binário:** um só, com uma variável de ambiente por hipótese. A referência é o mesmo binário com tudo desligado (`ane-off`).
@@ -206,8 +209,8 @@ Splash e do oMLX.
 
 ## Tarefas
 
-- [ ] **1. Etapa 1:** script da medição, a fila e `decide.py ane-profile`, com testes. Depois, o run
-- [ ] **2. Etapa 2:** programa de teste no MacBook, a fila e `decide.py ane-bench`. Depois, o run
+- [ ] **1. Etapa 1:** o perfil rodou (`ane_profile.py`). Falta a fila 7, o segundo método
+- [x] **2. Etapa 2:** rodou, e `ane_calc.py` aplica a regra: as três hipóteses passam
 - [ ] **3. Hipótese 1:** patch, testes no MacBook, smoke e run
 - [ ] **4. Hipóteses 2 e 3,** uma por vez. A hipótese 4, se uma delas falhar
 - [ ] **5. Variações** da reserva, com o registro preenchido antes de cada run

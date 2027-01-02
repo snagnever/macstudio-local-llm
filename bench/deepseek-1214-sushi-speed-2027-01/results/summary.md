@@ -179,6 +179,38 @@ Ratios to the reference, with the 95% interval between starts. The turn and the 
 - The test does not show that the combination is faster than `cp16` alone (0.958x in its own queue): the two did not run side by side.
 - The 6 starts ended with code 0, and swap did not grow. Wired memory reached 100.51 GB, and the lowest free memory was 7.4 GB.
 
+## The Neural Engine beside the GPU: stages 1 and 2
+
+**The Neural Engine of the M4 Max can do a third of the work of a prompt read, and it makes the GPU only 0.2% slower. All three hypotheses pass stage 2, so their code for Sushi
+comes next.** No part of this runs inside Sushi yet: the times of the hypotheses are calculated. The plan and its rule are in [plan-ane.md](../plan-ane.md).
+
+Seconds for 16,384 tokens in the 20 layers that read the whole prompt. The GPU column is the kernel profile of one read of 27,253 tokens (`prof-read-1`). The Neural Engine
+column has 16-bit weights (FP16), calls of 4,096 tokens, and Sushi reading a prompt on the GPU at the same time:
+
+| Work with fixed weights | GPU | Neural Engine | Largest error, FP16 | Largest error, INT8 |
+|---|---|---|---|---|
+| Attention input (`wq_a` and `wq_b`) | 2.29 | 2.12 | 0.06% | 0.89% |
+| Attention output (`wo_a` and `wo_b`) | 3.59 | 4.81 | 0.07% | **1.02%** |
+| Shared expert | 1.65 | 1.78 | 0.13% | **1.56%** |
+| Sum | 7.53 of 23.55 | 8.71 | limit: 1% | limit: 1% |
+
+- **Slowdown of the GPU:** a read of 32K takes 40.44 and 40.42 s without the Neural Engine, and 40.50 and 40.53 s with it at work all the time, 1.002x.
+- **INT8 fails the limit of the error** in the shared expert and in `wo_a`. The next stage uses FP16.
+- The errors are against the calculation in 32 bits, with the weights of layers 5, 20 and 35 and random inputs. The values of a real prompt can give another error.
+- **The profile makes the read 3.4% slower** (41.77 against 40.41 s), with one start of each.
+
+The calculated times, with the rule that was written before the results ([ane_calc.py](../scripts/ane_calc.py)):
+
+| Hypothesis | Work on the Neural Engine | Prompt read | First read at 128K | Session |
+|---|---|---|---|---|
+| Today | none | 1x | 186 s | 497 s |
+| 1 (`ane-shared`) | shared expert | 0.931x | 173 s | 481 s |
+| 2 (`ane-input`) | and the attention input | 0.835x | 155 s | 459 s |
+| 3 (`ane-all`) | and the attention output | 0.735x | 137 s | 436 s |
+
+- They suppose that the two processors always work at the same time. Hypotheses 2 and 3 need another order of the work in Sushi, and the real gain can be smaller.
+- The times at 128K apply the ratio to the first read and to the wait after a change near the end. The 20 turns of the session stay equal.
+
 ## What ran differently from the plan
 
 - **The 100 GiB budget left after the smoke test.** The swap grew by 0.53 GB, and the limit is 0.5 GB. Wired memory reached 108.67 GB, with 5.0 GB free. Its smoke was not
@@ -212,6 +244,8 @@ An equal speed proves nothing when a variable has no effect. The server logs hav
 
 - `<arm>-write-<start>.jsonl`, `<arm>-turn-<start>.jsonl`, `<arm>-smoke-<start>.jsonl`: one line per request, with no text of the replies.
 - `runs.jsonl`: one line per start, with the full command of the server. The commit of the shared tools is in each line.
+- `ane-profile.json`, `ane-alone.jsonl`, `ane-plain-beside-<n>.jsonl`: the GPU time of each part, and the measures of the Neural Engine. `decision-ane.json`: the output of
+  [ane_calc.py](../scripts/ane_calc.py).
 - `decision-smoke.json`, `decision-settings.json`, `decision-code.json`, `decision-kernels.json`, `decision-combination.json`: the output of [decide.py](../scripts/decide.py).
 
 ## Full stack
