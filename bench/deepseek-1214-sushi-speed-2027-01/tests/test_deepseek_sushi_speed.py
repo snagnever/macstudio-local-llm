@@ -137,6 +137,68 @@ def test_smoke_needs_a_restore_point(tmp_path, cached, problems):
     assert len(decide.smoke(tmp_path)["failed"]) == problems
 
 
+def ane_log(folder, name, text):
+    logs = folder.parent / "logs"
+    logs.mkdir(exist_ok=True)
+    (logs / f"{name}-server.log").write_text(text)
+
+
+def shared(folder, cold, tool=4.06, fallback=0):
+    turns(folder, "ane-off", 2)
+    turns(folder, "ane-shared", 2, cold=cold, tool=tool)
+    for n in (1, 2):
+        ane_log(folder, f"ane-off-turn-{n}", "")
+        ane_log(folder, f"ane-shared-turn-{n}", f"[dsv41-ane] shared N=32768 blocks=160 fallback={fallback} wait=12.5ms (evaluate=1ms convert=1ms)\n" * 4)
+    return decide.stage("ane-shared", folder)
+
+
+def test_the_neural_engine_needs_a_faster_first_read_and_no_slower_turn(tmp_path):
+    for n, (cold, tool, want) in enumerate([(173, 4.06, True), (186, 4.06, False), (173, 4.3, False)]):
+        folder = tmp_path / str(n) / "results"
+        folder.mkdir(parents=True)
+        assert (shared(folder, cold, tool)["passed"] == ["ane-shared"]) is want
+
+
+def test_a_block_that_the_gpu_ran_takes_the_neural_engine_out(tmp_path):
+    (tmp_path / "results").mkdir()
+    found = shared(tmp_path / "results", 173, fallback=1)
+    assert found["passed"] == [] and found["neural engine"]["ane-shared-turn-1"]["fallback"] == 4
+
+
+def test_the_smoke_of_the_neural_engine_needs_its_work_in_the_log(tmp_path):
+    folder = tmp_path / "results"
+    folder.mkdir()
+    for arm in decide.ANE_SMOKE:
+        save(folder, f"{arm}-smoke-1", [{"scenario": s, "finish_reason": "stop", "error": None, "correct": True} for s in ("cold", "append")])
+        ane_log(folder, f"{arm}-smoke-1", "")
+    assert len(decide.smoke(folder, decide.ANE_SMOKE)["failed"]) == 1
+    ane_log(folder, "ane-shared-smoke-1", "[dsv41-ane] shared N=32768 blocks=160 fallback=0 wait=1.0ms")
+    assert decide.smoke(folder, decide.ANE_SMOKE)["failed"] == []
+
+
+def test_the_code_tests_need_each_result_and_take_the_last_one(tmp_path):
+    rows = [{"name": name, "exit": 0, "passed": True} for name in decide.ane_code_test.TESTS]
+    (tmp_path / "ane-code.jsonl").write_text("\n".join(map(json.dumps, [{"name": "routed", "exit": 1, "passed": False}, *rows])))
+    assert decide.ane_code(tmp_path)["failed"] == []
+    (tmp_path / "ane-code.jsonl").write_text("\n".join(map(json.dumps, rows[1:])))
+    assert len(decide.ane_code(tmp_path)["failed"]) == 1
+
+
+def test_a_skipped_code_test_did_not_pass():
+    passed = decide.ane_code_test.passed
+    assert passed(0, "1/1 dsv41 ane: the routed chain...OK\nAll 1 tests passed.") and passed(0, "  rows 64\nPASS: 0 failures")
+    assert not passed(0, "1/1 dsv41 ane: small...SKIP\n0 passed; 1 skipped; 0 failed.") and not passed(0, "SKIP: no device") and not passed(1, "OK")
+    assert not passed(0, "")
+    slow = decide.ane_code_test.run("mode", ["bash", "-c", "echo OK; exit 3"])
+    assert slow["exit"] == 3 and not slow["passed"] and slow["wall_end"] >= slow["wall_start"]
+
+
+def test_the_two_sides_of_the_neural_engine_use_one_build():
+    off, on = plan("ane-off", "turn"), plan("ane-shared", "turn")
+    assert "sushi-v2.0.0-ane/sushi" in off and "sushi-v2.0.0-ane/sushi" in on
+    assert "SUSHI_DSV41_ANE" not in off and "SUSHI_DSV41_ANE=shared" in on
+
+
 def plan(arm, test):
     done = subprocess.run(["bash", str(SCRIPTS / "run-arm.sh"), arm, test, "1", "--print"], capture_output=True, text=True,
                           env={**os.environ, "SUSHI_DSV41_INDEX_SMAT": "1"})
@@ -233,5 +295,5 @@ def test_the_queues_have_the_starts_that_the_rules_read():
     have = {f"{arm}-{test}-{n}" for *_, arm, test, n in lines}
     want = {f"{arm}-{test}-{n + (decide.FIRST_BASE.get(stage, 1) - 1 if arm == base else 0)}"
             for stage, (base, tests) in decide.STAGES.items() for test, (starts, arms) in tests.items()
-            for arm in (base, *arms) if arm not in LEFT_AFTER_SMOKE for n in range(1, starts + 1)} | {f"{arm}-smoke-1" for arm in decide.SMOKE}
+            for arm in (base, *arms) if arm not in LEFT_AFTER_SMOKE for n in range(1, starts + 1)} | {f"{arm}-smoke-1" for arm in (*decide.SMOKE, *decide.ANE_SMOKE)}
     assert want <= have

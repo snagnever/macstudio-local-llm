@@ -1,0 +1,34 @@
+# Stage 3 of plan-ane.md, hypothesis 1. The user approved it on 2027-01-02. A phase starts only when the one before it passed: decide.py checks it
+#: ane-code | Tests of the new code, one at a time
+#: ane-smoke | One short read with the real model, 32K
+#: ane-shared | Agent turn at 128K, the Neural Engine calculates the shared expert
+#: ane-code convert | the conversion between the number formats, on the CPU
+#: ane-code client | the Neural Engine against the CPU, small random weights
+#: ane-code release-size | the same at the size of the model
+#: ane-code pack | the same with the real weights of 3 layers
+#: ane-code mode | the switch, no device
+#: ane-code routed | the GPU alone: the two parts add up to the result of today
+#: ane-code small | the Neural Engine against the GPU, small blocks
+#: ane-code release | the Neural Engine against the GPU at the size of the model
+#: ane-code fallback | a failure goes back to the GPU
+#: ane-smoke ane-off-smoke | the Neural Engine off: first read and a change near the end at 32K
+#: ane-smoke ane-shared-smoke | the Neural Engine on: first read and a change near the end at 32K
+#: ane-shared ane-off-1 | the Neural Engine off: agent turn at 128K, start 1
+#: ane-shared ane-shared-1 | the Neural Engine on: agent turn at 128K, start 1
+#: ane-shared ane-shared-2 | the Neural Engine on: agent turn at 128K, start 2
+#: ane-shared ane-off-2 | the Neural Engine off: agent turn at 128K, start 2
+ane-code convert python3 scripts/ane_code_test.py convert
+ane-code client python3 scripts/ane_code_test.py client
+ane-code release-size python3 scripts/ane_code_test.py release-size
+ane-code pack python3 scripts/ane_code_test.py pack
+ane-code mode python3 scripts/ane_code_test.py mode
+ane-code routed python3 scripts/ane_code_test.py routed
+ane-code small python3 scripts/ane_code_test.py small
+ane-code release python3 scripts/ane_code_test.py release
+ane-code fallback python3 scripts/ane_code_test.py fallback
+ane-smoke ane-off-smoke python3 scripts/decide.py ane-code && bash scripts/run-arm.sh ane-off smoke 1
+ane-smoke ane-shared-smoke python3 scripts/decide.py ane-code && bash scripts/run-arm.sh ane-shared smoke 1
+ane-shared ane-off-1 python3 scripts/decide.py ane-smoke && bash scripts/run-arm.sh ane-off turn 1
+ane-shared ane-shared-1 python3 scripts/decide.py ane-smoke && bash scripts/run-arm.sh ane-shared turn 1
+ane-shared ane-shared-2 python3 scripts/decide.py ane-smoke && bash scripts/run-arm.sh ane-shared turn 2
+ane-shared ane-off-2 python3 scripts/decide.py ane-smoke && bash scripts/run-arm.sh ane-off turn 2

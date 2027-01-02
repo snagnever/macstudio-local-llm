@@ -104,14 +104,16 @@ portanto a etapa 3 usa FP16 ([resultado](results/summary.md#the-neural-engine-be
 - **Binário:** um só, com uma variável de ambiente por hipótese. A referência é o mesmo binário com tudo desligado (`ane-off`).
 - **Antes do rig:** os testes do Sushi no MacBook, sem falha nova, e um teste novo que compara cada conta com a da GPU.
   - **Parado em 2027-01-02:** às 14:36 o MacBook (M5 Pro, macOS 26.6.2, build 25G83) teve um kernel panic no driver da GPU. O processo era `test-trellis-experts`, da bateria completa do
-    Sushi, no nosso commit sem o código do Neural Engine. Nenhum teste de GPU roda no MacBook desde então. O lugar do teste novo espera a decisão do usuário.
+    Sushi, no nosso commit sem o código do Neural Engine. Nenhum teste de GPU roda no MacBook desde então.
+  - **No rig, aprovado pelo usuário em 2027-01-02 ("Pode pausar e testar"):** os 9 testes do código novo, um por vez, com `ane_code_test.py`. A bateria completa não roda.
   - **Consequência:** nenhum dos dois lados tem um resultado da bateria do Sushi.
 - **Código da hipótese 1:** [patches/sushi-2.0.0-ane-shared.patch](patches/sushi-2.0.0-ane-shared.patch), sobre o patch `sushi-2.0.0-speed.patch`. Liga com `SUSHI_DSV41_ANE=shared`. Ele compila, e a parte do
   Neural Engine rodou sozinha com os pesos reais de três camadas. A leitura completa de um prompt ainda não rodou. Os pesos ocupam 1,42 GB (cálculo), que o orçamento do Sushi não conta.
-- **Teste:** smoke de 32K, depois `cache_probe.py` a 128K, com 2 starts da hipótese e 2 da referência, alternados.
+- **Teste:** smoke de 32K, depois `cache_probe.py` a 128K, com 2 starts da hipótese e 2 da referência, alternados. A fila é [queue-9-ane-shared.txt](scripts/queue-9-ane-shared.txt).
+  Cada fase só começa quando a anterior passa. Um bloco que volta para a GPU reprova a hipótese.
 - **Cada hipótese e cada variação** também tem o tempo do turno e o tempo total da sessão, pelo mesmo `decide.py`.
 - **Memória igual nos dois lados:** os pesos do Neural Engine ocupam cerca de 3,2 GB em INT8 (cálculo). A hipótese roda com 93 GiB de orçamento, e a referência
-  com 96 GiB.
+  com 96 GiB. A hipótese 1 usa 1,42 GB em FP16 e mantém os 93 GiB: a margem fica contra ela.
 
 | Resultado da hipótese | Próximo passo |
 |---|---|

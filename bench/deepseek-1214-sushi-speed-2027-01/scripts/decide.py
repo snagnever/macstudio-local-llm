@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The rules of plan.md. Python 3.9 (the rig's) and no dependency.
 
-usage: decide.py <smoke|settings|code|kernels|combination>    writes results/decision-<stage>.json and prints it
+usage: decide.py <smoke|settings|code|kernels|combination|ane-code|ane-smoke|ane-shared>    writes results/decision-<stage>.json and prints it
 Exit 0 the stage has its result, 1 the smoke failed, 66 a result is missing or not valid. An arm with such a result is in "incomplete"
 and does not pass; the other arms keep their result. Without the base there is no result at all.
 "times" has the time of a turn and the total times, with no limit: they inform, and the limits above decide.
@@ -10,12 +10,15 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import statistics
 import sys
 from pathlib import Path
 
 CAMPAIGN = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CAMPAIGN.parents[1] / "tools/bench"))
+sys.path.insert(0, str(CAMPAIGN / "scripts"))
+import ane_code_test  # noqa: E402
 import speed  # noqa: E402
 import stats  # noqa: E402
 
@@ -28,12 +31,15 @@ GO, STOP, MISSING = 0, 1, 66
 STAGES = {"settings": ("base", {"write": (4, ("index", "rows", "mem100")), "turn": (2, ("mem100", "cp16", "cp8"))}),
           "code": ("built", {"write": (4, ("block", "draft8")), "turn": (3, ("ahead",))}),
           "kernels": ("base", {"turn": (2, ("index", "rows"))}),
-          "combination": ("built", {"turn": (2, ("ahead16", "ahead8"))})}
+          "combination": ("built", {"turn": (2, ("ahead16", "ahead8"))}),
+          "ane-shared": ("ane-off", {"turn": (2, ("ane-shared",))})}
 # Queues 4 and 5 ran after the others, so their base has starts of its own.
 FIRST_BASE = {"kernels": 3, "combination": 4}
 # The total of a session is the sum of these answers, each of stats.ANSWER_TOKENS tokens. The numbers are an assumption of plan.md.
 SESSION = {"cold": 1, "tool_turn": 20, "append": 1}
 SMOKE = ("base", "index", "rows", "mem100", "cp8")
+ANE_SMOKE = ("ane-off", "ane-shared")
+ANE_LINE = re.compile(r"\[dsv41-ane\] shared N=(\d+) blocks=(\d+) fallback=(\d+) wait=([\d.]+)ms")
 
 
 class Missing(Exception):
@@ -55,6 +61,18 @@ def memory(results: Path, name: str) -> list[str]:
     swap, wired = rows[-1].get("swap_delta_gb"), rows[-1].get("ram_peak_gb")
     return [f"{name}: {label} {value} GB, limit {limit}" for label, value, limit in (("swap grew", swap, SWAP_GB), ("wired memory", wired, WIRED_GB))
             if value is None or value > limit]
+
+
+def neural(results: Path, name: str) -> tuple[dict, list[str]]:
+    """What the Neural Engine did in one start, from the log of its server, and what is wrong with it. An arm that says that it uses the
+    Neural Engine and leaves a block to the GPU did not test the hypothesis."""
+    log = results.parent / "logs" / f"{name}-server.log"
+    if not log.exists():
+        raise Missing(log.name)
+    rows = [tuple(map(float, found)) for found in ANE_LINE.findall(log.read_text(errors="replace"))]
+    did = {"reads": len(rows), "blocks": int(sum(r[1] for r in rows)), "fallback": int(sum(r[2] for r in rows)), "wait, s": sum(r[3] for r in rows) / 1000}
+    wrong = did["fallback"] > 0 or not did["blocks"] if name.startswith("ane-shared") else bool(rows)
+    return did, [f"{name}: the Neural Engine did {did}"] if wrong else []
 
 
 def gm(values) -> float:
@@ -115,7 +133,8 @@ def times(base: list[dict], cand: list[dict]) -> dict:
 
 def turn(base: list[dict], cand: list[dict], arm: str) -> dict:
     """cp16 and cp8 change the restore points, so their rule is the wait after a change near the end of the prompt. The rule of the two
-    combinations is of 2027-01-02, when any faster time counts: the whole session is faster, and the first read keeps its limit."""
+    combinations is of 2027-01-02, when any faster time counts: the whole session is faster, and the first read keeps its limit. The rule of
+    ane-shared is in plan-ane.md: a faster first read, and no slower agent turn."""
     out = {}
     for scenario in ("cold", "append", "tool_turn"):
         sides = [[start[scenario] for start in side] for side in (base, cand)]
@@ -124,6 +143,8 @@ def turn(base: list[dict], cand: list[dict], arm: str) -> dict:
     out["times"] = times(base, cand)
     if arm in ("ahead16", "ahead8"):
         out["passes"] = out["times"]["session, same writing"]["95% between starts"][1] < 1 and out["cold"]["ratio"] <= COLD_MAX
+    elif arm == "ane-shared":
+        out["passes"] = out["cold"]["95% between starts"][1] < 1 and out["tool_turn"]["ratio"] <= COLD_MAX
     elif arm.startswith("cp"):
         out["passes"] = out["append"]["ratio"] <= APPEND_MAX and out["cold"]["ratio"] <= COLD_MAX
     else:
@@ -149,6 +170,11 @@ def stage(name: str, results: Path = RESULTS) -> dict:
                 first = FIRST_BASE.get(name, 1) if arm == base else 1
                 names = [f"{arm}-{test}-{n}" for n in range(first, first + starts)]
                 side, problems = [get(results, n) for n in names], [p for n in names for p in memory(results, n)]
+                if name.startswith("ane-"):
+                    for n in names:
+                        did, wrong = neural(results, n)
+                        found.setdefault("neural engine", {})[n] = did
+                        problems += wrong
             except Missing as missing:
                 if arm == base:
                     raise
@@ -168,7 +194,7 @@ def stage(name: str, results: Path = RESULTS) -> dict:
         if "write" in by_test and "turn" not in by_test:
             by_test["write"]["times, calculated"] = times_of_writing(base_waits, by_test["write"])
     # A memory problem in one test takes the arm out of both.
-    out = {p.split("-")[0] for p in found["memory"]} | found["incomplete"].keys()
+    out = {p.split(":")[0].rsplit("-", 2)[0] for p in found["memory"]} | found["incomplete"].keys()
     order = [arm for _, arms in tests.values() for arm in arms]
     found["arms"] = {arm: found["arms"][arm] for arm in dict.fromkeys(order) if arm in found["arms"]}
     passed = [arm for arm, by_test in found["arms"].items() if arm not in out and any(r["passes"] for r in by_test.values())]
@@ -178,25 +204,38 @@ def stage(name: str, results: Path = RESULTS) -> dict:
     return {**found, "passed": passed}
 
 
-def smoke(results: Path = RESULTS) -> dict:
+def ane_code(results: Path = RESULTS) -> dict:
+    """The last result of each test of ane_code_test.py."""
+    last = {r["name"]: r for r in read(results, "ane-code")}
+    return {"failed": [f"{name}: {'exit ' + str(last[name]['exit']) if name in last else 'no result'}" for name in ane_code_test.TESTS
+                       if name not in last or not last[name]["passed"]]}
+
+
+def smoke(results: Path = RESULTS, arms: tuple = SMOKE) -> dict:
     found = []
-    for arm in SMOKE:
+    for arm in arms:
         name = f"{arm}-smoke-1"
         rows = {r.get("scenario"): r for r in read(results, name)}
         found += memory(results, name) + [f"{name}: no valid answer in {s}" for s in ("cold", "append")
                                           if s not in rows or not stats.served(rows[s]) or not rows[s].get("correct")]
+    if arms == ANE_SMOKE:
+        checks = {arm: neural(results, f"{arm}-smoke-1") for arm in arms}
+        return {"failed": found + [p for _, problems in checks.values() for p in problems], "neural engine": {arm: did for arm, (did, _) in checks.items()}}
     cached = {arm: next((r.get("cached_tokens") for r in read(results, f"{arm}-smoke-1") if r.get("scenario") == "append"), None) for arm in ("base", "cp8")}
     if not cached["cp8"] or cached["cp8"] < 16384:
         found.append(f"cp8: append took {cached['cp8']} tokens from the cache, so the writing test would read the whole prompt for each reply")
     return {"failed": found, "append, tokens from the cache": cached}
 
 
+CHECKS = {"smoke": smoke, "ane-code": ane_code, "ane-smoke": lambda: smoke(arms=ANE_SMOKE)}
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) != 1 or argv[0] not in ("smoke", *STAGES):
+    if len(argv) != 1 or argv[0] not in (*CHECKS, *STAGES):
         print(__doc__, file=sys.stderr)
         return 64
     try:
-        result = smoke() if argv[0] == "smoke" else stage(argv[0])
+        result = CHECKS[argv[0]]() if argv[0] in CHECKS else stage(argv[0])
     except Missing as missing:
         print(f"decide: missing or not valid: {missing}", file=sys.stderr)
         return MISSING

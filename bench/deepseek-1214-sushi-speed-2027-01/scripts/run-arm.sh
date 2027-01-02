@@ -9,12 +9,14 @@
 #   ahead16, ahead8  the build, with the read-ahead and the points of cp16 or cp8 together
 #   plain   the build with its symbols, both patches off       prof  the same, with the GPU time of each kernel in the log of the server
 #   double  the same, and the GPU does the work of one kernel two times: DOUBLE_KERNEL has a piece of its name
+#   ane-off  the build with the Neural Engine code, all off      ane-shared  the same, and the Neural Engine calculates the shared expert.
+#           Its budget is 93 GiB, because Sushi does not count the weights of the Neural Engine
 #   smoke   cold and append at 32K     write  8 types of text over 32K     turn  cold, identical, append and tool_turn at 128K     read  cold at 32K
 #   beside  the same as read, and the Neural Engine works all the time beside it (ane.sh)
 # The settings and the source of each one are in plan.md. Text only, one request at a time, port 8591 on 127.0.0.1.
 # bash 3.2 (the rig's).
 set -euo pipefail
-usage() { sed -n '3,14p' "$0" >&2; exit 64; }
+usage() { sed -n '3,16p' "$0" >&2; exit 64; }
 [[ $# -ge 3 && "$3" =~ ^[1-9]$ ]] || usage
 CAMPAIGN="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export SCRIPTS="$CAMPAIGN/scripts" TOOLS="$CAMPAIGN/../../tools/bench" ARM="$1" TEST="$2"; START="$3"; shift 3
@@ -41,6 +43,8 @@ case "$ARM" in
   plain)  ENGINE=sushi-v2.0.0-speed-symbols ;;
   prof)   ENGINE=sushi-v2.0.0-speed-symbols VARS=(SUSHI_ENGINE_KERNEL_PROF=all) FLAGS=(--log-level debug) ;;
   double) ENGINE=sushi-v2.0.0-speed-symbols VARS=("SUSHI_ENGINE_KERNEL_DOUBLE=${DOUBLE_KERNEL:?a piece of the name of a kernel}") ;;
+  ane-off) ENGINE=sushi-v2.0.0-ane ;;
+  ane-shared) ENGINE=sushi-v2.0.0-ane BUDGET=93 VARS=(SUSHI_DSV41_ANE=shared) ;;
   *) usage ;;
 esac
 # The replies of decode_probe.py share a prompt of about 30K tokens and differ at its end. With the default distance Sushi reads the
