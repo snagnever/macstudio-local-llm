@@ -30,11 +30,16 @@ the yes, because the user has not seen the arms, the rule or the time.
 6. **Get approval 2, the execution:** downloads in GB, installs, `sudo`, hours without the driver, commit and push. When step 4 already
    knew them all, the card asked for both, and this step only checks that nothing grew. Write both approvals in the plan, with the date
    and the words of the user.
-7. **Launch.**
+7. **Put the approval on `main`** before anything starts on the rig, also a download. Until the first queue of the campaign, the
+   tracker and the live page read its status only on `main`. An approval that is only in a branch shows as "Waiting for you".
+   - Run `campaign.py status <id> approved --next-step '...'`, with `--waiting-for install` while an engine or a pack is missing.
+   - Open one pull request with the manifest, the plan and the rows of `rig-weights.tsv`, and merge it. The yes to the card covers this merge.
+   - Start the branch of the campaign from that merge, or merge `main` into it. The manifest then has no conflict later.
+8. **Launch.**
    - On the rig, look for foreign processes that use the CPU or the GPU, and for a macOS permission dialog. Ask before you stop one.
    - Open the two guides of step 3 again, from an updated `main`, and compare them with the plan and the queues. A standard can change after the
      yes. When a test or a limit differs with no reason in the plan, stop, correct the plan and send a short card.
-   - Set the status. Prepare the worktree and start the linked session
+   - Prepare the worktree and start the linked session, which sets the status `running` before its first queue
      ([parameters](../../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent)) with [brief.md](brief.md).
    - Read the smoke result before you tell the user that the campaign runs.
 
@@ -71,7 +76,7 @@ A message in the chat, in the language of the user, with these parts in this ord
 | **Rule** | For each limit of the table: the reason, and the noise beside it with its record |
 | **Time** | Total hours of rig, hours without the driver, and the record behind the estimate |
 | **Out** | What the campaign does not measure |
-| **Needs your yes** | Downloads in GB, installs, `sudo`, commit, push |
+| **Needs your yes** | Downloads in GB, installs, `sudo`, commit, push, the merge of the approval into `main` |
 
 The last line is one question that names what the yes starts. Then end the turn.
 
@@ -106,6 +111,7 @@ It lists all the stages in the order of the run, from the preparation to the las
 | "The plan already has the tests and their limits" | The plan has a copy of the day when it was written. The standard can be newer |
 | "The run is short and changes no slot" | The driver stops, and a wrong design runs twice |
 | "The battery of the idea is not ready, so I changed it" | That is a new design. It goes in "Changes" |
+| "The plan has the words of the user, so the status can wait" | The pages read the status on `main`, not the plan. They ask the user for an approval that the user gave |
 | "I ask about the large part and start the small part" | The small part needs the same yes |
 
 ## After the start
