@@ -99,6 +99,23 @@ rig note "The model does not fit in memory with a context of 128k. The test runs
   For the results in a pause, read only the files that exist: the person uses the Mac, so run no model and no test.
 - **The text** is in English, at most 280 characters, for a person who does not know the project. Name the model or the engine, and do not write "I". Write no
   path, no key and no name of a person: a visitor with a link reads it, and no command removes a note.
+- **A place of the page:** with `--at <target>`, a cursor of the agent goes to that place, marks it, and the note opens beside it.
+
+  ```bash
+  rig note --at chart:writing@23 "At 23 minutes, the writing speed drops. From then on, the context has 100k tokens."
+  ```
+
+  | Target | It points at | Example |
+  |---|---|---|
+  | `question:<number>` | a question of the test that runs, or of the last one | `question:12` |
+  | `chart:<chart>` | the value now in `reading`, `writing` or `memory` | `chart:writing` |
+  | `chart:<chart>@<minute>` | the value at that minute of the test, as on the axis. A decimal is possible | `chart:writing@23` |
+  | `phase:<id>` | a phase of the campaign that has a test, with its id in the queue file | `phase:speed-b` |
+  | `part:<id>` | the title of a part: `mac`, `track`, `result`, `test` or `measured` | `part:result` |
+
+  - Point only when the note is about a place that the person can see. Most notes need no target.
+  - The text must make sense without the cursor: write "In question 12", not "here". The list of the notes and the recordings show only the text.
+  - The limits of the text are the same. When the place is not on the page, the note opens with no cursor.
 - **The agent** is found by itself for Claude Code, Codex, Qwen Code and OpenCode, from the variable that each one sets for its commands. In another program, or when one
   agent runs inside another, the command asks for the name: `rig note --agent <name> "<text>"`.
 - **The campaign** is the one that holds the rig, or the only one that runs. For another one, or after `rig release`: `--campaign <campaign>`. It needs a run index, so send the first note

@@ -13,7 +13,8 @@ usage: rig.py status                  the model that runs, who started it, campa
                                       interruption ends first. --line always waits for the end of the test. --now waits for
                                       nothing: a test that cannot go on runs again from its start later
        rig.py resume [<campaign>] [--yes]  give the rig back: stop the model of the panel, lock it, and the queue goes on
-       rig.py note [--agent <name>] [--campaign <campaign>] "<text>"   show a note of the agent that runs the campaign on the live page
+       rig.py note [--agent <name>] [--campaign <campaign>] [--at <target>] "<text>"   show a note of the agent that runs the
+                                      campaign on the live page. --at points at a place of the page
 
 It is a client of the model panel (rig-panel/), so the page and this command always show the same model, and the slots come
 from the config.yaml of the panel. On a machine without the key of the panel, the command runs on the rig over SSH.
@@ -38,9 +39,17 @@ about a second, and every person with a link can read it: plain text in English,
 Codex, Qwen Code and OpenCode by a variable that each one sets. Another agent gives its name with --agent. So does an agent that another
 agent started, because it has the variables of both.
 
+note --at makes a cursor of the agent go to one place of the page and mark it. The text must make sense without the cursor. The targets:
+  question:<number>                    a question of the test that runs, or of the last one
+  chart:<reading|writing|memory>       the value of a chart now. With @<minute>, the value at that minute of the test: chart:writing@23
+  phase:<id>                           a phase of the campaign, with its id in the queue file
+  part:<mac|track|result|test|measured>   the title of a part of the page
+The command refuses a target that the run index does not have. It does not know the questions: when the page has no such question, the
+note opens with no cursor.
+
 RIG_HOST  default vitor@mac-studio
 RIG_REPO  the main checkout on the rig, absolute or from its home folder (default LocalProjects/local-llms)
-Exit 64: unknown slot, argument or agent; 69: the panel does not answer, another server runs, the load failed, or a copy or a note failed;
+Exit 64: unknown slot, argument, agent or target; 69: the panel does not answer, another server runs, the load failed, or a copy or a note failed;
      75: a campaign holds the rig or runs, no queue can pause, no campaign gets the note, or nobody said yes; 130: Ctrl-C; 255: no SSH connection.
 """
 from __future__ import annotations
@@ -72,6 +81,9 @@ LOAD_TIMEOUT_S = 960            # above healthCheckTimeout of the panel
 POLL_S = 2                      # how often pause looks at the run index
 AGENTS = {"claude": "CLAUDECODE", "codex": "CODEX_THREAD_ID", "qwen": "QWEN_CODE", "opencode": "OPENCODE"}  # the variable that each one sets
 NOTE_MAX, AGENT_MAX = 280, 24   # characters. The live page cuts a longer text
+CHARTS = ("reading", "writing", "memory")                   # the places of the live page that a note can point at.
+PARTS = ("mac", "track", "result", "test", "measured")      # rig-live/reader.py has the same names
+TARGETS = f"question:<number>, chart:<{'|'.join(CHARTS)}>[@<minute>], phase:<id> or part:<{'|'.join(PARTS)}>"
 EXIT_USAGE, EXIT_UNAVAILABLE, EXIT_NOT_NOW = 64, 69, 75
 
 
@@ -543,7 +555,41 @@ def note_text(text: str) -> str:
     return text
 
 
-def note(campaign: str | None, agent: str, text: str) -> None:
+def target_of(text: str) -> dict:
+    """The place of the page that a note points at, as the command gives it: {kind, id}, and `minute` for a chart that has one."""
+    kind, _, name = text.partition(":")
+    if kind == "question" and re.fullmatch(r"[1-9][0-9]{0,4}", name):
+        return {"kind": kind, "id": int(name)}
+    if kind == "chart" and (found := re.fullmatch(rf"({'|'.join(CHARTS)})(?:@([0-9]{{1,6}}(?:\.[0-9]{{1,3}})?))?", name)):
+        return {"kind": kind, "id": found[1], **({"minute": float(found[2])} if found[2] else {})}
+    if kind == "phase" and name or kind == "part" and name in PARTS:
+        return {"kind": kind, "id": name}
+    raise Stop(EXIT_USAGE, f"not a place of the live page: {text!r}. Use {TARGETS}")
+
+
+def placed(at: dict, document: dict, step: dict, now: float) -> dict:
+    """The target as the live page needs it. A question and a point of a chart belong to one try of a test: a test that runs again keeps
+    its id, so its start goes with them."""
+    if at["kind"] == "part":
+        return at
+    if at["kind"] == "phase":
+        used = {s.get("phase") for s in document["steps"]}
+        known = [p["id"] for p in document["phases"] if p["id"] in used]     # the page shows only these
+        if at["id"] not in known:
+            raise Stop(EXIT_USAGE, f"no phase {at['id']!r}. The phases are: {', '.join(known) or 'none'}")
+        return at
+    if not step.get("started"):
+        raise Stop(EXIT_USAGE, f"no test started, so the page has no {at['kind']}")
+    place = {"kind": at["kind"], "id": at["id"], "step": step["id"], "started": step["started"]}
+    if at["kind"] == "chart":
+        end = step.get("ended") or now
+        place["t"] = step["started"] + at["minute"] * 60 if "minute" in at else end
+        if place["t"] > end:
+            raise Stop(EXIT_USAGE, f"the test has {(end - step['started']) / 60:.1f} minutes, and the target is at {at['minute']:g}")
+    return place
+
+
+def note(campaign: str | None, agent: str, text: str, at: dict | None = None) -> None:
     hold = held()
     names = [campaign] if campaign else [hold["campaign"]] if hold else list(queues())
     if not names:
@@ -557,7 +603,9 @@ def note(campaign: str | None, agent: str, text: str) -> None:
         document = json.loads((logs / "state.json").read_text(encoding="utf-8"))
         step = max((s for s in document["steps"] if s["id"] == document.get("current") or s.get("ended")),
                    key=lambda s: (s["id"] == document.get("current"), s.get("ended") or 0), default={})
-        line = json.dumps({"t": time.time(), "agent": agent, "text": text, "phase": step.get("phase")}, ensure_ascii=False)
+        now = time.time()
+        line = json.dumps({"t": now, "agent": agent, "text": text, "phase": step.get("phase"),
+                           **({"at": placed(at, document, step, now)} if at else {})}, ensure_ascii=False)
         with (logs / Path(state.NOTES).name).open("a", encoding="utf-8") as f:
             f.write(line + "\n")
     except (OSError, ValueError, KeyError, TypeError) as error:
@@ -606,11 +654,13 @@ def main(argv: list[str] | None = None) -> int:
     command = commands.add_parser("note")
     command.add_argument("--agent", help="the name of the agent, when the command does not know it")
     command.add_argument("--campaign", help="default: the campaign that holds the rig")
+    command.add_argument("--at", metavar="TARGET", help=f"point at a place of the page: {TARGETS}")
     command.add_argument("text")
     args = parser.parse_args(arguments)
     if args.command == "note":
         try:
             args.text, agent = note_text(args.text), agent_of(args.agent)
+            args.at = None if args.at is None else target_of(args.at)
         except Stop as error:
             print(f"rig: {error}", file=sys.stderr)
             return error.code
@@ -640,7 +690,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "resume":
             resume(args.campaign, args.yes)
         elif args.command == "note":
-            note(args.campaign, args.agent, args.text)
+            note(args.campaign, args.agent, args.text, args.at)
         else:
             unload(args.yes)
     except Stop as error:
