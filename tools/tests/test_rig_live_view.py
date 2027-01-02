@@ -2057,7 +2057,7 @@ def test_a_note_shows_no_folder_and_a_broken_one_is_left_out(campaign):
 
 
 TARGETS = [{"kind": "question", "id": 12, "step": "b1", "started": 5.0}, {"kind": "chart", "id": "writing", "t": 9.0, "step": "b1", "started": 5.0},
-           {"kind": "phase", "id": "a"}, {"kind": "part", "id": "test"}]
+           {"kind": "phase", "id": "a"}, {"kind": "part", "id": "test"}, {"kind": "part", "id": "timer"}]
 
 
 @pytest.mark.parametrize("at", TARGETS)
@@ -2078,11 +2078,10 @@ def test_a_wrong_target_does_not_lose_the_note(campaign, at):
     assert (found["text"], found["at"]) == ("Look.", None)
 
 
-def test_the_page_knows_each_target_that_the_command_writes():
-    """rig.py and reader.py run apart, so each one has the names."""
+def test_the_page_knows_each_chart_that_the_command_writes():
+    """rig.py and reader.py run apart, so each one has the names. Both read the names of the elements from note_targets.py."""
     source = (Path(reader.__file__).parents[1] / "rig.py").read_text()
-    for name in ("CHARTS", "PARTS"):
-        assert re.search(rf"^{name} = (\(.*?\))", source, re.M)[1].replace('"', "'") == repr(getattr(reader, f"NOTE_{name}"))
+    assert re.search(r"^CHARTS = (\(.*?\))", source, re.M)[1].replace('"', "'") == repr(reader.NOTE_CHARTS)
 
 
 def test_the_notes_change_with_the_campaign_and_a_recording_has_them(campaign, tmp_path):

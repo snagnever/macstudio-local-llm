@@ -48,7 +48,7 @@ if [[ "$ACTION" == stop ]]; then
   exit 0
 fi
 
-SOURCES=("$HERE/server.py" "$HERE/reader.py" "$HERE/catalog.py" "$HERE/scenarios.py" "$HERE/index.html" "$HERE/format.js" "$HERE/motion.js" "$HERE/enter.js" "$HERE/talk.js" "$HERE/replay.js" "$HERE/pause.js" "$HERE/check.js" "$HERE/scene.js" "$HERE/cost.js" "$HERE/speed.js" "$HERE/profile.js" "$HERE/predictions.js" "$HERE/result.js" "$HERE/guide.js" "$HERE/agent.js" "$HERE/temml.min.js" "$HERE/temml.LICENSE" "$HERE/atkinson-next.woff2" "$HERE/atkinson-next.LICENSE" "$HERE/atkinson-mono.woff2" "$HERE/atkinson-mono.LICENSE" "$HERE/run-live.sh" "$HERE/../../bench/state.py" "$HERE/../../bench/queue_file.py" "$HERE/../../bench/stats.py" "$HERE/../../bench/energy.py")
+SOURCES=("$HERE/server.py" "$HERE/reader.py" "$HERE/catalog.py" "$HERE/note_targets.py" "$HERE/scenarios.py" "$HERE/index.html" "$HERE/format.js" "$HERE/motion.js" "$HERE/enter.js" "$HERE/talk.js" "$HERE/replay.js" "$HERE/pause.js" "$HERE/check.js" "$HERE/scene.js" "$HERE/cost.js" "$HERE/speed.js" "$HERE/profile.js" "$HERE/predictions.js" "$HERE/result.js" "$HERE/guide.js" "$HERE/agent.js" "$HERE/temml.min.js" "$HERE/temml.LICENSE" "$HERE/atkinson-next.woff2" "$HERE/atkinson-next.LICENSE" "$HERE/atkinson-mono.woff2" "$HERE/atkinson-mono.LICENSE" "$HERE/run-live.sh" "$HERE/../../bench/state.py" "$HERE/../../bench/queue_file.py" "$HERE/../../bench/stats.py" "$HERE/../../bench/energy.py")
 for f in "${SOURCES[@]}"; do
   [[ -f "$f" ]] || { echo "install: missing $f" >&2; exit 66; }
 done

@@ -312,7 +312,7 @@ and a change of model.
   Mac Studio itself: a browser uses the GPU that the campaign measures.
 - **The agent that runs a campaign writes notes for the live page** with `rig note "<text>"`: at the start, after each failure or decision, in a
   pause for a person (the results so far), at the end of each queue, and with the verdict before the campaign closes.
-  Give a note a place with `--at` each time that there is one: a question, a minute of a chart, a phase or a part. In a test of more than 30 minutes, also send 1 to 3 notes about something that a person can see ([when and where](docs/rig-operations.md#the-notes-of-the-agent)). The text is in English, for a reader from outside ([rules](docs/rig-operations.md#the-notes-of-the-agent)).
+  Give a note a place with `--at` each time that there is one: a question, a minute of a chart, a phase or another element, such as the timer of a pause. `rig note --targets` lists what the page shows now. In a test of more than 30 minutes, also send 1 to 3 notes about something that a person can see ([when and where](docs/rig-operations.md#the-notes-of-the-agent)). The text is in English, for a reader from outside ([rules](docs/rig-operations.md#the-notes-of-the-agent)).
 - **To show the live page to a person outside of the tailnet,** use [`share.py`](tools/scripts/rig-live/README.md#share-the-page). Only the user
   decides who gets a link and when the page is open to the internet. A link has a key and the tailnet name: never write one in the repository.
 - **While a measurement runs, do not change what runs on the rig:** load or stop no model, run no build, and send no
