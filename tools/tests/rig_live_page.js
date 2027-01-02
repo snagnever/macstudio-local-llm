@@ -573,6 +573,17 @@ const SCENARIOS = {
     sources[0].send('snapshot', test); await run(20); draw(true);
     return shown({mark: $('lanes').children[0].children[2].textContent, out: lane(0)[3]});
   },
+  async answers_with_no_exact_end() {  // five requests ended: the samples have only the first tokens of two of them
+    const test = copy(live), last = Math.max(...test.step.speed.map(p => p[0])), out = [];
+    const sizes = [[100], [300], [500], [40, true], [0, true]];
+    const ended = order => order.map((k, i) => ({id: k, lane: 0, prompt: 200, cached: 0, at_least: !!sizes[k][1], start: last - 40 + i, end: last - 39 + i, phases: [[last - 40 + i, 'write']],
+      points: [[last - 40 + i, 200, 0], [last - 39 + i, 200, sizes[k][0]]]}));
+    for (const order of [[0, 1, 2, 4, 3], [0, 1, 2, 3, 4], [0, 1, 3, 4, 2]]) {
+      test.step.requests = ended(order);
+      sources[0].send('snapshot', copy(test)); await run(20); draw(true); out.push(lane(0)[3]);
+    }
+    return shown({mark: $('lanes').children[0].children[2].textContent, out});
+  },
   async the_squares_roll() {  // a prompt of 640 tokens, and one square is 64 tokens
     const test = copy(live), last = Math.max(...test.step.speed.map(p => p[0])), out = {};
     test.step.requests = [{id: 1, lane: 0, prompt: 640, cached: 0, start: last - 9, end: null, phases: [[last - 9, 'read']], points: [[last - 9, 200, 0]]}];
