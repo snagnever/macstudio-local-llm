@@ -216,3 +216,18 @@ def test_the_words_of_a_run_on_the_live_page(tmp_path, monkeypatch):
     assert cycles.main(["oq", "1"]) == 0 and len(said) == 13 and said[0] == (0, "Splash 1.9.3, no change, 1 rows") and said[-1] == (12, None)
     said.clear()
     assert cycles.main(["oq", "1"]) == 0 and said == [(12, None)]  # every run is there, and none starts again
+
+
+def test_the_words_of_the_predictions_on_the_live_page(tmp_path, monkeypatch):
+    sides = {(pack, arm): predictions.side(pack, arm) for pack, runs in predictions.RUNS.items() for arm in runs}
+    assert [key for key, side in sides.items() if side.get("noise")] == [("gsq", "noise"), ("oq", "noise")]
+    assert all(re.fullmatch(r"[A-Za-z0-9 .,:()+-]{1,80}", side[key]) for side in sides.values() for key in ("group", "name"))
+    said = []
+    monkeypatch.setattr(arms, "RESULTS", tmp_path), monkeypatch.setattr(arms, "LOGS", tmp_path)
+    monkeypatch.setattr(predictions.splash_profile, "model_root", lambda *_: "ROOT")
+    monkeypatch.setattr(predictions, "run", lambda *_: None), monkeypatch.setattr(predictions, "compare", lambda *_: {"kl": 0.0, "same_first_choice": 1.0})
+    monkeypatch.setattr(predictions.state, "announce", lambda key, **fields: said.append((fields["done"], fields["current"], fields["plan"])))
+    names = [sides["oq", arm]["name"] for arm in predictions.RUNS["oq"]]
+    assert predictions.main(["oq"]) == 0 and predictions.REFERENCE_NAME not in names
+    assert said == [(0, predictions.REFERENCE_NAME, names), *((i, name, names) for i, name in enumerate(names)), (3, None, names)]
+    assert all(r["limit"] == 2.0 and r["name"] in names for r in map(json.loads, (tmp_path / "predictions.jsonl").read_text().splitlines()))

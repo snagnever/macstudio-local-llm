@@ -20,12 +20,22 @@ from multiprocessing import Pool
 from pathlib import Path
 
 import arms
+import decide
 import splash_profile
+import state
 
 WINDOWS = ((16384, 128), (32768, 128))  # (end, rows): rows + 1 positions each
 NOISE = ("turbo", ("--command-rows", "1024"))
 RUNS = {"gsq": {"noise": NOISE, "p1706": ("p1706", ()), "st16": ("turbo", ("--state-format", "bf16")), "turbo": ("turbo", ("--ane", "on"))},
         "oq": {"noise": NOISE, "p1699": ("p1699", ()), "turbo": ("turbo", ("--ane", "on"))}}
+
+REFERENCE_NAME = "Splash-turbo build, GPU alone"
+
+
+def side(pack: str, arm: str) -> dict:
+    """What the live page shows of a record: no rule reads it. The page does not permit an underscore."""
+    name = {"noise": "No change, prompt read in smaller parts", "st16": "State in BF16"}.get(arm) or arms.NAMES[arm].replace("_", " ")
+    return {"name": name, "group": arms.GROUPS[pack], "limit": decide.KL_LIMIT, **({"noise": True} if arm == "noise" else {})}
 
 
 def kl(reference, other) -> float:
@@ -86,16 +96,19 @@ def main(argv: list[str]) -> int:
     seen, failed = {r["arm"] for r in old if r["pack"] == pack and not r["error"]}, 0
     root, logs = splash_profile.model_root(arms.PACKS[pack], arms.DRAFT), arms.LOGS / "predictions"
     logs.mkdir(parents=True, exist_ok=True)
+    left = [name for name in RUNS[pack] if name not in seen]
+    names = [side(pack, name)["name"] for name in left]
+    state.announce("predictions", plan=names, current=REFERENCE_NAME, done=0)
     with tempfile.TemporaryDirectory(dir=logs) as folder:
         reference = Path(folder) / "reference"
         error = run(command(root, "turbo", (), reference), logs / f"{pack}-reference.log")
         if error:
             print("reference:", error, file=sys.stderr)
             return 1
-        for name, (build, extra) in RUNS[pack].items():
-            if name in seen:
-                continue
-            record = {"record_type": "predictions", "pack": pack, "arm": name, "build": build, "options": list(extra), "wall_start": time.time()}
+        for done, name in enumerate(left):
+            build, extra = RUNS[pack][name]
+            state.announce("predictions", plan=names, current=names[done], done=done)
+            record = {"record_type": "predictions", "pack": pack, "arm": name, "build": build, "options": list(extra), **side(pack, name), "wall_start": time.time()}
             path = Path(folder) / "arm"
             record["error"] = run(command(root, build, extra, path), logs / f"{pack}-{name}.log")
             record["wall_end"] = time.time()
@@ -105,6 +118,7 @@ def main(argv: list[str]) -> int:
                 file.write(json.dumps(record) + "\n")
             print(pack, name, record["error"] or f"KL {record['kl']:.6f}, same first choice {record['same_first_choice']:.3f}", flush=True)
             failed += bool(record["error"])
+    state.announce("predictions", plan=names, current=None, done=len(left))
     return 1 if failed else 0
 
 
