@@ -1823,13 +1823,16 @@ const SCENARIOS = {
     const data = pausing();
     data.mac = [[wall - 65, 79.2, 97, 9, 63, 36], [wall - 40, 70, 0, 1, 3, .4], [wall, 54.6, 0, 1, 3, .4]];
     sources[0].send('snapshot', data); await run(1);
-    const pause = box.hidden;
+    const pause = {hidden: box.hidden, title: title(), reads: reads(), charts: $('charts').hidden, own: withClass($('pause'), 'value-of').length};
+    sources[0].send('update', {mac_add: [[wall + 5, 52, 0, 1, 3, 2]]}); await run(1); pause.next = reads();
+    sources[0].send('snapshot', {...lent(), mac: [[lent().now - 2, 48, 30, 4, 20, 9]]}); await run(1);
+    const person = {hidden: box.hidden, reads: reads()};
     const start = replay.step.started, sensors = [0, 100, 200].map((s, i) => [start + s, 60 + i, 90, 5, 58, 30 + i]);
     await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer({...replay, mac: sensors}); await run(1);
     clock.playing = false; clock.t = start + 103; draw(true);
     const recording = {hidden: box.hidden, title: title(), reads: reads(), charts: charts()};
     await visit('#replay=alpha/b2'); asked.findLast(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);
-    return shown({none, test, before, other, nothing, reset, lines, ends, older, blank, stale, pause, recording, old: [box.hidden, charts()]});
+    return shown({none, test, before, other, nothing, reset, lines, ends, older, blank, stale, pause, person, recording, old: [box.hidden, charts()]});
   },
   async the_speeds_of_the_ssd() {  // the two lines have one top: the highest speed of the 10 minutes, or 100 MB/s
     const box = $('mac'), all = name => withClass(box, name), reads = () => all('read-of').map(r => [r.children[0].children[0].textContent, r.children[0].children[1].textContent]), svg = () => all('read-of').at(-1).children[1];

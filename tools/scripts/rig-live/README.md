@@ -86,7 +86,8 @@ opened there shows a warning and does not animate, but the browser still draws i
     100 MB/s. A model that loads can read 100 times as fast as a test, so a fixed top would hide one of them. After a load, the line of a test is low until the load leaves the 10 minutes. What the speeds count is in
     [the sensors of the queue](../../bench/README.md#a-pause-between-two-tests). A queue that started with older tools has no SSD on the page.
   - **It has few words.** A note comes below a chart only when something is not normal: a value older than 15 s is gray, with its age.
-  - **In a pause between two tests** it is not on the page: the pause has its own charts.
+  - **In a pause** it stays on the page, between two tests and also when a person uses the rig. Between two tests, the charts of the pause above it
+    show the power of the whole Mac, and this part shows the power of the GPU.
   - **In a recording** its title is "The Mac", and the 10 minutes end at the time of the player. A test from before 2026-12-31 has no sensors in its recording,
     unless their file is still in the worktree.
   - **A sensor with no data is not on the page.** With no sensor (`--no-sensors` or older tools), the part is not there. To add a sensor, add its value at the

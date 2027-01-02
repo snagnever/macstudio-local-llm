@@ -20,7 +20,7 @@ const guide = (() => {
     next: inside('pause', '.is-next b'),
     temperature: sensor('temp'),
     power: sensor('power'),
-    gpu: sensor('use'),
+    gpu: inside('mac', '.of-use .big'),  // the charts of the pause do not have it
     mac: title('mac'),
     plan: inside('plan', '.is-now b'),
     text: () => $('talk-name'),
