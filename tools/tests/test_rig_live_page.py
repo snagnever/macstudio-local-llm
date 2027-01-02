@@ -1918,3 +1918,54 @@ def test_a_target_that_goes_away_says_so_one_time(page):
 def test_the_guide_with_no_motion(page):
     found = page("the_guide_with_no_motion")  # all in the same call, with no frame
     assert not found["errors"] and found["at_once"] == [True, 1, found["tip"]] and found["moved"] == 50 and found["home"] == [False, 1]
+
+
+def test_a_note_with_a_target_points_at_it(page):
+    found = page("a_note_points")
+    said = "In question 2, no answer."
+    assert not found["errors"] and found["calls"] == [["face", False, None], True]  # the face calls first
+    assert found["leaves"][0] == ["points", True, None] and abs(found["leaves"][1][0] - 930) < 30  # the cursor comes from the face
+    assert found["points"] == ["points", True, said] and found["tip"] == [503, 436] and found["label"] == "Claude"
+    assert found["heard"] == f"Note from Claude, an AI agent: {said}" and found["buttons"] == ["Show me", "All 3 notes", "Close"]
+    assert found["words"] == [5, 5] and found["held"] == "points"  # the pointer on the balloon stops the time
+    assert found["closes"] == ["face", False, None, "1"]
+    assert found["offers"] and found["again"] == ["points", True, said]  # the conversation can point again
+    assert found["escape"] == found["shut"] == ["face", False, None] and found["chat"] == ["chat", False]
+    assert found["scrolled"] == 0  # the page does not scroll without "Show me"
+
+
+def test_a_note_opens_beside_the_face_when_it_cannot_point(page):
+    found = page("a_note_cannot_point")
+    assert not found["errors"]
+    for why in ("absent", "other_try", "no_target", "in_a_pause"):
+        assert found[why] == ["note", False, why]
+
+
+def test_a_target_that_goes_away_opens_the_note(page):
+    found = page("the_target_of_a_note_goes_away")
+    assert not found["errors"] and found["before"] == ["points", True, "It is here."]
+    assert found["gone"] == ["note", False, "It is here."] and found["after"] == ["chat", False, None]
+    assert found["hidden"]  # the conversation does not offer to show it
+
+
+def test_two_notes_with_targets(page):
+    found = page("two_notes")
+    assert not found["errors"] and found["together"] == ["points", True, "The second."]  # both in one second: only the last one points
+    assert found["near"] < 30 and found["next"] == ["points", True, "The third."] and found["to"] == [503, 236]  # from target to target, not by the face
+    assert found["no_target"] == ["note", False, "The fourth."] and found["in_chat"] == ["chat", False, True]
+
+
+def test_a_note_that_points_and_the_page_around_it(page):
+    found = page("a_note_points_and_the_page_changes")
+    assert not found["errors"] and found["new_connection"] == found["before"]  # the same notes again: nothing starts again
+    assert found["resized"] == ["points", True, "It is here."]
+    assert found["first_view"] == found["old"] == ["face", False, None]  # there when the page opened, or older than 10 min
+    assert found["points"] == ["points", True, "New."]
+    for gone in ("replay", "index", "closed"):
+        assert found[gone] == [None, False, None], gone
+
+
+def test_a_note_points_with_no_motion(page):
+    found = page("a_note_points_with_no_motion")
+    assert not found["errors"] and found["open"] == ["points", True, "It is here."] and found["words"] == [3, 3] and not found["calls"]
+    assert found["closes"] == ["face", False, None]

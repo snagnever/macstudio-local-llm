@@ -295,6 +295,14 @@ async function titled() {
 }
 const placeOf = name => withClass($('dock'), name)[0]?.style.transform?.match(/-?[\d.]+/g).map(Number) ?? null, pointer = () => placeOf('guide-cursor');
 const guided = name => withClass($('dock'), 'guide')[0]?.names.has(name) ?? null;
+/* The agent writes notes about the title of titled(). */
+async function pointing(more) {
+  const base = await titled(), first = noted(), notes = [...first.notes], balloon = () => withClass($('dock'), 'agent-balloon').filter(one => !one.names.has('goes')).at(-1);
+  const write = (text, at = base.at, age = 0) => { notes.push({t: wall + now / 1000 - age, agent: 'claude', text, phase: 'a', at}); return notes.at(-1); };
+  const send = () => sources.at(-1).send('update', {notes: copy(notes)}), say = async (text, at, age) => { write(text, at, age); send(); await run(.1, 50); };
+  const words = () => { const box = balloon(); return box ? withClass(box, 'agent-words')[0].textContent.trim() : null; }, state = () => [dock().view, guide.on, words()];
+  return {...base, first, notes, write, send, say, state, balloon, words, ...more};
+}
 const SCENARIOS = {
   async the_steps_of_a_live_queue() {
     sources[0].send('snapshot', queue()); await run(.5);
@@ -1570,7 +1578,7 @@ const SCENARIOS = {
   },
   async the_cursor_waits_for_a_hidden_target() {
     Object.assign(Node.prototype, {left: 300, right: 500, top: 400, bottom: 430});  // each node is on the screen
-    const {calls} = await titled(), test = quality(), row = test.step.records[0]; test.step.records = Array.from({length: 12}, (_, i) => ({...row, of: 12, question: i + 1, t: wall - 100 + i}));
+    const {calls} = await titled(), test = {...quality(), notes: noted().notes}, row = test.step.records[0]; test.step.records = Array.from({length: 12}, (_, i) => ({...row, of: 12, question: i + 1, t: wall - 100 + i}));
     sources[0].send('snapshot', test); await run(1); $('test').append(new Node('h2'));
     const {id: step, started} = test.step; guide.point({kind: 'question', id: 2, step, started}, {from: [0, 0], label: new Node(), arrives: () => { calls.arrives++; return new Node(); }, lost: () => { calls.lost++; }}); await run(3, 50);
     const waits = [calls.arrives, guided('far'), guided('marks')]; guide.reveal(); await run(3, 50);
@@ -1584,6 +1592,45 @@ const SCENARIOS = {
     screen.still = true; const {title, calls, point, tip} = await titled(); point(); const at_once = [guided('marks'), calls.arrives, pointer()];
     title.top += 50; title.bottom += 50; clicks.scroll.forEach(f => f()); const after = pointer(); let back = 0; guide.leave([0, 0], () => { back++; });
     return shown({tip, at_once, moved: after[1] - tip[1], home: [guide.on, back]});
+  },
+  async a_note_points() {
+    const {title, say, state, balloon} = await pointing(), calls = []; Object.assign($('dock').children[0], {left: 900, right: 960, top: 700, bottom: 760});
+    await say('In question 2, no answer.'); calls.push(state(), dock().calls); await run(1.3, 50); const leaves = [state(), pointer()]; await run(4, 50);
+    const out = {calls, leaves, points: state(), heard: $('heard').textContent, buttons: nodesIn(balloon(), ['button']).map(one => one['aria-label'] ?? one.textContent), words: dock().words, label: withClass($('dock'), 'guide-label')[0].textContent, tip: pointer()};
+    $('dock').onpointerenter({pointerType: 'mouse'}); await run(40); out.held = dock().view; $('dock').onpointerleave(); await run(25, 50); out.closes = [...state(), dock().unread];
+    press('agent-open'); await run(.5); const [show] = withClass($('dock'), 'agent-show'); out.offers = !show.hidden; show.onclick(); await run(5, 50); out.again = state();
+    listeners.keydown({key: 'Escape'}); await run(2, 50); out.escape = state();
+    press('agent-open'); await run(.5); press('agent-show'); await run(5, 50); press('agent-more'); await run(.5); out.chat = state().slice(0, 2);
+    press('agent-shut'); await run(.5); press('agent-open'); await run(.5); press('agent-show'); await run(5, 50); press('agent-shut'); await run(2, 50); out.shut = state();
+    return shown({...out, scrolled: title.seen ?? 0});
+  },
+  async a_note_cannot_point() {
+    const {at, say, state, notes, first} = await pointing(), out = {}, {id: step, started} = first.step;
+    for (const [why, to] of Object.entries({absent: {kind: 'phase', id: 'none'}, other_try: {kind: 'chart', id: 'writing', t: started, step, started: started - 900}, no_target: null})) { await say(why, to); await run(3, 50); out[why] = state(); }
+    sources.at(-1).send('snapshot', {...lent(), notes: copy(notes)}); await run(1); await say('in_a_pause', {kind: 'part', id: 'test'}); await run(3, 50); out.in_a_pause = state();
+    return shown(out);
+  },
+  async the_target_of_a_note_goes_away() {
+    const {say, state} = await pointing(); await say('It is here.'); await run(5, 50); const before = state(); $('track').replaceChildren(); await run(3, 50); const gone = state();
+    press('agent-shut'); await run(.5); press('agent-open'); await run(1.5); return shown({before, gone, after: state(), hidden: withClass($('dock'), 'agent-show')[0].hidden, view: dock().view});
+  },
+  async two_notes() {
+    const {title, at, write, send, say, state} = await pointing(), other = {kind: 'part', id: 'measured'}, there = Object.assign(new Node('h2'), {left: 300, right: 500, top: 200, bottom: 230}); $('measured').append(there);
+    write('The first.'); write('The second.'); send(); await run(6, 50); const together = state(), from = pointer();
+    await say('The third.', other); const starts = pointer(); await run(4, 50); const next = state(), to = pointer();
+    await say('The fourth.', null); await run(5, 50); const no_target = state();
+    press('agent-more'); await run(.5); await say('The fifth.'); await run(3, 50); return shown({together, near: Math.hypot(starts[0] - from[0], starts[1] - from[1]), next, to, no_target, in_chat: [dock().view, guide.on, dock().text.includes('The fifth.')]});
+  },
+  async a_note_points_and_the_page_changes() {
+    const {first, notes, say, state} = await pointing(), out = {}, again = () => sources.at(-1).send('snapshot', {...first, now: wall + now / 1000, notes: copy(notes)});
+    await say('It is here.'); await run(5, 50); out.before = [state(), dock().words]; again(); await run(.1, 50); out.new_connection = [state(), dock().words];
+    listeners.resize(); await run(.5, 50); out.resized = state(); const closed = {...first, notes: copy(notes)}; closed.campaign = {...closed.campaign, live: false, closed: true};
+    sources.at(-1).send('snapshot', closed); await run(1); out.closed = state(); again(); await run(1); out.first_view = state();
+    await say('Old.', undefined, 700); await run(3, 50); out.old = state(); await say('New.'); await run(5, 50); out.points = state(); await visit('#campaigns'); await run(1); out.index = state();
+    await visit('#replay=alpha/b1'); replays().at(-1).answer({...replay, notes: copy(notes)}); await run(2); out.replay = state(); return shown(out);
+  },
+  async a_note_points_with_no_motion() {
+    screen.still = true; const {say, state} = await pointing(); await say('It is here.'); await run(1.2); const open = state(), {words, calls} = dock(); await run(25); return shown({open, words, calls, closes: state()});
   },
   async the_history_of_the_pauses() {
     const rows = () => $('pauses-list').children.map(li => li.children.map(c => c.textContent));

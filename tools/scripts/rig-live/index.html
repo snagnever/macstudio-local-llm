@@ -177,6 +177,7 @@ body.replay #toc-open{bottom:84px} body.replay #toc.shown{bottom:138px}
 #dock [data-corner=tl] .agent-balloon{border-top-left-radius:5px; transform-origin:0 0} #dock [data-corner=tr] .agent-balloon{border-top-right-radius:5px; transform-origin:100% 0} #dock [data-corner=bl] .agent-balloon{border-bottom-left-radius:5px; transform-origin:0 100%} #dock [data-corner=br] .agent-balloon{border-bottom-right-radius:5px; transform-origin:100% 100%}
 #dock .guide-show{display:none; align-items:center; gap:7px; min-height:36px; margin:10px 8px 0 0; padding:4px 15px; border:0; border-radius:99px; background:var(--agent); color:#fff; font-size:.9rem; font-weight:650} #dock.fresh .guide-show{background:#fff; color:#3a3fae} #dock .far .guide-show{display:inline-flex}
 .guide-show svg{width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round} .up .guide-show svg{transform:rotate(180deg)}
+#dock .agent-show{min-height:36px; margin:12px 0 0; padding:4px 15px; border:0; border-radius:99px; background:#fff; color:#3a3fae; font-size:.9rem; font-weight:650} #dock .agent-show[hidden]{display:none}
 /* The same notes in a part of the page. */
 .agent-rows h3{margin:16px 0 4px; font-size:.86rem; font-weight:650; color:var(--ink-2)} .agent-rows ol{list-style:none; margin:0; padding:0} .agent-rows li{display:grid; grid-template-columns:3.3rem minmax(0,1fr); padding:10px 0; border-top:1px solid var(--line); font-size:.95rem} .agent-rows time{color:var(--muted)}
 .agent-rows p{margin:0; max-width:84ch; text-wrap:pretty; overflow-wrap:anywhere} .agent-rows small{display:block; margin-top:2px; font-size:.84rem; color:var(--muted)} .agent-rows .agent-logo{width:18px; height:18px; margin-right:6px; padding:3px; border-radius:5px; background:#fff; vertical-align:-4px; box-shadow:0 0 0 1px var(--line)}
@@ -2218,8 +2219,8 @@ function draw(force) {
   $('mode').classList.toggle('quiet', !clock.replay && ['no_data', 'paused'].includes(data.situation?.key));
   if (!document.body.classList.contains('lost')) { text($('say'), title); drawSub(where, sub); drawModel(named); document.title = `${over ? RESULT : title} | Benchmark Campaign`; }
   text($('when'), engineTitle(t)); $('when').hidden = !$('talk').hidden;
-  rest.draw(force); agent.draw(force);
-  if (same) { drawn.second = second; return; }
+  rest.draw(force);
+  if (same) { drawn.second = second; agent.draw(force); return; }
   const count = step ? step.speed.findLastIndex(p => p[0] <= t) + step.memory.findLastIndex(p => p[0] <= t) : 0;
   const seen = step ? step.records.filter(r => r.t == null || r.t <= t).length : 0;
   const slow = force || drawn.revision !== revision || drawn.count !== count || drawn.seen !== seen || innerWidth !== drawn.width;
@@ -2239,8 +2240,9 @@ function draw(force) {
       for (const c of charts) if (c.svg.clientWidth) drawChart(c, t);
        profile.draw(step, t); drawTables(t); drawQuestions(t);
     } else $('test').hidden = $('steps').hidden = true;
-    drawContents(t);
   }
+  agent.draw(force);  // after the parts that a note can point at
+  if (slow) drawContents(t);
   if (clock.replay) {
     $('seek').value = t;
     text($('clock'), `${clockText(parts.before + t - clock.start)} of ${clockText(parts.before + clock.end - clock.start + parts.after)}`);
