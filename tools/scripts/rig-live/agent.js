@@ -49,10 +49,10 @@ const agent = (() => {
   function atOf(note, phases) {
     const began = phases.flatMap(phase => phase.steps.map(step => ({phase, step}))).filter(({step}) => step.started != null && step.started <= note.t);
     if (!began.length) return {name: phaseOf(note, phases) ?? (phases.length ? 'Before the first test' : null)};
-    const {phase, step} = began.reduce((a, b) => b.step.started >= a.step.started ? b : a), over = s => s.ended != null && s.ended <= note.t, {steps, number} = phase;
+    const {phase, step} = began.reduce((a, b) => b.step.started >= a.step.started ? b : a), over = s => s.ended != null && s.ended <= note.t, {steps} = phase;
     const whole = steps.length === 1 || steps.every(s => over(s) && s.status !== 'interrupted'), failed = steps.filter(s => s.status === 'failed').length;
     const bad = !over(step) ? null : whole && steps.length > 1 ? failed && `${fmt(failed)} failed` : {failed: 'failed', interrupted: 'stopped'}[step.status];
-    return {word: `${over(step) ? 'After' : 'During'} ${whole ? `phase ${fmt(number)}: ` : ''}`, name: whole ? phase.name : plain(step.title), of: whole ? steps : [step], phase, bad: bad ? `, ${bad}` : null, mark: bad ? 'bad' : over(step) ? 'ok' : 'now'};
+    return {name: whole ? phase.name : plain(step.title), of: whole ? steps : [step], phase, bad: bad ? `, ${bad}` : null};
   }
   /* What these tests found, in the words of the phases of the page. It is the result of the tests, also when they ended after the note. A test that
      runs says how far it is now. */
@@ -61,19 +61,19 @@ const agent = (() => {
     const {campaign} = store.data, live = of.find(s => s.ended == null);
     if (live) {
       const {answers, parts_done: done, parts_total: all} = live;
-      return answers?.of ? `${fmt(doneIn(answers))} of ${fmt(answers.of)} questions done so far` : all ? `${fmt(done)} of ${fmt(all)} parts done so far` : done ? `${fmt(done)} done so far` : '';
+      return answers?.of ? `${fmt(doneIn(answers))} of ${fmt(answers.of)} questions done so far` : all ? `${fmt(done)} of ${fmt(all)} parts done so far` : done ? `${fmt(done)} done so far` : 'Running now';
     }
     const ended = of.map(s => ({...s, kind: 'ended'})), tally = tallyFor(ended.map(s => ({...s, tally: tallyOf(s, null, null, Infinity)}))), speeds = !tally && of.length === phase.steps.length && speed.inPhase(campaign, phase.id, false);
     if (speeds) return `${speeds.main}. ${speeds.note}`;
     const took = span(of.reduce((sum, s) => sum + s.ended - s.started, 0)), score = scoreWords(tally, measuredIn(ended));
     return score ? `${score}${tally ? ',' : ''} in ${took}` : `Took ${took}`;
   }
-  /* The line below a note: the test, and its result. */
+  /* The quote above the words of a note, with a bar at its side: the test, and its result. */
   function atNode(note, phases) {
-    const at = atOf(note, phases), {word, name, bad, mark} = at, result = make('span', 'agent-result', resultOf(at));
+    const at = atOf(note, phases), {name, bad} = at, result = make('span', 'agent-result', resultOf(at));
     if (!name) return null;
     results.push([result, note]);
-    return make('p', 'agent-at', mark && make('span', `agent-mark ${mark}`, mark === 'now' ? null : icon(mark === 'ok' ? 'right' : 'wrong')), make('span', '', word, make('b', '', name), bad, result));
+    return make('p', 'agent-at', make('b', '', name, bad), result);
   }
   const held = (box = $('dock')) => !!box?.contains(document.activeElement);  // the keyboard is in it
   const inUse = () => over || held(view === 'points' ? $('dock').querySelector('.guide-tell') : $('dock')) && document.activeElement.matches(':focus-visible');
@@ -95,7 +95,7 @@ const agent = (() => {
     const {campaign} = store.data, all = notes(), many = writers().length > 1, phases = phasesOf(campaign);
     $('agent-notes').hidden = !all.length;
     if (!all.length) return;
-    const key = JSON.stringify([campaign.id, campaign.closed, all, phases.map(p => [p.id, p.number, p.name]), date(clock.now()), all.map(note => { const {word, name, bad} = atOf(note, phases); return [word, name, bad]; })]);
+    const key = JSON.stringify([campaign.id, campaign.closed, all, phases.map(p => [p.id, p.number, p.name]), date(clock.now()), all.map(note => { const {name, bad} = atOf(note, phases); return [name, bad]; })]);
     if (key === rows) return;
     rows = key;
     text($('agent-notes-title'), titleOf());
@@ -157,7 +157,7 @@ const agent = (() => {
     const one = last(), more = el('button', {class: 'agent-more', type: 'button'}, `All ${fmt(notes().length)} notes`);
     more.onclick = chat;
     results = [];
-    return make('div', 'agent-balloon', make('header', '', make('b', '', 'AI Agent'), tagOf(one.agent), ...ageNodes()), wordsOf(one), atNode(one, phasesOf(store.data.campaign)), show, notes().length > 1 ? more : null, shut(go));
+    return make('div', 'agent-balloon', make('header', '', make('b', '', 'AI Agent'), tagOf(one.agent), ...ageNodes()), atNode(one, phasesOf(store.data.campaign)), wordsOf(one), show, notes().length > 1 ? more : null, shut(go));
   }
   function says(go, dots) {
     let left = OPEN_MS;
@@ -192,8 +192,8 @@ const agent = (() => {
     const one = last(), many = writers().length > 1, phases = phasesOf(store.data.campaign);
     results = [];
     parts.head.replaceChildren(...[make('h2', '', 'AI Agent', tagOf(one.agent)), make('p', '', ...ageNodes())]);
-    parts.top.replaceChildren(...[wordsOf(one), atNode(one, phases), parts.show].filter(Boolean));
-    parts.old.replaceChildren(...listOf(notes().slice(0, -1), older => make('div', '', make('p', 'agent-say', older.text), atNode(older, phases), many ? tagOf(older.agent) : null)));
+    parts.top.replaceChildren(...[atNode(one, phases), wordsOf(one), parts.show].filter(Boolean));
+    parts.old.replaceChildren(...listOf(notes().slice(0, -1), older => make('div', '', make('div', 'agent-say', atNode(older, phases), make('p', '', older.text)), many ? tagOf(older.agent) : null)));
   }
   function chat() {
     stop(); unread = 0;
