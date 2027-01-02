@@ -25,7 +25,7 @@ Every number below is from the same model, DeepSeek-V4.1-Flash-1214 base, STQ 1.
 
 - `index` and `rows` are compared with the official Sushi 2.0.0 (`base`), and so are the restore points. `ahead`, `block` and `draft8` are compared with our build of
   2.0.0 with the changes off (`built`).
-- These are 9 comparisons against a limit, in 7 changes. One result near 5% can be chance.
+- These are 11 comparisons against a limit, in 7 changes, with the two of [queue 4](#queue-4-the-two-kernel-settings-in-the-agent-turn). One result near 5% can be chance.
 - For the four changes of the writing speed, the top of both intervals is below 1.03. So the test had enough precision to exclude the gain of 3% that the rule asks for.
 - Only one change passes, so the combination (queue 3) did not run. This is the rule of the plan.
 
@@ -127,8 +127,27 @@ inside one table.
 **Correction on 2027-01-02:** an earlier version of this section said that no change had a measured time of a turn, and gave an estimate with the speed at 32K. The records of the
 test at 128K have the writing speed of each start, and the first table now uses them.
 
-**Gap:** `index` and `rows` change kernels that also read the prompt, and the first three queues measured them in writing only. Queue 4 measures their agent turn at 128K
-([plan](../plan.md#queue-4-the-agent-turn-of-index-and-rows)). `block` and `draft8` act only while the model writes, so their wait was not tested.
+`block` and `draft8` act only while the model writes, so their wait was not tested. `index` and `rows` change kernels that also read the prompt, and queue 4 measured their wait.
+
+## Queue 4: the two kernel settings in the agent turn
+
+**Neither setting makes the agent turn faster, with the first limit or with the new one.** Two starts of each at 128K, against two new starts of the reference in the same hour
+([plan](../plan.md#queue-4-the-agent-turn-of-index-and-rows)). Time to the first token, in seconds:
+
+| Configuration | First read | Change near the end | After a tool result |
+|---|---|---|---|
+| Sushi 2.0.0, standard (`base`, starts 3 and 4) | 185.88 / 185.86 | 44.39 / 44.11 | 4.07 / 4.07 |
+| Index kernel on the matrix units (`index`) | 185.83 / 186.18 | 44.08 / 44.16 | 4.09 / 4.02 |
+| Matrix units from 2 rows (`rows`) | 185.86 / 185.86 | 44.11 / 44.10 | 4.09 / 4.07 |
+
+| Change | Wait after a tool result | Turn | Session | First limit (≤ 0.95x) | New limit (interval below 1) |
+|---|---|---|---|---|---|
+| `index` | 0.996x (0.898 to 1.103) | 0.999x (0.966 to 1.032) | 501.8 → 501.5 s, 0.999x (0.987 to 1.011) | fails | fails, within noise |
+| `rows` | 1.002x (0.971 to 1.034) | 1.001x (0.991 to 1.011) | 501.8 → 501.8 s, 1.000x (0.993 to 1.007) | fails | fails, within noise |
+
+- The turn and the session have the writing speed of the reference on both sides. With the writing speed of each side, the turn of `rows` is 0.961x (0.882 to 1.048), also within noise.
+- With 2 starts, a small gain in the wait after a tool result can stay hidden: the interval of `index` goes down to 0.898x. The first read of `rows` is more exact, 1.000x (0.999 to 1.001).
+- The 6 starts ended with code 0, and swap did not grow. Wired memory reached 100.56 GB, and the lowest free memory was 7.3 GB.
 
 ## What ran differently from the plan
 
@@ -139,12 +158,12 @@ test at 128K have the writing speed of each start, and the first table now uses 
 
 ## Do the changes act?
 
-An equal speed proves nothing when a variable has no effect. The server logs show that each change was on:
+An equal speed proves nothing when a variable has no effect. The server logs have these signs (the one of `rows` was corrected after queue 4):
 
 | Change | Sign in the log |
 |---|---|
 | `index` | "index scan on the matrix units" |
-| `rows` | compiles two kernels for 2 rows that the reference does not (`sushi_trellis_fz_pair_g2_2`, `sushi_trellis_fz_down_g2_2`) |
+| `rows` | in the smoke test only: it compiles two kernels for 2 rows that the reference does not (`sushi_trellis_fz_pair_g2_2`, `sushi_trellis_fz_down_g2_2`). Later starts load them from a list of their own and do not name them; the variables are in `run_command` of `runs.jsonl` |
 | `cp16`, `cp8` | more cached tokens in the `append` test |
 | `ahead` | "read-ahead of experts on for wide prompt chunks", and 121 to 174 reads ahead in the first start at 128K |
 | `block` | "block verification of sampled drafts on", in all 4 writing starts |
@@ -163,7 +182,7 @@ An equal speed proves nothing when a variable has no effect. The server logs sho
 
 - `<arm>-write-<start>.jsonl`, `<arm>-turn-<start>.jsonl`, `<arm>-smoke-<start>.jsonl`: one line per request, with no text of the replies.
 - `runs.jsonl`: one line per start, with the full command of the server. The commit of the shared tools is in each line.
-- `decision-smoke.json`, `decision-settings.json`, `decision-code.json`: the output of [decide.py](../scripts/decide.py).
+- `decision-smoke.json`, `decision-settings.json`, `decision-code.json`, `decision-kernels.json`: the output of [decide.py](../scripts/decide.py).
 
 ## Full stack
 

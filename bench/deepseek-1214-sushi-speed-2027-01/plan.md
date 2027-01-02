@@ -197,5 +197,5 @@ Approved by the user on 2027-01-02, before the run. `cp16` and `ahead` act on di
 - [x] **3. Patches** and the build, then queue 2
 - [x] **4. Combination**, queue 3: não rodou, porque só um braço passou (`cp16`). Ver [results/summary.md](results/summary.md)
 - [x] **5. Close:** `results/summary.md`, the weights and `campaign.py close`
-- [ ] **6. Queue 4:** the agent turn of `index` and `rows`
+- [x] **6. Queue 4:** the agent turn of `index` and `rows`: nenhum dos dois passa ([resultado](results/summary.md#queue-4-the-two-kernel-settings-in-the-agent-turn))
 - [ ] **7. Queue 5:** the combination, then close again after plan-ane.md
