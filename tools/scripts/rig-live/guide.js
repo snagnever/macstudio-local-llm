@@ -8,6 +8,7 @@ const guide = (() => {
   const CHARTS = ['reading', 'writing', 'memory'];  // in the order of `charts`
   const PARTS = ['mac', 'track', 'result', 'test', 'measured'];
   const RING = 34, LEFT = 9, RIGHT = 11;  // px: the circle on a chart, and what stays free at the two sides of the screen
+  const FREE = 14, CHIP = 30;  // px: the free space at the sides of the screen, and the height that the arrow needs
   const phoneQuery = matchMedia('(max-width:759px)');
 
   /* A box in the window, and where the tip of the cursor goes. The line around the box stays on the screen. */
@@ -15,14 +16,21 @@ const guide = (() => {
     const x = Math.max(LEFT, left - wide[0]), to = Math.min(innerWidth - RIGHT, right + wide[1]), box = {x, y: top - high, w: to - x, h: bottom - top + 2 * high};
     return {box, tip: tip(box)};
   }
-  /* The place of some words, without the free space of their row. */
+  /* The place of some words, without the free space of their row. A node with no words has an empty place at 0, 0. */
   function wordsOf(nodes) {
-    const all = nodes.map(node => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect(); });
+    const all = nodes.map(node => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect(); }).filter(r => r.width || r.height);
+    if (!all.length) all.push(nodes[0].getBoundingClientRect());
     const edge = (side, far) => far(...all.map(r => r[side]));
     return boxOf({left: edge('left', Math.min), right: edge('right', Math.max), top: edge('top', Math.min), bottom: edge('bottom', Math.max)}, [13, 15], 3, b => [b.x + b.w - 12, b.y + b.h + 3]);
   }
   const nearTitle = id => () => wordsOf([$(id).querySelector('h2')]).tip;
-  const scroll = (node, inline = 'nearest') => node?.scrollIntoView({block: 'center', inline, behavior: still() ? 'auto' : 'smooth'});
+  /* The place goes to the middle of the free part of the screen: on a phone the balloon is at the foot. */
+  function scroll(node, inline = 'nearest') {
+    if (!node) return;
+    const foot = footOf();
+    node.style.scrollMarginBottom = foot ? `${foot + 30 + FREE}px` : '';
+    node.scrollIntoView({block: 'center', inline, behavior: still() ? 'auto' : 'smooth'});
+  }
 
   /* Each one gives null when the data has no such target. If the page has it and does not show it, `hidden` is true, and near() is the place where
      the cursor waits. reveal() shows it. */
@@ -78,7 +86,6 @@ const guide = (() => {
     return KINDS[at.kind](at);
   }
 
-  const FREE = 14, CHIP = 30;  // px: the free space at the sides of the screen, and the height that the arrow needs
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   /* Where the cursor stands for a target at [x, y]: on it, or at the edge of the screen on its side. foot: the height of the balloon of a phone. */
   function spot([x, y], {w, h, foot}) {
@@ -141,6 +148,7 @@ const guide = (() => {
     box.append(layer.mark, layer.tell, layer.cursor);
     $('dock').append(box);
   }
+  const footOf = () => phoneQuery.matches && layer?.box.classList.contains('says') ? layer.tell.offsetHeight : 0;
   const quiet = () => { layer.tell.replaceChildren(); layer.box.classList.remove('marks', 'says'); corner.put(null); };
   function drop() { layer?.box.remove(); layer = one = null; tip.put(null); }
   /* The agent can use the cursor again in go(). If not, the layer goes away. */
@@ -173,7 +181,7 @@ const guide = (() => {
     }
     const found = find(one.at);
     if (!found) return ends(one.lost);
-    const said = classList.contains('says'), foot = phoneQuery.matches && said ? layer.tell.offsetHeight : 0;
+    const said = classList.contains('says'), foot = footOf();
     const {side, at} = spot(found.hidden ? found.near() : found.tip, {w: innerWidth, h: innerHeight, foot}), clear = !found.hidden && side === 'here';
     const {at: stands, done} = tip.go(at, [one.key, side, found.hidden, foot > 0].join());
     dataset.side = side; move(layer.cursor, stands);

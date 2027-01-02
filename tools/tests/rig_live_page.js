@@ -1641,6 +1641,32 @@ const SCENARIOS = {
   async a_note_points_with_no_motion() {
     screen.still = true; const {say, state} = await pointing(); await say('It is here.'); await run(1.2); const open = state(), {words, calls} = dock(); await run(25); return shown({open, words, calls, closes: state()});
   },
+  async a_note_of_a_test_that_ended() {  // the pause between two tests: the data still has the last one
+    const {say, state, notes} = await pointing(), test = {...quality(), notes}, {id: step, started} = test.step; test.step.speed = [60, 65, 70, 75].map(t => [started + t, 900, 61]); sources.at(-1).send('snapshot', test); await run(1);
+    const question = {kind: 'question', id: 1, step, started}, chart = {kind: 'chart', id: 'writing', t: started + 65, step, started}, before = [stateOf(question), stateOf(chart)];
+    sources.at(-1).send('snapshot', {...pausing(), step: test.step, notes}); await run(1);
+    const out = {before, same: store.data.step.id === step && questionRows.nodes.has(1)}; await say('A question.', question); await run(3, 50); out.question = state();
+    await say('A chart.', chart); await run(3, 50); out.chart = state(); return shown(out);
+  },
+  async the_cursor_on_a_phone() {
+    screen.phone = true; Object.defineProperty(Node.prototype, 'offsetHeight', {get() { return this.class === 'guide-tell' ? 265 : 0; }});
+    const {title, say} = await pointing(); title.top = 600; title.bottom = 620; await say('It is here.'); await run(5, 50);
+    const low = [guided('far'), guided('marks'), pointer()], tell = placeOf('guide-tell'); withClass($('dock'), 'guide-show')[0].onclick(); const margin = title.style.scrollMarginBottom, scrolled = title.seen;
+    title.top = 250; title.bottom = 270; await run(3, 50); const free = [guided('far'), guided('marks')]; screen.phone = false; guide.reveal();
+    return shown({low, tell, margin, scrolled, free, wide: title.style.scrollMarginBottom});
+  },
+  async a_question_with_no_name() {
+    const test = quality(); sources[0].send('snapshot', test); await run(1); const {id: step, started} = test.step, row = questionRows.nodes.get(1);
+    Object.assign(row.parts[0], {left: 100, right: 120, top: 410, bottom: 430}); return shown({box: guide.find({kind: 'question', id: 1, step, started}).box});
+  },
+  async the_keyboard_and_the_cursor() {
+    Node.prototype.focus = function () { document.activeElement = this; }; const keys = one => { one.matches = names => names === ':focus-visible' || Node.prototype.matches.call(one, names); }, {say, state} = await pointing(), out = {}, held = () => { const one = document.activeElement; return [one?.class ?? null, !!one && $('dock').contains(one)]; }, [face] = $('dock').children, inside = name => withClass($('dock'), name).at(-1);
+    await say('The first.'); await run(5, 50); inside('guide-show').focus(); inside('guide-show').onclick(); out.show_me = held();
+    await say('The second.'); await run(5, 50); out.second = [held(), state()];
+    keys(face); await run(25, 50); out.closes = state()[0];  // the keyboard is on the face, and not on the balloon
+    await say('The third.'); await run(5, 50); inside('agent-shut').focus(); keys(inside('agent-shut')); await run(25, 50); out.stays = state()[0];
+    inside('agent-shut').onclick(); await run(2, 50); out.shut = held(); return shown(out);
+  },
   async the_history_of_the_pauses() {
     const rows = () => $('pauses-list').children.map(li => li.children.map(c => c.textContent));
     sources[0].send('snapshot', live); await run(1); const none = $('pauses').hidden;

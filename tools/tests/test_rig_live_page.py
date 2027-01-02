@@ -1983,3 +1983,28 @@ def test_a_note_points_with_no_motion(page):
     found = page("a_note_points_with_no_motion")
     assert not found["errors"] and found["open"] == ["points", True, "It is here."] and found["words"] == [3, 3] and not found["calls"]
     assert found["closes"] == ["face", False, None]
+
+
+def test_a_note_of_a_test_that_ended_opens_beside_the_face(page):
+    found = page("a_note_of_a_test_that_ended")  # in the pause between two tests, the data still has the test
+    assert not found["errors"] and found["before"] == ["shown", "shown"] and found["same"]
+    assert found["question"] == ["note", False, "A question."] and found["chart"] == ["note", False, "A chart."]
+
+
+def test_the_cursor_on_a_phone_stays_above_the_balloon(page):
+    found = page("the_cursor_on_a_phone")  # a window of 800 px, and a balloon of 265 px at its foot
+    assert not found["errors"] and found["low"] == [True, False, [503, 491]] and found["tell"][1] == 800 - 265 - 14
+    assert found["scrolled"] == 1 and found["margin"] == "309px"  # "Show me" puts the place in the middle of the free part
+    assert found["free"] == [False, True] and found["wide"] == ""
+
+
+def test_the_mark_leaves_out_words_that_are_empty(page):
+    found = page("a_question_with_no_name")
+    assert not found["errors"] and found["box"]["y"] == 407 and found["box"]["h"] == 26  # an empty node is at 0, 0
+
+
+def test_the_keyboard_stays_in_the_notes(page):
+    found = page("the_keyboard_and_the_cursor")
+    assert not found["errors"] and found["show_me"] == ["agent-shut", True]  # the button "Show me" goes away
+    assert found["second"] == [["agent-open", True], ["points", True, "The second."]]
+    assert found["closes"] == "face" and found["stays"] == "points" and found["shut"] == ["agent-open", True]

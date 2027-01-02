@@ -52,7 +52,7 @@ opened there shows a warning and does not animate, but the browser still draws i
     - **The page does not scroll by itself.** When the place is outside of the screen, the cursor waits at the edge on its side, and the balloon has the button
       "Show me". It waits at the title of the part when a filter, a closed list or the view of the phases hides the place. "Show me" opens only what hides it.
     - **When the page does not have the place,** the note opens beside the face. This happens with a test that ended or started again, with a point of a chart that
-      has no value, and in a pause. A new note with another place moves the cursor from place to place.
+      has no value, and in the pause between two tests. A new note with another place moves the cursor from place to place.
     - **"Show on the page"** in the conversation points again at the place of the last note, when the page still has it.
     - **With less motion,** and on the Mac Studio itself, the mark, the cursor and the balloon are there at once.
     - A recording does not point.

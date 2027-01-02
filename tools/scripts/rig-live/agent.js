@@ -44,7 +44,8 @@ const agent = (() => {
   const recent = () => clock.now() - last().t < RECENT_S;
   const ageNodes = () => { const one = make('span', 'agent-age', ageOf(last().t)); ages = [one]; return [make('span', 'agent-live', 'Live'), one]; };
   const phaseOf = (note, phases) => { const phase = phases.find(p => p.id === note.phase); return phase ? `Phase ${phase.number}: ${phase.name}` : null; };
-  const inUse = () => over || ($('dock').contains(document.activeElement) && document.activeElement.matches(':focus-visible'));
+  const held = (box = $('dock')) => !!box?.contains(document.activeElement);  // the keyboard is in it
+  const inUse = () => over || held(view === 'points' ? $('dock').querySelector('.guide-tell') : $('dock')) && document.activeElement.matches(':focus-visible');
 
   /* These notes, the newest first, below the day of each one. */
   function listOf(these, row) {
@@ -87,13 +88,13 @@ const agent = (() => {
     face.replaceChildren(...[drawing('span', 'agent-face', FACE), logo && make('span', 'agent-chip', logo), count ? make('span', 'agent-unread', fmt(count)) : null].filter(Boolean));
   }
   function show(name, next = null) {
-    const dock = $('dock'), old = panel, held = dock.contains(document.activeElement);
+    const dock = $('dock'), old = panel, was = held();
     if (!face) { face = el('button', {class: 'agent-open', type: 'button'}); face.onclick = () => view === 'chat' ? rest() : chat(); dock.append(face); }
     dock.hidden = false;
     if (next) dock.append(next);
     dock.dataset.view = view = name; panel = next;
     dress();
-    if (held) (name === 'chat' ? button : face).focus({preventScroll: true});  // the button with the focus can go away
+    if (was) (name === 'chat' ? button : face).focus({preventScroll: true});  // the button with the focus can go away
     if (name !== 'points') guide.drop();
     if (old) { old.inert = true; old.classList.add('goes'); if (still()) old.remove(); else setTimeout(() => old.remove(), LEAVES_MS); }
     tick();
@@ -140,10 +141,10 @@ const agent = (() => {
     if (!points()) return false;
     const {at, agent: id} = last();
     stop(); ages = []; parts = null;
-    if (view !== 'points') show('points');
+    if (view !== 'points') show('points'); else if (held()) face.focus({preventScroll: true});  // the balloon of before goes away
     return guide.point(at, {from: corner(), label: make('span', '', nameOf(id)), lost: note, arrives() {
       const one = el('button', {class: 'guide-show', type: 'button'}, 'Show me'), box = balloon(back, one);
-      one.append(drawing('span', '', DOWN)); one.onclick = guide.reveal;
+      one.append(drawing('span', '', DOWN)); one.onclick = () => { box.querySelector('.agent-shut').focus({preventScroll: true}); guide.reveal(); };  // this button goes away
       says(back, THERE_MS);
       return box;
     }});
@@ -151,7 +152,7 @@ const agent = (() => {
   /* The balloon closes and the cursor goes back to the face. Then the face has go(). */
   function back(go = rest) {
     stop(); ages = [];
-    if ($('dock').contains(document.activeElement)) face.focus({preventScroll: true});
+    if (held()) face.focus({preventScroll: true});
     guide.leave(corner(), go);
   }
   /* All the notes: the last one in large letters, and the older ones in balloons. */
