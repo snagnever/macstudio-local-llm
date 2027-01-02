@@ -251,9 +251,9 @@ section{margin-top:40px}
 #top,#data{transition:opacity .4s}
 body.lost :is(#top,#data){opacity:.4}
 /* A recording that opens. The parts of the step keep their place, with no old data in them. Another campaign has no place yet. */
-body.opening #data>:is(#engine,#charts,#test,#measured){border-radius:12px; background:color-mix(in srgb,var(--ink) 5%,transparent)}
-body.opening:not(.lost,.local) #data>:is(#engine,#charts,#test,#measured){animation:opens 1.6s ease-in-out infinite} @keyframes opens{50%{opacity:.45}}
-body.opening #data>:is(#engine,#charts,#test,#measured)>*{visibility:hidden}
+body.opening #data>:is(#engine,#steps,#charts,#test,#measured){border-radius:12px; background:color-mix(in srgb,var(--ink) 5%,transparent)}
+body.opening:not(.lost,.local) #data>:is(#engine,#steps,#charts,#test,#measured){animation:opens 1.6s ease-in-out infinite} @keyframes opens{50%{opacity:.45}}
+body.opening #data>:is(#engine,#steps,#charts,#test,#measured)>*{visibility:hidden}
 body.opening .phase.open:not(.opens){background:none} .phase.opens{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 body.fresh :is(#top,#data,#toc){display:none}
 #again{font:inherit; font-size:.9rem; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:5px 14px; min-height:36px; cursor:pointer} #again:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
@@ -570,6 +570,18 @@ canvas{display:block; width:100%}
 @media (max-width:760px){.checked .stages{min-height:84px}}
 @media (max-width:599px){#verdict-body>.open-it span{display:none} #verdict-body>.is:is(.right,.wrong) span{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}}  /* the sign and the number are enough */
 
+/* The runs of decode-profile (profile.js): first what the test measures and what each mark is, then a dot for each writing step. */
+#steps header{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 20px; min-height:34px} #steps .filter{flex-wrap:wrap; align-items:center; margin:0} #steps .what{margin:6px 0 4px; max-width:84ch; color:var(--ink-2)} #steps .what b{font-weight:650; color:var(--ink)}
+.how{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:14px 28px; margin:18px 0 0; padding:14px 0 0; border-top:1px solid var(--line); font-size:.9rem} .how dt{display:flex; align-items:center; gap:8px; font-weight:650} .how dd{margin:2px 0 0; color:var(--ink-2); line-height:1.4}
+.how i{flex:none; display:block} .how .dot{width:9px; height:9px; border-radius:50%; background:var(--write)} .how .mean{width:3px; height:16px; border-radius:1px; background:var(--ink)} .how :is(.change,.tps){display:none}
+.lanes-of{--lane:minmax(150px,250px) minmax(0,1fr) 74px 74px 92px; margin-top:22px} .lanes-of.alone{--lane:minmax(150px,250px) minmax(0,1fr) 74px 92px} .lanes-of h3{margin:16px 0 2px; font-size:.95rem; font-weight:650}
+.lane{display:grid; grid-template-columns:var(--lane); gap:0 14px; align-items:center; min-height:36px; font-size:.9rem; line-height:1.25} .lane>:nth-child(n+3){text-align:right; white-space:nowrap} .lane b{font-weight:650} .lane .bad{color:var(--fail)} .lane .tps,.reference .change{color:var(--ink-2)} .lane .change{font-weight:650} .reference .change{font-weight:400}
+.lane.names{color:var(--ink-2); font-size:.84rem} .lane.names span{font-weight:400} .lane svg{display:block; width:100%; height:34px; overflow:visible} .lane circle{fill:var(--write); fill-opacity:.5} .reference circle{fill:var(--done); fill-opacity:.7} .lane .mean{stroke:var(--ink); stroke-width:3; stroke-linecap:round}
+.ticks .dots{position:relative; height:20px} .ticks i{position:absolute; transform:translateX(-50%); font-style:normal; font-size:.78rem; color:var(--muted); white-space:nowrap}
+#steps .runs{display:flex; gap:2px; margin:10px 0 0} .runs i{flex:1; height:10px; border-radius:2px; background:var(--empty)} .runs .old{background:var(--right)} .runs .now{background:var(--ink)}
+#steps .not{margin:18px 0 0; font-size:.9rem; font-weight:650} .limits{margin:4px 0 0; padding-left:1.2em; max-width:96ch; font-size:.9rem; color:var(--ink-2)} .limits li{margin:2px 0}
+@media (max-width:760px){.lanes-of,.lanes-of.alone{--lane:84px 84px minmax(0,1fr)} .lane{padding:6px 0} .lane>.who{grid-column:1/-1} .lane>.dots{grid-column:1/-1; grid-row:3; margin:2px 10px} .lane>:nth-child(n+3){text-align:left} .lane.names>:nth-child(-n+2),.ticks>:first-child{display:none}}
+
 .charts{display:grid; grid-template-columns:repeat(3,1fr); gap:28px}
 /* The title and the value have the same height with any value: a change of height moves the chart away from the pointer. A narrow chart has them in two lines. */
 .chart{container-type:inline-size} .chart h2{display:flex; justify-content:space-between; gap:10px; align-items:baseline; white-space:nowrap}
@@ -812,6 +824,7 @@ body.local *,body.local *::before,body.local *::after{transition:none!important;
         <span class="unseen" id="verdict-said" aria-live="polite"></span>
       </aside>
     </section>
+    <section id="steps" aria-label="Time of one writing step" hidden></section>
     <section class="charts" id="charts" aria-label="Speed and memory of this step" hidden></section>
     <section id="mac" hidden></section>
     <div id="track" hidden>
@@ -913,6 +926,7 @@ body.local *,body.local *::before,body.local *::after{transition:none!important;
 <script src="/check.js"></script>
 <script src="/cost.js"></script>
 <script src="/speed.js"></script>
+<script src="/profile.js"></script>
 <script src="/result.js"></script>
 <script src="/agent.js"></script>
 <script>
@@ -1948,11 +1962,11 @@ const TABLES = {
 };
 /* The runs of decode-profile: a line for each side and a column for each number of rows. Two runs of the same give their mean. */
 function profileTable(runs) {
-  const sides = [...new Set(runs.map(r => r.side))], sizes = [...new Set(runs.map(r => r.rows))].sort((a, b) => a - b);
+  const nameOfRun = r => r.group ? `${r.group}: ${r.side ?? ''}` : r.side, sides = [...new Set(runs.map(nameOfRun))], sizes = [...new Set(runs.map(r => r.rows))].sort((a, b) => a - b);
   return el('table', {class: 'profile'}, el('caption', {}, 'Time of one writing step, in milliseconds. Less is better. In each step, the model checks a fixed number of tokens.'),
     el('thead', {}, el('tr', {}, el('th', {}, 'What ran'), ...sizes.map(n => el('th', {}, `${fmt(n)} token${n === 1 ? '' : 's'}`)))),
     el('tbody', {}, ...sides.map(side => el('tr', {}, el('td', {}, side ?? ''), ...sizes.map(n => {
-      const own = runs.filter(r => r.side === side && r.rows === n), good = own.filter(r => !r.failed && r.wall_ms != null);
+      const own = runs.filter(r => nameOfRun(r) === side && r.rows === n), good = own.filter(r => !r.failed && r.wall_ms != null);
       if (!good.length) return el('td', {class: own.length ? 'bad' : null}, own.length ? 'failed' : '');
       return el('td', {}, `${(good.reduce((sum, r) => sum + r.wall_ms, 0) / good.length).toFixed(2)}${good.length > 1 ? `, mean of ${fmt(good.length)}` : ''}`);
     })))));
@@ -2101,7 +2115,7 @@ function drawQuestions(t) {
 for (const [id, only] of [['all', false], ['wrong', true]]) $(id).onclick = () => { rows.wrong = only; draw(true); };
 
 /* The contents. The address has the state of the page after #, so a click moves the page and does not change the address. */
-const wide = matchMedia('(min-width:1100px)'), PARTS = {pause: 'Pause', engine: 'Live', charts: 'Speed', mac: 'The Mac now', track: 'Phases', result: 'Result', test: 'Questions', measured: 'Measurements', recordings: 'Recordings', 'agent-notes': 'Agent Notes', pauses: 'Pauses', tech: 'Technical Details', others: 'Other Campaigns'};
+const wide = matchMedia('(min-width:1100px)'), PARTS = {pause: 'Pause', engine: 'Live', steps: 'Writing steps', charts: 'Speed', mac: 'The Mac now', track: 'Phases', result: 'Result', test: 'Questions', measured: 'Measurements', recordings: 'Recordings', 'agent-notes': 'Agent Notes', pauses: 'Pauses', tech: 'Technical Details', others: 'Other Campaigns'};
 let aim = null;  // the part that the person chose: the page can be too short to put it at the top
 const showContents = on => { $('toc').classList.toggle('shown', on); $('toc-open').setAttribute('aria-expanded', on); };
 const contents = Object.entries(PARTS).map(([id, name]) => {
@@ -2197,8 +2211,8 @@ function draw(force) {
       const silent = step.server === false || !step.engine && (step.ended != null || data.situation?.key === 'no_engine'), blank = silent && !textsOf(step).length;  // an engine with no live progress has only the speeds of its records
       $('charts').className = `charts${blank ? ' one-of' : ''}`; drawn.blank = blank;
       for (const c of charts) if (c.svg.clientWidth) drawChart(c, t);
-       drawTables(t); drawQuestions(t);
-    } else $('test').hidden = true;
+       profile.draw(step, t); drawTables(t); drawQuestions(t);
+    } else $('test').hidden = $('steps').hidden = true;
     drawContents(t);
   }
   if (clock.replay) {

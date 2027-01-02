@@ -79,10 +79,24 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **A step with no model server,** such as a program of an engine that compares predictions, has no speeds. The page shows one chart, the memory of the Mac from
   the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests), and says that there is no result that it can read. Only
   [`with_server.py`](../../bench/with_server.py) gives the speeds and the records to the page.
-  - **The runs of `decode-profile` are an exception.** The service finds them in `results/*.jsonl` of the campaign: the records with `record_type` `profile`,
-    `rows`, `wall_ms`, `wall_end` and `error` whose end is in the time of the step. The script writes each one when its run ends. The page shows each run after its end, in a table with the time of
-    one writing step: a line for each side, and a column for each number of tokens that the model checks in a step. Two runs of the same give their mean.
-  - **The name of a side** is `name` of the record, or else `pack` and `arm`. Write `name` in the script of the campaign, because a code means nothing to a reader.
+  - **The runs of `decode-profile` are an exception.** The service finds them in `results/*.jsonl` of the campaign: the records with `record_type` `profile`
+    whose `wall_end` is in the time of the step. The script writes each one when its run ends, and then the page shows it.
+  - **"Time of one writing step"** has a dot for each writing step of a run, a black line for the mean, and the numbers: the mean time, the change against
+    the reference, and the same result in tokens/s. The dots are the GPU time of each step. The mean is the time by the clock, `wall_ms`, which a campaign uses to decide.
+    Above the dots, the page says what a step is and what each mark is. Below them, it says what the numbers do not say: the number of runs, the fixed number of
+    tokens, and a scale that does not start at zero. Buttons choose the number of tokens in each step.
+  - **The fields of a record** that the page reads:
+
+    | Field | Content | Without it |
+    |---|---|---|
+    | `rows`, `wall_ms`, `wall_end`, `error` | the tokens that the model checks in a step, the mean time of a step, the end of the run, and its failure or `null` | the run has no number |
+    | `steps_ms` | the GPU time of each step, in the order of the output of `decode-profile` (`fused gpu ms in order`), at most 512 | only the table of "Measurements", with the means |
+    | `name` | the name of the side. A code means nothing to a reader | `pack` and `arm` |
+    | `group` | what the sides of one comparison share, such as the quantized pack | one list with no title |
+    | `reference` | `true` in the runs of the side that the others are compared with, in each `group` | no change in % |
+    | `tokens_per_cycle`, `context` | the tokens that a step kept on average, and the length of the prompt | no speed, or no length |
+
+  - **The run in progress** comes from `state.py part` with one `--key`: the `plan` has the name of each run, `current` the one that runs and `done` how many ended.
   - **Each step has its own table.** The page does not compare the rounds of a phase.
 - **"Result so far"** is a table that compares the models that answered the same questions, while the campaign runs. The tests that did not start are below it.
   The speed tests are there too: a bar for each side, a dot for each start of the engine, and what the numbers say ([how](#how-the-speed-tests-are-compared)).
@@ -618,6 +632,7 @@ speed.
 | `check.js` | shows the check of the answer: the line of the last result, its details, the map, the stage Check and the reason in an open question |
 | `cost.js` | the words and the marks of a cost, and its two charts. `result.js` puts them in their places |
 | `speed.js` | shows the speed tests in the result: the bars, the numbers of each start and the earlier phases. `result.js` puts them in their place |
+| `profile.js` | shows the runs of `decode-profile`: what a writing step is, a dot for each one, and what the numbers do not say |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
 | `agent.js` | shows the agent that runs the campaign: the pill, the note that comes in and the list of its notes |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
@@ -657,7 +672,7 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/motion.js`, `/enter.js`, `/talk.js`, `/replay.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/result.js`, `/agent.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/enter.js`, `/talk.js`, `/replay.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/profile.js`, `/result.js`, `/agent.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
@@ -699,7 +714,7 @@ pause     = {since, until, late, limit_c, before, next, next_s, used}   only in 
 used      = null | {wh, watts, rows: [[t, chip in C, whole Mac in W]]}   the step `before`: its energy, its mean power and at most 120 points. A value can be null
 mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W, whole Mac in W]]   the last 15 minutes, or the whole test in a recording. A row every 5 s. A value can be null
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, server, engine, more_requests, short_requests, other_records,
-             plan: null | {names, done}, questions: [{question, name, detail}], live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+             plan: null | {names, done}, progress: null | {of, done, now}, questions: [{question, name, detail}], live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
 texts     = true | false   in step, only in a recording: /api/texts has its live text
 live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,
              tokens: [[characters, tokens]]}
@@ -709,7 +724,7 @@ reason    = null | {kind: "output", test, input, expected, got, many} | {kind: "
 request   = {id, lane, prompt, cached, thinking, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "text", t, session, task: "cold"|name, context, prompt, cached, ttft_ms, output, write_tps, failed}   decode_probe.py. "cold" is the new prompt
-          | {kind: "profile", t, side, rows, wall_ms, failed}   decode-profile of Splash: the time of one writing step that checks `rows` tokens
+          | {kind: "profile", t, group, side, reference, rows, wall_ms, kept, context, steps: null | [ms], failed}   decode-profile of Splash: the time of one writing step that checks `rows` tokens. kept: the tokens that a step kept on average
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
           | {kind: "question", t, session, test, question, of, prompt, cached, output, thinking, time_s, write_tps, correct, cut, empty, failed}
           | {kind: "case", t, session, test, case, prompt, cached, output, time_s, turns, correct, partial, failed}     a scenario of tool-eval-bench

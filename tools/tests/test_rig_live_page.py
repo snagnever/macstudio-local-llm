@@ -864,6 +864,22 @@ def test_the_runs_of_decode_profile(page):
     assert found["rows"] == [["oq base", "12.50", "22.90, mean of 2"], ["oq all", "", "failed"]] and found["bad"] == "bad"
 
 
+def test_the_steps_of_decode_profile(page):
+    found = page("the_steps_of_decode_profile")
+    first, more, four = found["first"], found["more"], found["four"]
+    assert not found["errors"] and found["groups"][0] == "oQ4e" and not found["part"]
+    assert first["lanes"] == [["No change", "22.00 ms", "reference", "74 tokens/s", 3], ["All changes", "17.77 ms", "−19.2%", "91 tokens/s", 2]]  # the reference is first
+    assert "checks 2 tokens at the same time: the next one, and 1 guess of the one after it" in first["what"] and "how long one step takes" in first["what"]
+    assert first["how"] == ["A dot is one step", "The black line is the mean", "The change", "Tokens each second"]
+    assert "only one run" in first["limits"][0] and "not the speed of a real answer" in first["limits"][1] and "starts at 17 ms" in first["limits"][2]
+    assert more["lanes"][0][1] == "22.50 ms" and more["lanes"][0][-1] == 6 and more["lanes"][2] == ["PR 1", "failed", "", "", 0]
+    assert "1 to 2 runs" in more["limits"][0] and more["pressed"] == [["2 tokens", "true"], ["4 tokens", "false"]]
+    assert four["pressed"][1] == ["4 tokens", "true"] and "3 guesses" in four["what"] and "has no result with 4 tokens" in four["limits"][0]
+    assert four["lanes"][1] == ["All changes", "22.32 ms", "94 tokens/s", 2]  # with no reference there is no column of changes
+    assert found["counted"][0].startswith("5 runs ended so far.") and found["named"] == ["Run 3 of 4 is in progress: oQ4e, PR 1, 2 tokens. It shows here when it ends.", ["old", "old", "now", ""]]
+    assert found["old"] == [True, 1]  # a record with no steps has only the table
+
+
 def test_the_pause_after_the_types_of_text(page):
     assert page("the_pause_after_the_types_of_text")["result"] == "Read a new prompt at 1,000 tokens/s and wrote at 85 tokens/s."
 

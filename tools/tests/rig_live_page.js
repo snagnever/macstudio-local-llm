@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = ['format.js', 'motion.js', 'enter.js', 'talk.js', 'replay.js', 'pause.js', 'check.js', 'cost.js', 'speed.js', 'result.js', 'agent.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'motion.js', 'enter.js', 'talk.js', 'replay.js', 'pause.js', 'check.js', 'cost.js', 'speed.js', 'profile.js', 'result.js', 'agent.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -1572,6 +1572,23 @@ const SCENARIOS = {
     const [table] = $('tables').children, [caption, head, body] = table.children;
     return shown({tables: $('tables').children.length, caption: caption.textContent, head: head.children[0].children.map(c => c.textContent),
       rows: body.children.map(r => r.children.map(c => c.textContent)), bad: body.children[1].children[2].class, none: $('none').hidden, section: $('measured').hidden});
+  },
+  async the_steps_of_decode_profile() {
+    const data = queue(), from = data.now - 300, run1 = {kind: 'profile', group: 'oQ4e', side: 'No change', reference: true, rows: 2, wall_ms: 22, kept: 1.62, context: 32768, steps: [21.5, 22, 22.5], failed: false, t: from + 60};
+    const other = {...run1, side: 'All changes', reference: false, wall_ms: 17.77, steps: [17.5, 18], t: from + 120};
+    Object.assign(data.step, {server: false, engine: false, interval_s: null, started: from, ended: null, speed: [], requests: [], plan: null, questions: [], other_records: 0, memory: [], records: [other, run1]});
+    data.situation = {key: 'running', title: 'Running the step', detail: '', since: from, until: null};
+    const box = $('steps'), lanes = () => withClass(box, 'lane').filter(one => !/names|ticks/.test(one.class)).map(one => [...one.children.filter((_, i) => i !== 1).map(c => c.textContent), (one.children[1].children[0].innerHTML.match(/<circle/g) ?? []).length]);
+    const look = () => ({lanes: lanes(), what: withClass(box, 'what')[0].textContent, how: withClass(box, 'how')[0]?.children.map(c => c.children[0].textContent), limits: withClass(box, 'limits')[0]?.children.map(c => c.textContent), pressed: withClass(box, 'filter')[0]?.children.slice(1).map(b => [b.textContent, String(b['aria-pressed'])])});
+    sources[0].send('snapshot', data); await run(1);
+    const first = look(), groups = box.querySelectorAll('h3').map(h => h.textContent), part = contents.find(c => c.id === 'steps').button.hidden;
+    sources[0].send('snapshot', {...data, step: {...data.step, records: [run1, {...run1, wall_ms: 23}, other, {...other, side: 'PR 1', failed: true, wall_ms: null, steps: null}, {...other, rows: 4, kept: 2.09, wall_ms: 22.32}]}}); await run(1);
+    const more = look(), at = () => [box.querySelectorAll('p').at(-1).textContent, withClass(box, 'runs')[0]?.children.map(i => i.class ?? '')], counted = at();
+    sources[0].send('snapshot', {...data, step: {...data.step, progress: {of: 4, done: 2, now: 'oQ4e, PR 1, 2 tokens'}, records: [run1, {...run1, wall_ms: 23}, other, {...other, side: 'PR 1', failed: true, wall_ms: null, steps: null}, {...other, rows: 4, kept: 2.09, wall_ms: 22.32}]}}); await run(1);
+    const named = at(); withClass(box, 'filter')[0].children[2].onclick();
+    const four = look();
+    sources[0].send('snapshot', {...data, step: {...data.step, records: [{...run1, steps: null}]}}); await run(1);
+    return shown({first, groups, part, more, four, counted, named, old: [box.hidden, $('tables').children.length]});
   },
   async the_pause_after_the_types_of_text() {
     const data = pausing(), since = data.situation.since, row = {kind: 'text', context: 32768, prompt: 30000, cached: 0, failed: false};
