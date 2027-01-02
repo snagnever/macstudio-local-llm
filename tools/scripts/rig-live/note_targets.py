@@ -19,8 +19,8 @@ ELEMENTS = {
     "next": ("the name of the test that comes after the pause", PAUSE),
     "temperature": ("the temperature of the chip now", "when the queue records the sensors"),
     "power": ("the power now: of the GPU in a test, of the whole Mac in a pause", "when the queue records the sensors"),
-    "gpu": ("the use of the GPU now, in %", "in a test, when the queue records the sensors"),
-    "mac": ("the title of the sensors", "in a test, when the queue records the sensors"),
+    "gpu": ("the use of the GPU now, in %", "when the queue records the sensors"),
+    "mac": ("the title of the sensors", "when the queue records the sensors"),
     "plan": ("the part of the test that runs now", "in a test with some parts, on an engine that shows no progress"),
     "text": ("the name of the question that the model answers now", LIVE),
     "thinking": ("the thinking that the model writes now", "before the answer starts, when the test shows its text live"),
@@ -54,7 +54,7 @@ def shown(snapshot: dict) -> set[str]:
     steps = campaign["steps"]
     found = {"goal": True, "now": True, "track": steps, "about": True, "rivals": len(campaign.get("compares") or []) > 1,
              "tech": campaign.get("technical"), "recordings": any(s.get("ended") for s in steps),
-             "temperature": mac, "power": mac, "gpu": mac and not pause, "mac": mac and not pause}
+             "temperature": mac, "power": mac, "gpu": mac, "mac": mac}
     if pause:
         found.update(pause=True, timer=True, last=pause.get("before"), next=pause.get("next"))
     elif step:

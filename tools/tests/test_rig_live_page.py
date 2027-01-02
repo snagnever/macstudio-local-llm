@@ -678,7 +678,7 @@ def test_the_pause(page):
 def test_the_energy_of_a_pause(page):
     found = page("the_energy_of_a_pause")
     (test, pause, coming), first = found["first"]["traces"], found["first"]
-    assert not found["errors"] and first["mac"] and "In 3 min 17 s, with 17 Wh." in first["words"]
+    assert not found["errors"] and not first["mac"] and "In 3 min 17 s, with 17 Wh." in first["words"]
     assert first["parents"] == ["is-done", "is-now", "is-next"] and coming == {"tags": [], "svg": None}  # the three bars stay on one line
     assert sorted(t[0] for t in test["tags"]) == ["115 W on average", "72 °C"]
     (power, chip) = sorted(pause["tags"])[::-1]
@@ -766,7 +766,11 @@ def test_the_mac_now(page):
     assert before["title"] == ["The Mac now", "Last 10 min"] and before["after"] == [test["reads"], [True] * 3]
     assert found["blank"][0][:2] == ["Temperature", "74°C"] and found["blank"][1][:2] == ["GPU use", "0%"]
     assert [r[3] for r in found["stale"]] == [True, True] and found["stale"][1][2].endswith("s ago")
-    assert pause is True  # a pause has its own charts
+    # A pause between two tests has its own charts, and the sensors stay below them with the values of now.
+    assert not pause["hidden"] and pause["charts"] and pause["own"] and pause["title"] == ["The Mac now", "Last 10 min"]
+    assert pause["reads"] == [["Temperature", "55°C", "", False], ["GPU power", "0W", "", False], ["GPU use", "0%", "", False]]
+    assert [r[1] for r in pause["next"]] == ["52°C", "2W", "0%"]
+    assert not found["person"]["hidden"] and [r[1] for r in found["person"]["reads"]] == ["48°C", "9W", "30%"]  # a person uses the Mac
     assert recording["title"] == ["The Mac", "Last 10 min"] and [r[1] for r in recording["reads"]] == ["61°C", "31W", "90%"]  # not the rows after the clock
     assert found["old"] == [True, [False, "charts"]]  # a recording from before the sensors
 
@@ -1967,7 +1971,7 @@ def test_the_guide_finds_the_title_of_a_part(page):
 def test_the_guide_finds_the_elements_of_a_pause(page):
     found = page("the_guide_finds_the_elements_of_a_pause")
     assert not found["errors"]
-    assert {name for name, state in found["pause"].items() if state == "shown"} == {"pause", "timer", "last", "next", "temperature", "power"}
+    assert {name for name, state in found["pause"].items() if state == "shown"} == {"pause", "timer", "last", "next", "temperature", "power", "gpu", "mac"}
     assert found["test"]["test"] == found["test"]["score"] == "shown" and found["test"]["timer"] == found["test"]["pause"] == "absent"
     assert found["words"]["timer"] and "°C" in found["words"]["temperature"] and "W" in found["words"]["power"]
 

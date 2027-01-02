@@ -252,10 +252,10 @@ const rest = (() => {
     if (!force && drawn === key) return;
     drawn = key;
     const p = pauseNow(), plan = planNow();
-    $('pause').hidden = !p; $('plan').hidden = !plan; $('mac').hidden = !hasMac() || !!p;  // the pause has its own charts, and the GPU has no work
+    $('pause').hidden = !p; $('plan').hidden = !plan; $('mac').hidden = !hasMac();  // also in a pause
     if (p) drawPause(p, now); else card.key = null;
     if (plan) drawPlan(plan, now); else listed.key = null;
-    if (hasMac() && !p) drawMac(now);
+    if (hasMac()) drawMac(now);
     drawPauses();
   }
   function clear() { pointAt(null); for (const id of ['pause', 'plan', 'mac', 'pauses']) $(id).hidden = true; drawn = null; }

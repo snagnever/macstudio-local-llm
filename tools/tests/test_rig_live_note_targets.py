@@ -39,8 +39,8 @@ def test_the_page_finds_each_element_that_the_command_writes():
 
 def test_a_pause_has_its_timer_and_no_part_of_a_test():
     found = note_targets.shown(snapshot({"records": [answered(1)], "speed": [[NOW, 1, 2]]}, pausing(), mac=[[NOW, 50, 0, 1, 20, 9, 30]]))
-    assert {"pause", "timer", "last", "next", "temperature", "power", "track", "now"} <= found
-    assert not found & {"mac", "gpu", "test", "score", "measured", "requests", "check"}
+    assert {"pause", "timer", "last", "next", "temperature", "power", "gpu", "mac", "track", "now"} <= found
+    assert not found & {"test", "score", "measured", "requests", "check"}
     assert not {"last", "next"} & note_targets.shown(snapshot({}, pausing(None, None)))
 
 
