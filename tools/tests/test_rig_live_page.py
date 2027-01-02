@@ -759,7 +759,8 @@ def test_the_mac_now(page):
     assert not test["hidden"] and test["title"] == ["The Mac now", "Last 10 min"]
     assert test["reads"] == [["Temperature", "74°C", "", False], ["GPU power", "36W", "", False], ["GPU use", "96%", "", False]]
     assert test["charts"] == [False, "charts"]  # the memory stays beside the two speeds
-    assert test["menu"] == [["Chip temperature", True, "74 °C"], ["GPU power", True, "36 W"], ["GPU use", True, "96 %"], ["CPU use", False, "7 %"]]
+    assert test["menu"] == [["Chip temperature", True, "74 °C"], ["GPU power", True, "36 W"], ["GPU use", True, "96 %"], ["CPU use", False, "7 %"],
+                            ["SSD read and write", True, "No data"]]  # the rows of an older queue
     before = found["before"]
     assert [r[1] for r in before["reads"]] == ["70°C", "20W", "40%"] and before["marks"] == [False] * 3  # one time for all the sensors
     assert before["title"] == ["The Mac now", "Last 10 min"] and before["after"] == [test["reads"], [True] * 3]
@@ -779,9 +780,21 @@ def test_a_sensor_is_a_line_with_a_gap_where_it_has_no_value(page):
 def test_a_person_chooses_the_sensors(page):
     found = page("the_mac_now")
     assert found["other"]["names"] == ["GPU power", "GPU use", "CPU use"]
-    assert json.loads(found["other"]["kept"]) == {"temp": False, "power": True, "use": True, "cpu": True}
+    assert json.loads(found["other"]["kept"]) == {"temp": False, "power": True, "use": True, "cpu": True, "ssd": True}
     assert found["nothing"] == [0, False] and found["reset"] == ["Temperature", "GPU power", "GPU use"]
     assert found["older"] == {"names": ["Temperature", "GPU use"], "menu": ["GPU power", True, "No data"]}
+
+
+def test_the_read_and_the_write_of_the_ssd_are_on_one_chart(page):
+    found = page("the_speeds_of_the_ssd")
+    quiet, load = found["quiet"], found["load"]
+    assert not found["errors"] and quiet["reads"][3:] == [["SSD", "R100W25MB/s"]] and quiet["menu"] == "R 100 W 25 MB/s"
+    assert quiet["lines"] == [["var(--second)", [48, 37.5]], ["var(--ink-2)", [27, 6]]] and quiet["row"] == "many" and quiet["letters"] == ["var(--ink-2)", "var(--second)"]
+    assert load["reads"][3:] == [["SSD", "R3,000W1,500MB/s"]]
+    assert load["lines"] == [["var(--second)", [48, 37.5]], ["var(--ink-2)", [6, 27]]]  # a row older than the 10 minutes does not change the top
+    assert found["pointed"] == ["R6,000W0MB/s", 2]  # a dot at the end of each line
+    assert found["half"] == "R–W7MB/s"
+    assert found["five"] == [["Temperature", "GPU power", "GPU use", "CPU use", "SSD"], "five"]
 
 
 def test_a_time_is_the_same_on_all_the_charts(page):

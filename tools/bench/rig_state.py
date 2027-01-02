@@ -103,6 +103,39 @@ def memory() -> dict[str, float]:
     }
 
 
+def ssd_bytes() -> tuple[int, int]:
+    """The bytes that the SSD read and wrote since the start of the Mac. They are the work of the SSD itself: a read from the file cache is not
+    in them. A disk image and a network disk do not count."""
+    found = output("ioreg", "-rlc", "IONVMeBlockStorageDevice", "-d", "2", "-w0")
+    read, wrote = ([int(n) for n in re.findall(rf'"Bytes \({way}\)"=(\d+)', found)] for way in ("Read", "Write"))
+    if not read or not wrote:
+        raise RuntimeError("ioreg shows no counters of an SSD")
+    return sum(read), sum(wrote)
+
+
+class SsdSpeed:
+    """The speed of the SSD since the call before, in MB/s (1e6 bytes). The first call counts from the start of the object. Never an exception:
+    a speed that is not known is None, and the other sensors of the row stay."""
+
+    def __init__(self):
+        self.before = self.look()
+
+    @staticmethod
+    def look() -> Optional[tuple[float, int, int]]:
+        try:
+            return (time.monotonic(), *ssd_bytes())
+        except Exception:  # no ioreg, or a Mac that shows other counters
+            return None
+
+    def __call__(self) -> dict[str, Optional[float]]:
+        old, now = self.before, self.look()
+        self.before = now
+        speeds = [None, None]
+        if old and now and now[0] > old[0]:  # a counter that goes back is of another disk
+            speeds = [round((b - a) / 1e6 / (now[0] - old[0]), 1) if b >= a else None for a, b in zip(old[1:], now[1:])]
+        return dict(zip(("ssd_read_mb_s", "ssd_write_mb_s"), speeds))
+
+
 def macmon() -> str:
     return os.environ.get("MACMON_BIN") or shutil.which("macmon") or "/opt/homebrew/bin/macmon"
 

@@ -78,16 +78,19 @@ opened there shows a warning and does not animate, but the browser still draws i
     value to the next, and between them the page says "last".
   - **The last block of Sushi** has its speed at the first sample of the answer: the age of the request without its time of writing. When another request wrote
     since the sample before, that time is not known. The speed is then the mean of the whole prompt, and it shows at the end of the answer.
-- **"The Mac now"** is a row of low gray lines below them, with the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests) for the last
-  10 minutes: the temperature of the chip, the power of the GPU and the use of the GPU. They have no scale: the value is
+- **"The Mac now"** is a row of low gray charts below them, with the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests) for the last
+  10 minutes: the temperature of the chip, the power of the GPU, the use of the GPU, and the read and write speeds of the SSD. They have no scale: the value is
   beside the name. A time of more than 20 s with no value is a gap in the line.
   - **The button at its right** chooses the sensors. The use of the CPU is off at first. The browser keeps the choice.
+  - **The chart of the SSD has two lines,** gray for the reads (R) and brown for the writes (W). Its top is the highest of the two speeds in the 10 minutes, and at least
+    100 MB/s. A model that loads can read 100 times as fast as a test, so a fixed top would hide one of them. After a load, the line of a test is low until the load leaves the 10 minutes. What the speeds count is in
+    [the sensors of the queue](../../bench/README.md#a-pause-between-two-tests). A queue that started with older tools has no SSD on the page.
   - **It has few words.** A note comes below a chart only when something is not normal: a value older than 15 s is gray, with its age.
   - **In a pause between two tests** it is not on the page: the pause has its own charts.
   - **In a recording** its title is "The Mac", and the 10 minutes end at the time of the player. A test from before 2026-12-31 has no sensors in its recording,
     unless their file is still in the worktree.
   - **A sensor with no data is not on the page.** With no sensor (`--no-sensors` or older tools), the part is not there. To add a sensor, add its value at the
-    end of `sensors_of()` in `reader.py` and a line in `SENSORS` of `pause.js`.
+    end of `sensors_of()` in `reader.py` and a line in `SENSORS` of `pause.js`. With `lines`, a sensor has two values on one chart.
 - **The pointer on a chart** shows the same time on all of them, the three charts and the sensors: a column of small dots and a dot on the value. What
   comes after that time is pale. The chart below the pointer has the time in the test. The value beside each title is the one of that time, or "–" when there
   was nothing to measure.
@@ -783,7 +786,7 @@ asked     = null | {since, waits: "answer"|"step"|"unknown"|"soon"}   a person a
 pauses    = [{requested, started, ended, next, interrupted, after: null | "goes_on"|"again"|"starts"}]   in campaign: the times that a person used the rig
 pause     = {since, until, late, limit_c, before, next, next_s, used}   only in a pause between two tests. before, next: the id of a step, or null
 used      = null | {wh, watts, rows: [[t, chip in C, whole Mac in W]]}   the step `before`: its energy, its mean power and at most 120 points. A value can be null
-mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W, whole Mac in W]]   the last 15 minutes, or the whole test in a recording. A row every 5 s. A value can be null
+mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W, whole Mac in W, SSD read in MB/s, SSD write in MB/s]]   the last 15 minutes, or the whole test in a recording. A row every 5 s. A value can be null
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, server, engine, more_requests, short_requests, other_records,
              plan: null | {names, done}, progress: null | {of, done, now, names?}, questions: [{question, name, detail}], scenario: null | {question, name, skill}, skills: [[name, [question]]], live_text, live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
 live_text = true | false   the step writes its live text. live is null until its first question
