@@ -92,9 +92,16 @@ def read_lines(path: Path) -> list[dict]:
 
 
 def measure(command: list[str], folder: Path) -> int:
-    """Run the benchmark. Its events have no time, so write the time of each scenario to times.jsonl."""
+    """Run the benchmark. Its events have no time, so write the result and the time of each scenario to times.jsonl and to stderr.
+
+    The live page reads them in stderr, the log of the line, until the records are written. run_queue.py empties that log when the line
+    runs again, so the scenarios that ended before an interruption come first."""
     times = folder / "times.jsonl"
-    done = len({row["scenario_id"] for row in read_lines(times)})
+    earlier = read_lines(times)
+    done = len({row["scenario_id"] for row in earlier})
+    for row in earlier:
+        if row.get("event"):
+            print(json.dumps(row), file=sys.stderr, flush=True)
     env = {key: value for key, value in os.environ.items() if not key.startswith("TOOL_EVAL_")}
     process = subprocess.Popen(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding="utf-8")
 
@@ -115,19 +122,22 @@ def measure(command: list[str], folder: Path) -> int:
         started: dict[str, tuple[float, str]] = {}
         for line in process.stderr:
             now = time.time()
-            sys.stderr.write(line)
             try:
                 event = json.loads(line)
                 kind, name = event["event"], event.get("scenario_id")
             except (ValueError, KeyError, TypeError):
-                continue
+                kind = name = None
+            if kind == "scenario_result" and name in started:
+                start, category = started[name]
+                event.update(category=category, wall_start=start, wall_end=now)
+                line = json.dumps(event) + "\n"
+            sys.stderr.write(line)
             if kind == "scenario_start":
                 started[name] = (now, event.get("category"))
                 announce(name, event, False)
             elif kind == "scenario_result" and name in started:
-                start, category = started[name]
                 with times.open("a", encoding="utf-8") as f:
-                    f.write(json.dumps({"scenario_id": name, "category": category, "wall_start": start, "wall_end": now}) + "\n")
+                    f.write(line)
                 done += 1
                 announce(None, event, True)
         return process.wait()

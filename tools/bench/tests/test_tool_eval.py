@@ -132,6 +132,26 @@ def test_an_interrupted_run_goes_on(bench):
     assert rows[1]["wall_end"] < rows[2]["wall_start"]
 
 
+def results(text: str) -> list[dict]:
+    return [json.loads(line) for line in text.splitlines() if '"scenario_result"' in line]
+
+
+def test_the_log_has_the_result_and_the_time_of_each_scenario(bench):
+    before = time.time()
+    rows = results(bench.run().stderr)
+    assert [(r["scenario_id"], r["status"], r["category"]) for r in rows] == [(f"TC-0{n}", "pass", "A") for n in (1, 2, 3, 4)]
+    assert all(before <= r["wall_start"] <= r["wall_end"] <= time.time() for r in rows)
+
+
+def test_the_log_after_an_interruption_has_the_earlier_scenarios_too(bench):
+    """run_queue.py empties the log of a line that runs again, and the live page reads the results there."""
+    times = bench.folder / "times.jsonl"
+    old = {"event": "scenario_result", "scenario_id": "TC-90", "status": "fail", "category": "A", "wall_start": 1.0, "wall_end": 2.0}
+    times.write_text(json.dumps({"scenario_id": "TC-80", "category": "A", "wall_start": 0.5, "wall_end": 0.9}) + "\n" + json.dumps(old) + "\n")
+    rows = results(bench.run().stderr)
+    assert rows[0] == old and [r["scenario_id"] for r in rows[1:]] == ["TC-01", "TC-02", "TC-03", "TC-04"]
+
+
 def test_the_run_index_says_that_an_interruption_keeps_the_scenarios(bench, tmp_path, monkeypatch):
     """rig pause then waits for one scenario and not for the whole run."""
     index = tmp_path / "campaign/logs/state.json"
