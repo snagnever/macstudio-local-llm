@@ -172,8 +172,10 @@ Starts novos, porque escolher a melhor entre várias aumenta o resultado dela po
 | Reserva | 3 h | 5 variações |
 | **Teto** | **cerca de 10 h** | em janelas separadas. Sem driver e sem embeddings em cada uma |
 
-**Lugar:** etapas 1 e 2 em uma janela curta depois das filas 4 e 5. Etapas 3 e 4 depois da campanha deepseek-1214-sushi-2026-12. A
-sessão daquela campanha confirma cada janela.
+**Lugar:** etapas 1 e 2 em uma janela curta depois das filas 4 e 5. Etapas 3 e 4 quando o código estiver pronto.
+
+**Prioridade, mudada pelo usuário em 2027-01-02:** "Fale com a outra campanha que a prioridade é dessa aqui". Esta campanha não espera mais o fim de
+deepseek-1214-sushi-2026-12. Quando esta campanha não tem um teste pronto, a outra usa o rig, e as duas sessões combinam cada troca.
 
 ## Limites do teste
 
