@@ -92,11 +92,11 @@ def has_server(step: dict) -> bool:
 
 @lru_cache(maxsize=1024)
 def profile_ends(path: str, *_mark: int) -> tuple[float, ...]:
-    """The end of each run in a file of decode-profile (Splash). The first line tells if it is one. `_mark` changes when the file does."""
+    """The end of each run in a file of decode-profile (Splash) or of predictions. The first line tells if it is one. `_mark` changes when the file does."""
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
             first = f.readline()
-            if '"record_type": "profile"' not in first:
+            if not re.search(r'"record_type": "(profile|predictions)"', first):
                 return ()
             return tuple(float(json.loads(line)["wall_end"]) for line in (first, *f) if line.endswith("\n"))
     except (OSError, ValueError, KeyError, TypeError):
@@ -104,7 +104,7 @@ def profile_ends(path: str, *_mark: int) -> tuple[float, ...]:
 
 
 def profile_path(campaign: Path, step: dict) -> Optional[Path]:
-    """The file in results/ with the runs of decode-profile in the time of this step. The index does not name it, because no
+    """The file in results/ with the runs of decode-profile, or with the predictions, in the time of this step. The index does not name it, because no
     with_server.py runs. The steps of a phase can share one file."""
     start, end = step.get("started"), step.get("ended")
     if not isinstance(start, (int, float)) or has_server(step):
