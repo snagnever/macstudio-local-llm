@@ -18,6 +18,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   campaign come from its `campaign.yaml`. See [The words of a campaign](#the-words-of-a-campaign).
 - **The title of the test and the two lines below it** say what the model does now, the phase, and the time and the number of answers. They have a reserved
   height, so the page below does not move when their words change. Between two requests, the title keeps the model: "... has no large request now".
+  A quality test with live text can take some seconds to send its first question. Until then, the title is "... is ready. The test prepares its first
+  question", or "its next question" when the test goes on and has answers.
 - **The band at the top** says "Live" or "Recording of <date>", the short name of the campaign, and the phase of now with a small part for
   each phase. A click on the phase goes to the list of the phases. The band is blue when the campaign runs, dark for a recording and plain when
   nothing runs or the data stops. It goes away with the scroll. "Go to live" shows only in a recording or on another campaign. When nothing runs,
@@ -782,7 +784,8 @@ pause     = {since, until, late, limit_c, before, next, next_s, used}   only in 
 used      = null | {wh, watts, rows: [[t, chip in C, whole Mac in W]]}   the step `before`: its energy, its mean power and at most 120 points. A value can be null
 mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W, whole Mac in W]]   the last 15 minutes, or the whole test in a recording. A row every 5 s. A value can be null
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, server, engine, more_requests, short_requests, other_records,
-             plan: null | {names, done}, progress: null | {of, done, now, names?}, questions: [{question, name, detail}], scenario: null | {question, name, skill}, skills: [[name, [question]]], live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+             plan: null | {names, done}, progress: null | {of, done, now, names?}, questions: [{question, name, detail}], scenario: null | {question, name, skill}, skills: [[name, [question]]], live_text, live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+live_text = true | false   the step writes its live text. live is null until its first question
 texts     = true | false   in step, only in a recording: /api/texts has its live text
 live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,
              tokens: [[characters, tokens]]}

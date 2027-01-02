@@ -1260,6 +1260,14 @@ def test_the_text_comes_while_the_model_writes(campaign):
     assert live["thinking"] == "Let me see." and live["answer"] == "B" and live["ended"] is True
 
 
+def test_the_page_knows_that_a_step_writes_its_live_text_before_the_first_question(campaign):
+    campaign.step(started=time.time() - 60)
+    assert reader.View().snapshot()["step"]["live_text"] is False
+    campaign.step(files=TEXTS, started=time.time() - 60)
+    step = reader.View().snapshot()["step"]
+    assert step["live_text"] is True and step["live"] is None
+
+
 def test_the_next_question_replaces_the_text(campaign):
     campaign.step(files=TEXTS, started=time.time() - 60)
     write(campaign, 1, ("start", None), ("think", "one"))

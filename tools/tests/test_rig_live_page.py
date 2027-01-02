@@ -943,6 +943,17 @@ def test_the_line_below_the_title_keeps_its_height(page):
     assert found["gap"]["say"] == "Flash-Next Swift 1.5 has no large request now" and "in this state." in found["gap"]["own"][1]
 
 
+def test_the_title_before_the_first_question(page):
+    """bench2.py takes some seconds to send the first question, and the model has nothing to do until then."""
+    found, name = page("before_the_first_question"), "Flash-Next Swift 1.5"
+    assert not found["errors"]
+    assert found["first"] == f"{name} is ready. The test prepares its first question"
+    assert found["resumed"] == f"{name} is ready. The test prepares its next question"  # the test goes on and has answers
+    assert found["asked"] == f"{name} is reading question 4 of 6"
+    assert found["other_test"] == f"{name} has no large request now"  # with no live text, the page cannot know it
+    assert found["request"] == f"{name} is writing one answer"
+
+
 def test_the_head_names_the_model_that_runs(page):
     found = page("the_head_names_the_model")
     assert not found["errors"]
