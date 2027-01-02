@@ -1834,12 +1834,12 @@ const SCENARIOS = {
   async the_speeds_of_the_ssd() {  // the two lines have one top: the highest speed of the 10 minutes, or 100 MB/s
     const box = $('mac'), all = name => withClass(box, name), reads = () => all('read-of').map(r => [r.children[0].children[0].textContent, r.children[0].children[1].textContent]), svg = () => all('read-of').at(-1).children[1];
     const lines = () => [...svg().innerHTML.matchAll(/class="level" d="M([^"]*)" fill="none" stroke="([^"]*)"/g)].map(([, d, ink]) => [ink, d.split('L').map(point => +point.split(' ')[1])]);
-    const row = () => [...all('reads-of')[0].names].join(' '), keys = () => all('keys-of')[0], option = i => box.children.at(-1).children.filter(n => n.tag === 'label')[i];
-    const send = async rows => { sources[0].send('snapshot', {...live, mac: rows.map(([ago, read, wrote]) => [wall - ago, 70, 96, 7, 58, 36, 120, read, wrote])}); await run(1); return {reads: reads(), lines: lines(), row: row(), keys: [keys().textContent, keys().hidden], menu: option(4).children[2].textContent}; };
+    const row = () => [...all('reads-of')[0].names].join(' '), letters = () => all('read-of').at(-1).children[0].children[1].children.slice(0, 2).map(part => part.children[0].style.color), option = i => box.children.at(-1).children.filter(n => n.tag === 'label')[i];
+    const send = async rows => { sources[0].send('snapshot', {...live, mac: rows.map(([ago, read, wrote]) => [wall - ago, 70, 96, 7, 58, 36, 120, read, wrote])}); await run(1); return {reads: reads(), lines: lines(), row: row(), letters: letters(), menu: option(4).children[2].textContent}; };
     const quiet = await send([[10, 50, 0], [5, 100, 25]]), load = await send([[700, 9000, 0], [10, 6000, 0], [5, 3000, 1500]]);
     await send([[300, 6000, 0], [5, 3000, 1500]]);
     svg().getBoundingClientRect = () => ({left: 0, top: 0, width: 600, height: 52}); svg().onpointermove({clientX: 298, clientY: 9});
-    const pointed = [reads().at(-1)[1], svg().innerHTML.match(/<circle/g).length, keys().hidden]; svg().onpointerleave();
+    const pointed = [reads().at(-1)[1], svg().innerHTML.match(/<circle/g).length]; svg().onpointerleave();
     const half = (await send([[5, null, 7]])).reads.at(-1)[1], input = option(3).children[0]; input.checked = true; input.onchange(); await run(1);
     return shown({quiet, load, pointed, half, five: [reads().map(r => r[0]), row()]});
   },

@@ -82,7 +82,7 @@ opened there shows a warning and does not animate, but the browser still draws i
   10 minutes: the temperature of the chip, the power of the GPU, the use of the GPU, and the read and write speeds of the SSD. They have no scale: the value is
   beside the name. A time of more than 20 s with no value is a gap in the line.
   - **The button at its right** chooses the sensors. The use of the CPU is off at first. The browser keeps the choice.
-  - **The chart of the SSD has two lines,** gray for the reads and brown for the writes, with their names below it. The values are in the same order. Its top is the highest of the two speeds in the 10 minutes, and at least
+  - **The chart of the SSD has two lines,** gray for the reads (R) and brown for the writes (W). Its top is the highest of the two speeds in the 10 minutes, and at least
     100 MB/s. A model that loads can read 100 times as fast as a test, so a fixed top would hide one of them. After a load, the line of a test is low until the load leaves the 10 minutes. What the speeds count is in
     [the sensors of the queue](../../bench/README.md#a-pause-between-two-tests). A queue that started with older tools has no SSD on the page.
   - **It has few words.** A note comes below a chart only when something is not normal: a value older than 15 s is gray, with its age.

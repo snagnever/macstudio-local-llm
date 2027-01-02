@@ -788,12 +788,12 @@ def test_a_person_chooses_the_sensors(page):
 def test_the_read_and_the_write_of_the_ssd_are_on_one_chart(page):
     found = page("the_speeds_of_the_ssd")
     quiet, load = found["quiet"], found["load"]
-    assert not found["errors"] and quiet["reads"][3:] == [["SSD", "100 / 25MB/s"]] and quiet["menu"] == "100 / 25 MB/s"
-    assert quiet["lines"] == [["var(--second)", [48, 37.5]], ["var(--ink-2)", [27, 6]]] and quiet["row"] == "many" and quiet["keys"] == ["ReadWrite", False]
-    assert load["reads"][3:] == [["SSD", "3,000 / 1,500MB/s"]]
+    assert not found["errors"] and quiet["reads"][3:] == [["SSD", "R100W25MB/s"]] and quiet["menu"] == "R 100 W 25 MB/s"
+    assert quiet["lines"] == [["var(--second)", [48, 37.5]], ["var(--ink-2)", [27, 6]]] and quiet["row"] == "many" and quiet["letters"] == ["var(--ink-2)", "var(--second)"]
+    assert load["reads"][3:] == [["SSD", "R3,000W1,500MB/s"]]
     assert load["lines"] == [["var(--second)", [48, 37.5]], ["var(--ink-2)", [6, 27]]]  # a row older than the 10 minutes does not change the top
-    assert found["pointed"] == ["6,000 / 0MB/s", 2, True]  # a dot at the end of each line, and the time in the place of the names
-    assert found["half"] == "– / 7MB/s"
+    assert found["pointed"] == ["R6,000W0MB/s", 2]  # a dot at the end of each line
+    assert found["half"] == "R–W7MB/s"
     assert found["five"] == [["Temperature", "GPU power", "GPU use", "CPU use", "SSD"], "five"]
 
 

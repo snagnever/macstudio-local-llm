@@ -21,7 +21,7 @@
   --key:#7c3aad; --string:#0f766e; --number:#b45309; --done:#a09e94; --ok:#15803d;
   --side-1:#275f98; --side-2:#d9609f; --side-3:#6f8f12; --side-4:#7450d8; --side-5:#b07d00;  /* the models, in the order of the queue */
   --agent:#3a3fae; --agent-line:#3a3fae;  /* the agent that runs the campaign: no other part has this color */
-  --second:#a3805c;  /* the second line of a sensor: the writes of the SSD */
+  --second:#8f6d49;  /* the second line of a sensor: the writes of the SSD */
   --watts:#85837b; --chip-cool:#c97a98; --chip-hot:#97204f;  /* the energy in a pause: the power, and the chip from cool to hot */
 }
 @media (prefers-color-scheme:dark){
@@ -394,7 +394,7 @@ a.card:is(:hover,:focus-visible) .rest{opacity:0} .as-cards .fold{gap:6px; align
 .sliders{display:flex; align-items:center; justify-content:center; width:32px; height:32px; margin:0 -8px 0 auto; padding:0; border:0; border-radius:7px; background:none; color:var(--ink-2); cursor:pointer} .sliders:hover,#mac:has(#sensors:popover-open) .sliders{background:color-mix(in srgb,var(--ink) 7%,transparent); color:var(--ink)}
 .sliders svg{width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round}
 .reads-of{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:32px 28px; margin-top:14px} .reads-of.many{grid-template-columns:repeat(4,minmax(0,1fr))} .reads-of.five{grid-template-columns:repeat(5,minmax(0,1fr)); column-gap:24px} .none-of{margin:10px 0 0; font-size:.9rem; color:var(--ink-2)}
-.read-of{min-width:0} .top-of{display:flex; justify-content:space-between; align-items:baseline; gap:8px} .top-of{font-size:.88rem; white-space:nowrap} .read-of h3{margin:0; font-size:inherit; font-weight:400; color:var(--ink-2)} .big small{margin-left:.25em; font-size:inherit} .keys-of{position:absolute; top:100%; left:0; display:flex; gap:12px; margin:3px 0 0; font-size:.78rem; line-height:1.3; color:var(--ink-2)} .keys-of i{display:inline-block; width:10px; height:3px; margin-right:5px; border-radius:2px; vertical-align:middle}
+.read-of{min-width:0} .top-of{display:flex; justify-content:space-between; align-items:baseline; gap:8px} .top-of{font-size:.88rem; white-space:nowrap} .read-of h3{margin:0; font-size:inherit; font-weight:400; color:var(--ink-2)} .big small{margin-left:.25em; font-size:inherit} .big>span+span{margin-left:.5em} .big>span>b{margin-right:.25em; font-weight:650}
 .read-of svg{display:block; width:100%; height:52px; margin-top:8px; overflow:visible; touch-action:pan-y} .read-of>small{position:absolute; top:100%; right:0; margin-top:3px; font-size:.78rem; line-height:1.3; color:var(--ink-2)} .read-of.old .big{color:var(--muted)} .read-of.old svg{opacity:.5}
 #sensors{position:absolute; inset:auto; margin:0; width:min(300px,calc(100vw - 32px)); padding:8px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); box-shadow:0 8px 28px rgba(0,0,0,.17)} #sensors h3{margin:5px 8px 4px; font-size:.88rem; font-weight:650}
 #sensors label{display:grid; grid-template-columns:18px 1fr auto; gap:10px; align-items:center; min-height:36px; padding:4px 8px; border-radius:6px; font-size:.9rem; cursor:pointer} #sensors label:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)} #sensors label span:last-child{font-size:.8rem; color:var(--ink-2)} #sensors .no span{color:var(--muted)} #sensors input{width:16px; height:16px; margin:0; accent-color:var(--right)}
