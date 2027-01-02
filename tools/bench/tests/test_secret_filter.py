@@ -45,10 +45,9 @@ def test_a_key_is_found_and_hidden(name):
 def test_a_key_in_json_is_hidden_and_the_json_stays_good(name):
     """A new line is \\n there, so the letter n is before the key."""
     data = {"a": f"first\n{KEYS[name]}\n\"quoted\" \\ last", "b": [1.5, None, f"é{KEYS[name]}"]}
-    for ascii_only in (True, False):
-        found = json.loads(secret_filter.hide(json.dumps(data, ensure_ascii=ascii_only)))
-        assert found["a"].startswith("first\n[hidden]") and found["a"].endswith("\"quoted\" \\ last")
-        assert found["b"][:2] == [1.5, None] and found["b"][2] == "é[hidden]"
+    found = json.loads(secret_filter.hide_json(data))
+    assert found["a"].startswith("first\n[hidden]") and found["a"].endswith("\"quoted\" \\ last")
+    assert found["b"][:2] == [1.5, None] and found["b"][2] == "é[hidden]"
 
 
 def test_a_header_with_a_token_is_hidden():
@@ -148,7 +147,7 @@ def test_a_private_key_in_json_in_json_is_hidden(level):
     text = PEM
     for _ in range(level):
         text = json.dumps({"key": text, "next": "a\\b"})
-    out = secret_filter.hide(json.dumps([text, "It stays."]))
+    out = secret_filter.hide_json([text, "It stays."])
     assert json.loads(out)[1] == "It stays." and out == json.dumps([text.replace(text[text.index("-----BEGIN"):text.rindex("-----") + 5], "[hidden]"), "It stays."])
     for size in (1, 7):
         assert "".join(streamed(text, size)) == json.loads(out)[0]
@@ -156,7 +155,8 @@ def test_a_private_key_in_json_in_json_is_hidden(level):
 
 @pytest.mark.parametrize("kind, headers", [
     ("RSA PRIVATE KEY", "Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0A1B2C3D4E5F60718293A4B5C6D7E8F9"),
-    ("PGP PRIVATE KEY BLOCK", "Version: GnuPG v2\nComment: The key of José, https://example.com")])
+    ("PGP PRIVATE KEY BLOCK", "Version: GnuPG v2\nComment: The key of José, https://example.com"),
+    ("PGP PRIVATE KEY BLOCK", 'Comment: a "quoted" word\nComment: C:\\keys\\temp\\')])
 @pytest.mark.parametrize("level", [0, 1, 2])
 def test_a_private_key_with_headers_is_hidden(kind, headers, level):
     """A key with a password and a PGP key have lines before the base64."""
@@ -164,7 +164,7 @@ def test_a_private_key_with_headers_is_hidden(kind, headers, level):
     text = f"Look: {dashes}BEGIN {kind}{dashes}\n{headers}\n\n{body}\n{dashes}END {kind}{dashes} and go on: yes."
     for _ in range(level):
         text = json.dumps(text)
-    clean = json.loads(secret_filter.hide(json.dumps(text)))
+    clean = json.loads(secret_filter.hide_json(text))
     for size in (1, 2, 7, 50):
         assert "".join(streamed(text, size)) == clean
     for _ in range(level):
@@ -221,7 +221,7 @@ def test_the_private_data_of_this_mac_is_hidden_by_its_value(home, monkeypatch):
     assert secret_filter.hide(text) == text.replace(str(home), "[hidden]")
     private_home(home, monkeypatch)
     assert secret_filter.hide(text) == "rig.[hidden] [hidden] [hidden] [hidden] [hidden]/a.log"
-    assert json.loads(secret_filter.hide(json.dumps([f"\n{text}"]))) == ["\nrig.[hidden] [hidden] [hidden] [hidden] [hidden]/a.log"]
+    assert json.loads(secret_filter.hide_json([f"\n{text}"])) == ["\nrig.[hidden] [hidden] [hidden] [hidden] [hidden]/a.log"]
 
 
 def test_a_longer_value_is_another_one(home, monkeypatch):
@@ -246,3 +246,16 @@ def test_a_mac_with_no_network_has_no_address(monkeypatch):
         raise OSError("no network")
     monkeypatch.setattr(secret_filter.socket, "socket", refuse)
     assert ADDRESSES() == set()
+
+
+def test_json_keeps_its_form():
+    """A key that starts in one text does not hide the next one. Also the names in an object are checked."""
+    begin = PEM[:PEM.index("\n")]
+    data = {"a": [f'{begin}\nName: "x', "It stays."], f"b {KEYS['github']}": {"c": PEM, "d": (1, 2.5, None, True)}}
+    assert json.loads(secret_filter.hide_json(data)) == {"a": ["[hidden]", "It stays."], "b [hidden]": {"c": "[hidden]", "d": [1, 2.5, None, True]}}
+
+
+def test_a_long_run_of_backslashes_is_fast():
+    start = time.process_time()
+    secret_filter.hide(PEM[:PEM.index("\n")] + "\nName: " + "\\" * 100_000 + "n")
+    assert time.process_time() - start < 1

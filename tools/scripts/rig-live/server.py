@@ -36,7 +36,6 @@ import errno
 import hashlib
 import hmac
 import ipaddress
-import json
 import queue
 import re
 import select
@@ -53,7 +52,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import reader
 from catalog import SITE, Catalog
-from secret_filter import hide  # reader.py makes the import possible from a checkout
+from secret_filter import hide_json  # reader.py makes the import possible from a checkout
 
 HERE = Path(__file__).resolve().parent
 NAMES = {"mac-studio", "macstudio.local", "localhost"}
@@ -122,7 +121,7 @@ class Feed:
 
 def safe_json(data: object) -> str:
     """The only way for the data to leave the service: with no key and no private data in it."""
-    return hide(json.dumps(data))
+    return hide_json(data)
 
 
 def event(kind: str, data: dict, local: bool) -> str:

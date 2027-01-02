@@ -12,10 +12,12 @@ of a tailnet. That is wrong for the questions of a test, which have invented one
 It does not know a key with no fixed start that is not in KEY_FILES, such as the password of the router panel: this user cannot read its file.
 It does not know the name of a person or of a place.
 
-hide() works on a plain text and on JSON text: a match never ends inside an escape, so the JSON stays good.
+hide() is for one text, and hide_json() for data. A private key has lines, so hide_json() looks for it in each text, before the JSON. The other
+things have no quote and no backslash, so it finds them in the JSON, which is much faster, and the JSON stays good.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import socket
@@ -31,9 +33,9 @@ VALUE_MIN = 16  # a shorter value in a key file can be a usual word
 
 DIGIT = r"(?=[\w-]*\d)"  # a key has one, and a name such as sk-loading-spinner-container has none
 # The lines of a private key. In JSON, a new line is \n, and JSON inside JSON has more backslashes. The last one: a part of a text can end there.
-BODY = r"(?:[A-Za-z0-9+/=\s]|\\+[nrt]|\\+\Z)*"
+BODY = r"(?:[A-Za-z0-9+/=\s]|\\+(?:[nrt\s]|\Z))*"
 # The lines before them, such as "DEK-Info: ...", of a key with a password and of a PGP key. A part of a text can end in a name.
-HEADERS = r"(?:(?:\s|\\+[nrt])*[A-Za-z][A-Za-z0-9-]{0,40}(?::(?:[^\n\\\"]|\\+u|\\+\Z)*|\Z))*"
+HEADERS = r"(?:(?:\s|\\+[nrt])*[A-Za-z][A-Za-z0-9-]{0,40}(?::(?:[^\n\\]|\\+(?![nrt\\]))*|\Z))*"
 END = r"(?:-----END[ A-Z0-9_]{0,100}-{0,5}|-----EN?|-{0,5})"  # also a part of it, for a Stream
 # (name, its fixed starts, all of the key). `in` finds the start, which is much faster than one expression for all of them.
 RULES = [(name, starts.split(), re.compile(pattern, re.A)) for name, starts, pattern in (
@@ -174,6 +176,19 @@ def hide(text: str, strict: bool = False) -> str:
             parts += [text[done:start], HIDDEN]
         done = max(done, end)
     return "".join([*parts, text[done:]]) if parts else text
+
+
+def hide_json(data: object) -> str:
+    """The data as JSON, with HIDDEN in the place of each key and of the private data."""
+    def each(value: object) -> object:
+        if isinstance(value, str):
+            return hide(value)
+        if isinstance(value, dict):
+            return {each(name): each(one) for name, one in value.items()}
+        return [each(one) for one in value] if isinstance(value, (list, tuple)) else value
+
+    text = json.dumps(data)
+    return hide(json.dumps(each(data)) if "-----BEGIN" in text else text)
 
 
 class Stream:
