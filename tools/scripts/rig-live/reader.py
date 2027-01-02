@@ -259,6 +259,9 @@ def record_of(row: dict) -> Optional[dict]:
         ttft = number(row.get("ttft_s"))
         return {"kind": "text", "task": "cold" if row["record_type"] == "cold" else name_of(row.get("task")), "context": number(row.get("context")),
                 **common, "ttft_ms": None if ttft is None else round(ttft * 1000), "write_tps": number(row.get("decode_tps"))}
+    if row.get("record_type") == "profile":  # decode-profile of Splash: the time of one writing step with a fixed number of rows
+        side = name_of(row.get("name")) or " ".join(filter(None, map(name_of, (row.get("pack"), row.get("arm")))))
+        return {"kind": "profile", "side": side or None, "rows": number(row.get("rows")), "wall_ms": number(row.get("wall_ms")), **common}
     if number(row.get("turn")) is not None:
         correct = row.get("correct")
         return {"kind": "tool", "turn": row["turn"], "tool": name_of(row.get("tool_name"), r"[\w.:-]{1,40}"),
@@ -913,13 +916,9 @@ def files_of(campaign: Path, step: dict) -> dict[str, Path]:
     if paths["answers"]:  # bench2.py writes the texts of the questions beside the answers
         texts = paths["answers"].with_name(f"{paths['answers'].stem}_questions.json")
         paths["questions"] = texts if texts.is_file() else None
+    paths["records"] = paths["records"] or state.profile_path(campaign, step)
     again = regraded_of(campaign, step)
     return {key: path for key, path in {**paths, "regraded": again}.items() if path}
-
-
-def has_server(step: dict) -> bool:
-    """with_server.py writes its stage, its command and its files in the index. A program that the queue runs alone has only the output of its line."""
-    return bool(step.get("stage") or step.get("run") or step.get("server_command") or set(step.get("files") or {}) - {"line_log"})
 
 
 def regraded_of(campaign: Path, step: dict) -> Optional[Path]:
@@ -1516,7 +1515,7 @@ class Step:
         def looking(keep: Callable[[dict], object]) -> Callable[[dict], object]:
             return lambda row: (look(), keep(row))[1]
         self.tails = {name: Tail(path, looking(sample_of if name == "engine_status" else dict)) for name, path in paths.items()}
-        self.server = has_server(step)
+        self.server = state.has_server(step)
         if not self.server:  # no run writes its memory, but the queue does
             kept = state.sensors_path(state.recordings() / campaign.name, step["id"])
             self.tails["sensors"] = Tail(kept if step.get("ended") and kept.is_file() else campaign / state.SENSORS, looking(sensors_of))
@@ -1531,9 +1530,10 @@ class Step:
         # with_server.py names the files before it empties them, so they can have the rows of an earlier try. The time of a
         # memory sample has whole seconds.
         self.since = (number(step.get("started")) or 0) - 1
+        self.until = math.inf if self.server else (number(step.get("ended")) or math.inf) + 1  # the steps of a phase can share a file of profiles
 
     def new(self, t: object) -> bool:
-        return number(t) is None or t >= self.since
+        return number(t) is None or self.since <= t <= self.until
 
     @staticmethod
     def key_of(campaign: Path, step: dict) -> tuple:

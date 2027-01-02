@@ -852,8 +852,16 @@ def test_a_step_with_no_server(page):
     found = page("a_step_with_no_server")
     assert not found["errors"] and found["alone"] == {
         "charts": [False, "charts one-of"], "memory": "42 GB", "name": "Memory",
-        "none": "This step uses no model server, so this page cannot read its measurements."}
+        "none": "This step uses no model server. It has no result yet that this page can read."}
     assert found["server"] == {"charts": [False, "charts"], "memory": "42 GB", "name": "Speed", "none": "No measurement has finished yet."}
+
+
+def test_the_runs_of_decode_profile(page):
+    found = page("the_runs_of_decode_profile")
+    assert not found["errors"] and found["tables"] == 1 and found["none"] and not found["section"]
+    assert found["caption"].startswith("Time of one writing step, in milliseconds.")
+    assert found["head"] == ["What ran", "1 token", "4 tokens"]
+    assert found["rows"] == [["oq base", "12.50", "22.90, mean of 2"], ["oq all", "", "failed"]] and found["bad"] == "bad"
 
 
 def test_the_pause_after_the_types_of_text(page):

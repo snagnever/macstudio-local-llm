@@ -596,6 +596,7 @@ td{text-align:right; padding:8px 0 8px 18px; border-bottom:1px solid var(--line)
 th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
 th:first-child,td:first-child{padding-left:0}
 td.bad{color:var(--fail); font-weight:600}
+.profile caption{text-align:left; color:var(--ink-2); padding-bottom:6px} .profile :is(th,td):nth-child(2){text-align:right}
 .none:not(.is){color:var(--muted); padding:12px 0; margin:0}
 
 .question{border-bottom:1px solid var(--line)}
@@ -1945,6 +1946,17 @@ const TABLES = {
   case: [['Scenario', r => r.case], ['Result', r => r.failed ? 'no answer' : r.correct == null ? '' : r.correct ? 'right' : r.partial ? 'wrong, right in part' : 'wrong'],
     ['Requests', r => fmt(r.turns)], ['Prompt tokens', r => fmt(r.prompt)], ['Answer tokens', r => fmt(r.output)], ['Time', r => r.time_s == null ? '' : span(r.time_s)]],
 };
+/* The runs of decode-profile: a line for each side and a column for each number of rows. Two runs of the same give their mean. */
+function profileTable(runs) {
+  const sides = [...new Set(runs.map(r => r.side))], sizes = [...new Set(runs.map(r => r.rows))].sort((a, b) => a - b);
+  return el('table', {class: 'profile'}, el('caption', {}, 'Time of one writing step, in milliseconds. Less is better. In each step, the model checks a fixed number of tokens.'),
+    el('thead', {}, el('tr', {}, el('th', {}, 'What ran'), ...sizes.map(n => el('th', {}, `${fmt(n)} token${n === 1 ? '' : 's'}`)))),
+    el('tbody', {}, ...sides.map(side => el('tr', {}, el('td', {}, side ?? ''), ...sizes.map(n => {
+      const own = runs.filter(r => r.side === side && r.rows === n), good = own.filter(r => !r.failed && r.wall_ms != null);
+      if (!good.length) return el('td', {class: own.length ? 'bad' : null}, own.length ? 'failed' : '');
+      return el('td', {}, `${(good.reduce((sum, r) => sum + r.wall_ms, 0) / good.length).toFixed(2)}${good.length > 1 ? `, mean of ${fmt(good.length)}` : ''}`);
+    })))));
+}
 function drawTables(t) {
   const {records, other_records} = store.data.step, shown = records.filter(r => r.kind !== 'question').filter(r => !clock.replay || r.t == null || r.t <= t).reverse();
   $('tables').replaceChildren(...Object.entries(TABLES).filter(([kind]) => shown.some(r => r.kind === kind)).map(([kind, columns]) =>
@@ -1952,8 +1964,8 @@ function drawTables(t) {
       el('tbody', {}, ...shown.filter(r => r.kind === kind).map(r => el('tr', {}, ...columns.map(c => {
         const value = c[1](r) ?? '';
         return el('td', {class: /^(failed|wrong|no answer)/.test(value) ? 'bad' : null}, value);
-      })))))));
-  const nothing = store.data.step.server === false ? 'This step uses no model server, so this page cannot read its measurements.' : 'No measurement has finished yet.';
+      })))))), ...(shown.some(r => r.kind === 'profile') ? [profileTable(shown.filter(r => r.kind === 'profile').reverse())] : []));
+  const nothing = store.data.step.server === false ? 'This step uses no model server. It has no result yet that this page can read.' : 'No measurement has finished yet.';
   const other = other_records ? `${fmt(other_records)} record${other_records > 1 ? 's' : ''} of another kind.` : '';
   text($('none'), shown.length ? other : other || nothing);
   $('none').hidden = !$('none').textContent;
