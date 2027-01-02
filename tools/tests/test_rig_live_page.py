@@ -1,5 +1,6 @@
 """The code of the live page, in node with a false screen, clock and network (rig_live_page.js)."""
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -14,6 +15,13 @@ sys.path[:0] = [str(TOOLS / "scripts/rig-live"), str(TOOLS / "bench"), str(Path(
 import reader  # noqa: E402
 from rig_live_campaign import Campaign  # noqa: E402
 
+
+def noon():
+    """A time zone where it is between 12:00 and 13:00, so a note of 20 minutes ago is always of today. The sign of Etc/GMT is the opposite one."""
+    east = 12 - time.gmtime().tm_hour
+    return f"Etc/GMT{-east:+d}"
+
+
 pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 
 
@@ -26,9 +34,9 @@ def page(tmp_path, monkeypatch):
     data.write_text(json.dumps({"live": {**reader.View().snapshot(), "local": False},
                                 "replay": {**reader.replay("alpha", "b1"), "local": False}}))
 
-    def run(scenario):
+    def run(scenario, zone=None):
         done = subprocess.run(["node", str(Path(__file__).with_name("rig_live_page.js")), str(TOOLS / "scripts/rig-live/index.html"),
-                               str(data), scenario], capture_output=True, text=True, timeout=30)
+                               str(data), scenario], capture_output=True, text=True, timeout=30, env={**os.environ, **({"TZ": zone} if zone else {})})
         assert done.returncode == 0, done.stderr
         return json.loads(done.stdout)
     return run
@@ -838,6 +846,14 @@ def test_the_types_of_text(page):
     assert alone["lines"][:2] == ["MhLMhL", "MhLMh"]
     assert found["mac"] == [False, "charts"]
     assert found["live"][:2] == ["last 500 tokens/s", "last 44 tokens/s"]  # an engine that tells its speeds: the records do not replace them
+
+
+def test_a_step_with_no_server(page):
+    found = page("a_step_with_no_server")
+    assert not found["errors"] and found["alone"] == {
+        "charts": [False, "charts one-of"], "memory": "42 GB", "name": "Memory",
+        "none": "This step uses no model server, so this page cannot read its measurements."}
+    assert found["server"] == {"charts": [False, "charts"], "memory": "42 GB", "name": "Speed", "none": "No measurement has finished yet."}
 
 
 def test_the_pause_after_the_types_of_text(page):
@@ -1709,7 +1725,7 @@ def test_no_movement_changes_the_layout():
 # The notes of the agent
 
 def test_the_notes_of_the_agent(page):
-    found = page("the_notes_of_the_agent")
+    found = page("the_notes_of_the_agent", zone=noon())
     first, small, opened = (found[k] for k in ("first", "small", "opened"))
     assert not found["errors"] and found["before"] == [True, True]  # no note: no pill, and no empty part
     assert (first["view"], first["small"]) == ("pill", True) and first["text"].endswith("Claude | 20 min ago")

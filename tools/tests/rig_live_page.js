@@ -1551,6 +1551,18 @@ const SCENARIOS = {
     sources[0].send('snapshot', {...data, step: {...data.step, plan: null}}); await run(1);
     return shown({first, alone, none: box.hidden});
   },
+  async a_step_with_no_server() {  // a program that the queue runs alone: no speeds and no records, and the memory of the sensors
+    const data = queue(), from = data.now;
+    Object.assign(data.step, {server: false, engine: false, interval_s: null, started: from - 90, ended: null, speed: [], requests: [], plan: null, questions: [], other_records: 0,
+      records: [], memory: [[from - 60, 20], [from - 10, 41.9]]});
+    data.situation = {key: 'running', title: 'Running the step', detail: 'This step has no model server.', since: from - 90, until: null};
+    const look = () => ({charts: [$('charts').hidden, $('charts').className], memory: $('charts').children[2].children[0].children[1].textContent, none: $('none').textContent,
+      name: contents.find(c => c.id === 'charts').label.textContent});
+    sources[0].send('snapshot', data); await run(1);
+    const alone = look();
+    sources[0].send('snapshot', {...data, step: {...data.step, server: true}}); await run(1);
+    return shown({alone, server: look()});
+  },
   async the_pause_after_the_types_of_text() {
     const data = pausing(), since = data.situation.since, row = {kind: 'text', context: 32768, prompt: 30000, cached: 0, failed: false};
     data.step.records = [{...row, t: since - 30, task: 'cold', ttft_ms: 30000, output: 1, write_tps: null}, ...[80, 85, 99].map((write_tps, i) =>

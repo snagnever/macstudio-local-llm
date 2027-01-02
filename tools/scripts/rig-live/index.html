@@ -1953,8 +1953,9 @@ function drawTables(t) {
         const value = c[1](r) ?? '';
         return el('td', {class: /^(failed|wrong|no answer)/.test(value) ? 'bad' : null}, value);
       })))))));
+  const nothing = store.data.step.server === false ? 'This step uses no model server, so this page cannot read its measurements.' : 'No measurement has finished yet.';
   const other = other_records ? `${fmt(other_records)} record${other_records > 1 ? 's' : ''} of another kind.` : '';
-  text($('none'), shown.length ? other : other || 'No measurement has finished yet.');
+  text($('none'), shown.length ? other : other || nothing);
   $('none').hidden = !$('none').textContent;
   $('measured').hidden = !shown.length && !other && !!testAt(t);
 }
@@ -2112,6 +2113,7 @@ function drawContents(t) {
     test: test ? ungraded(test) ?? `${fmt(test.right)} right, ${fmt(test.wrong)} wrong` : '', recordings: n ? `${fmt(n)} to watch` : '', 'agent-notes': $('agent-notes-brief').textContent};
   for (const c of contents) { c.button.hidden = $(c.id).hidden; text(c.value, values[c.id] ?? ''); }
   text(contents.find(c => c.id === 'engine').label, clock.replay ? 'Recording' : campaign?.live ? 'Live' : 'Last test');
+  text(contents.find(c => c.id === 'charts').label, drawn.blank ? 'Memory' : PARTS.charts);
   text(contents.find(c => c.id === 'mac').label, clock.replay ? 'The Mac' : PARTS.mac);
   markContents();
 }
@@ -2180,8 +2182,8 @@ function draw(force) {
     drawTech();
     drawOthers();
     if (test) {
-      const silent = !step.engine && (step.ended != null || data.situation?.key === 'no_engine'), blank = silent && !textsOf(step).length;  // an engine with no live progress has only the speeds of its records
-      $('charts').className = `charts${blank ? ' one-of' : ''}`;
+      const silent = step.server === false || !step.engine && (step.ended != null || data.situation?.key === 'no_engine'), blank = silent && !textsOf(step).length;  // an engine with no live progress has only the speeds of its records
+      $('charts').className = `charts${blank ? ' one-of' : ''}`; drawn.blank = blank;
       for (const c of charts) if (c.svg.clientWidth) drawChart(c, t);
        drawTables(t); drawQuestions(t);
     } else $('test').hidden = true;
@@ -2191,7 +2193,7 @@ function draw(force) {
     $('seek').value = t;
     text($('clock'), `${clockText(parts.before + t - clock.start)} of ${clockText(parts.before + clock.end - clock.start + parts.after)}`);
   }
-  drawn = {t, revision, count, seen, second, width: innerWidth, now: data.situation?.key};
+  drawn = {t, revision, count, seen, second, width: innerWidth, now: data.situation?.key, blank: drawn.blank};
 }
 function drawTalk(seconds) {
   const {campaign, step, situation} = store.data ?? {};

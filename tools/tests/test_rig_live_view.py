@@ -864,6 +864,67 @@ def test_the_sensors_outside_the_campaign_are_not_read(campaign, tmp_path):
     assert reader.View().snapshot()["mac"] is None
 
 
+# A step that runs a program and no model server: with_server.py writes no file for it
+
+def without_server(campaign, name="b1", **fields):
+    return campaign.step(name, stage=None, files={"line_log": f"logs/lines/{name}.log"}, **fields)
+
+
+def test_a_step_with_no_server_has_the_memory_of_the_sensors(campaign):
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    sensors(campaign, sensor(now - 105, wired=1), sensor(now - 95, wired=20.04), sensor(now - 90, wired=None))
+    view = reader.View()
+    step = view.snapshot()["step"]
+    assert step["server"] is False and step["speed"] == [] and step["memory"] == [[now - 95, 20]]
+    sensors(campaign, sensor(now - 5, wired=41.9))
+    kind, change = view.poll()
+    assert kind == "update" and change["step"]["add"] == {"memory": [[now - 5, 41.9]]}
+
+
+def test_the_memory_of_a_step_with_no_server_stops_at_its_end(campaign):
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    sensors(campaign, sensor(now - 95, wired=20))
+    view = reader.View()
+    campaign.state.end_step("b1", 0)
+    campaign.edit(lambda d: campaign.find(d, "b1").update(ended=now - 50))
+    sensors(campaign, sensor(now - 55, wired=30), sensor(now - 45, wired=5))
+    view.poll()
+    assert view.snapshot()["step"]["memory"] == reader.View().snapshot()["step"]["memory"] == [[now - 95, 20], [now - 55, 30]]
+
+
+def test_the_kept_sensors_give_the_memory_of_a_step_that_ended(campaign):
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    campaign.state.end_step("b1", 0)
+    sensors(campaign, sensor(now - 5, wired=9))  # a new queue replaced the rows of the step
+    campaign.edit(lambda d: campaign.find(d, "b1").update(ended=now - 50))
+    kept = reader.state.sensors_path(reader.state.recordings() / campaign.dir.name, "b1")
+    kept.parent.mkdir(parents=True)
+    kept.write_text(json.dumps(sensor(now - 95, wired=20)) + "\n")
+    assert reader.View().snapshot()["step"]["memory"] == [[now - 95, 20]]
+
+
+def test_a_step_gets_its_server_later(campaign):
+    """A script can work before it starts with_server.py. The memory then comes from the file of the run only."""
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    sensors(campaign, sensor(now - 95, wired=20))
+    view = reader.View()
+    campaign.state.step("b1", stage="wait_memory", run="r", files=FILES)
+    campaign.add("memory", {"t": int(now - 10), "wired_gb": 60})
+    view.poll()
+    step = view.snapshot()["step"]
+    assert step["server"] is True and step["memory"] == [[int(now - 10), 60]]
+
+
+@pytest.mark.parametrize("fields", [{"run": "r"}, {"server_command": "splash serve"}, {"stage": "load"}, {"files": {"records": "results/r.jsonl"}}])
+def test_a_step_with_a_sign_of_a_server(campaign, fields):
+    campaign.step(**{"stage": None, "files": {}, **fields})
+    assert reader.View().snapshot()["step"]["server"] is True
+
+
 # The parts of a step: an engine with no live progress has nothing else to show
 
 def test_the_parts_of_a_step(campaign):

@@ -917,6 +917,11 @@ def files_of(campaign: Path, step: dict) -> dict[str, Path]:
     return {key: path for key, path in {**paths, "regraded": again}.items() if path}
 
 
+def has_server(step: dict) -> bool:
+    """with_server.py writes its stage, its command and its files in the index. A program that the queue runs alone has only the output of its line."""
+    return bool(step.get("stage") or step.get("run") or step.get("server_command") or set(step.get("files") or {}) - {"line_log"})
+
+
 def regraded_of(campaign: Path, step: dict) -> Optional[Path]:
     """The corrected grades of a step: results/regraded/ has a file with the name of the records. They come after the end of the test,
     from tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py, when the grader had an error."""
@@ -1511,6 +1516,10 @@ class Step:
         def looking(keep: Callable[[dict], object]) -> Callable[[dict], object]:
             return lambda row: (look(), keep(row))[1]
         self.tails = {name: Tail(path, looking(sample_of if name == "engine_status" else dict)) for name, path in paths.items()}
+        self.server = has_server(step)
+        if not self.server:  # no run writes its memory, but the queue does
+            kept = state.sensors_path(state.recordings() / campaign.name, step["id"])
+            self.tails["sensors"] = Tail(kept if step.get("ended") and kept.is_file() else campaign / state.SENSORS, looking(sensors_of))
         self.engine, self.memory, self.records = Engine(), [], []
         self.other, self.finished = 0, False
         self.talk, self.grader = Talk(), Grader()
@@ -1552,6 +1561,11 @@ class Step:
             return False
         self.own_memory = self.own_memory or bool(points)
         self.memory += points
+        again, rows = self.tails["sensors"].read() if "sensors" in self.tails else (False, [])
+        if again:
+            return False
+        start, end = number(step.get("started")) or 0, number(step.get("ended")) or math.inf
+        self.memory += [[row[0], row[4]] for row in rows if row and row[4] is not None and start <= row[0] <= end]
         again, samples = self.tails["engine_status"].read() if "engine_status" in self.tails else (False, [])
         if again:
             return False
@@ -1586,7 +1600,7 @@ class Step:
         return {**named(document, step), **self.found(step)}
 
     def found(self, step: dict) -> dict:
-        return {"interval_s": self.engine.interval_s, "engine": self.engine.live, "more_requests": self.engine.more_requests,
+        return {"interval_s": self.engine.interval_s, "server": self.server, "engine": self.engine.live, "more_requests": self.engine.more_requests,
                 "short_requests": self.engine.short_requests, "other_records": self.other,
                 "questions": self.questions, "live": None if step.get("ended") else self.talk.live, "check": self.check(step)}
 
