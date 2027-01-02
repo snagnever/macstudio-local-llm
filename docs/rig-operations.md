@@ -153,6 +153,18 @@ ssh vitor@mac-studio "lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(1234|4002|8000|80
 - A campaign with another script name, or between two queues, does not show. Look at the sessions of the Claude app and at the
   [campaign tracker](https://snagnever.github.io/macstudio-local-llm/campaigns.html) too.
 
+## The memory of Docker
+
+**The memory limit of Docker Desktop on the rig is 8 GB (8192 MiB).** The user chose it on 2027-01-01. If a job needs more, such as a large
+build, change the limit, and set it back to 8 GB when the job ends.
+
+- **Why:** the virtual machine of Docker takes memory up to its limit, mostly as file cache, and does not give it back to macOS. With a limit
+  of 26 GiB it held 24 GB, and its 14 containers used 2.2 GB together (2027-01-01). A model that needs most of the 128 GB then has less.
+- **See the limit:** `docker info --format '{{.MemTotal}}'` on the rig gives it in bytes, a little below the setting: about 8.3e9 for 8 GB.
+- **Change the limit:** in Docker Desktop, Settings > Resources, set the memory limit and apply it.
+- **The change restarts Docker and stops its containers.** That includes the `sharp-search` server of each open Claude session. Ask the user
+  first, and do not do it while a measurement runs.
+
 ## After a restart of the Mac
 
 1. Log in on the Mac. The panel, the live page and the embedding service start then. The router does not need the login.
