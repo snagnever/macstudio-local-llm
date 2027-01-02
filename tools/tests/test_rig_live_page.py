@@ -1750,62 +1750,70 @@ def test_no_movement_changes_the_layout():
 
 def test_the_notes_of_the_agent(page):
     found = page("the_notes_of_the_agent", zone=noon())
-    first, small, opened = (found[k] for k in ("first", "small", "opened"))
-    assert not found["errors"] and found["before"] == [True, True]  # no note: no pill, and no empty part
-    assert (first["view"], first["small"]) == ("pill", True) and first["text"].endswith("Claude | 20 min ago")
+    first, opened, calls, during = (found[k] for k in ("first", "opened", "calls", "during"))
+    assert not found["errors"] and found["before"] == [True, True]  # no note: no face, and no empty part
+    assert (first["view"], first["unread"], first["label"]) == ("face", "2", "Open the notes of Claude, an AI agent. 2 new")
     assert found["heard"] == ""  # a note from before the page opened does not call
     assert (found["hidden"], found["title"], found["brief"]) == (False, "Notes from Claude", "2 notes") and found["contents"] == ["2 notes"]
     assert found["role"] == "An AI agent starts the tests, follows them and writes these notes. A person approved the plan."
     assert found["list"] == ["Today", "It does not fit. | Phase 1: Two sessions of 256K", "day", "The campaign starts."]
-    assert small["small"] and small["view"] == "pill"
-    assert opened["view"] == "note" and "Claude, an AI agent, runs this campaign" in opened["text"] and opened["words"][0] == opened["words"][1] == 4
-    assert found["history"] == ["history", found["list"]]
-    assert found["during"] == ["history", "A new one. | Phase 1: Two sessions of 256K", "Note from Claude, an AI agent: A new one."]
-    assert found["escape"]["view"] == "pill"
+    assert (opened["view"], opened["label"], opened["words"], opened["rows"]) == ("chat", "Close the notes", [4, 4], ["The campaign starts."])
+    assert "20 min ago" in opened["text"] and "Phase 1: Two sessions of 256K" in opened["text"] and "A person approved the plan." in opened["text"]
+    assert found["stays"] == "chat" and calls["calls"] and calls["view"] == "chat" and calls["words"] == [0, 3]
+    assert during["words"] == [3, 3] and during["rows"] == ["It does not fit.", "The campaign starts."] and during["fresh"]
+    assert during["heard"] == "Note from Claude, an AI agent: A new one." and during["list"] == "A new one. | Phase 1: Two sessions of 256K"
+    assert (found["escape"]["view"], found["escape"]["unread"]) == ("face", None)  # the person saw it
+    assert found["twice"] == found["shut"] == found["shade"] == "face"
 
 
 def test_a_note_comes_in(page):
     found = page("a_note_comes_in")
     calls, part, whole, closes, old = (found[k] for k in ("calls", "part", "all", "closes", "old"))
-    assert not found["errors"] and calls["calls"] and calls["view"] == "pill" and "New note" in calls["text"]
+    assert (found["start"]["view"], found["start"]["unread"]) == ("face", None)  # the notes from before the page opened are not new
+    assert not found["errors"] and calls["calls"] and calls["view"] == "note" and calls["words"] == [0, 5]
     assert found["heard"] == "Note from Claude, an AI agent: It runs again with 64k."
-    assert part["view"] == "note" and 0 <= part["words"][0] < part["words"][1] == 5 and not part["calls"]
-    assert whole["words"] == [5, 5] and whole["fresh"] and "It runs again with 64k." in whole["text"] and "s ago" in whole["text"]
-    assert found["stays"] == "note" and (closes["view"], closes["small"]) == ("pill", False) and found["icon"]["small"]
-    assert found["again"] == "pill"  # the same note after a new connection is not new
-    assert old["view"] == "note" and not old["fresh"]
+    assert part["talks"] and not part["calls"] and 0 < part["words"][0] < part["words"][1]
+    assert whole["words"] == [5, 5] and whole["fresh"] and not whole["talks"] and "It runs again with 64k." in whole["text"] and "All 3 notes" in whole["text"]
+    assert found["stays"] == "note" and (closes["view"], closes["unread"], closes["label"]) == ("face", "1", "Open the notes of Claude, an AI agent. 1 new")
+    assert (found["again"]["view"], found["again"]["unread"]) == ("face", "1")  # the same note after a new connection is not new
+    assert old["view"] == "chat" and not old["fresh"] and found["read"]["unread"] is None
+
+
+def test_notes_that_come_while_nobody_looks(page):
+    found = page("notes_that_come_while_nobody_looks")
+    assert not found["errors"] and found["both"]["view"] == "note" and "Two." in found["both"]["text"] and "One." not in found["both"]["text"]
+    assert found["closed"]["unread"] == "2" and (found["late"]["view"], found["late"]["unread"]) == ("face", "3")  # an old note opens no balloon
+    assert found["opened"]["view"] == "chat" and found["read"]["unread"] is None
 
 
 def test_a_note_that_a_person_reads_stays_open(page):
     found = page("a_note_that_a_person_reads_stays_open")
-    assert not found["errors"] and found["held"]["view"] == "note" and found["left"] == "pill"
-    assert [found["icon"], found["over"], found["away"]] == [True, False, True]
+    assert not found["errors"] and found["held"]["view"] == found["near"] == "note" and found["left"] == "face"
+    assert not found["held"]["fresh"]  # after a minute it is not "Live"
 
 
 def test_the_first_note_of_a_campaign_comes_in(page):
     found = page("the_first_note_of_a_campaign_comes_in")
-    assert not found["errors"] and found["first"]["view"] == "note" and found["title"] == "Notes from Codex"
+    assert not found["errors"] and found["first"]["view"] == "note" and found["title"] == "Notes from Codex" and found["more"] == 0
     assert found["list"] == ["Today", "The campaign starts."]  # with no phase, it says none
 
 
 def test_the_writers_of_the_notes(page):
     found = page("the_writers_of_the_notes")
     assert not found["errors"]
-    for agent, name in (("claude", "Claude"), ("codex", "Codex"), ("qwen", "Qwen"), ("opencode", "OpenCode")):
-        title, pill, logo, drawn, rows = found[agent]
-        assert title == f"Notes from {name}" and name in pill and logo == "agent-logo" and drawn and rows == ["Note 0. | Phase 1: Two sessions of 256K"]
-    for agent in ("Hermes", "<b>x</b>", "constructor"):  # no logo: the robot, and the name as text
-        title, pill, logo, drawn, _ = found[agent]
-        assert title == f"Notes from {agent}" and agent in pill and logo == "agent-logo robot" and drawn
-    assert found["null"][0] == "Notes from the AI Agent" and "AI agent" in found["null"][1]
-    title, pill, _, _, rows = found["two"]
-    assert title == "Notes from Codex and Claude" and "Codex" in pill
-    assert rows[:2] == ["Note 2. | Codex. Phase 1: Two sessions of 256K", "Note 1. | Claude. Phase 1: Two sessions of 256K"]
+    names = {"claude": "Claude", "codex": "Codex", "qwen": "Qwen", "opencode": "OpenCode"}
+    for agent in (*names, "Hermes", "<b>x</b>", "constructor"):  # a name with no logo is text
+        name, one = names.get(agent, agent), found[agent]
+        assert one["title"] == f"Notes from {name}" and one["label"] == f"Open the notes of {name}, an AI agent" and one["tags"] == [name]
+        assert one["logo"] == (agent in names) and one["rows"] == ["Note 0. | Phase 1: Two sessions of 256K"]
+    assert (found["null"]["title"], found["null"]["label"], found["null"]["tags"]) == ("Notes from the AI Agent", "Open the notes of the AI agent", [])
+    assert found["two"]["title"] == "Notes from Codex and Claude" and found["two"]["tags"] == ["Codex", "Claude", "Codex"]
+    assert found["two"]["rows"][:2] == ["Note 2. | Codex. Phase 1: Two sessions of 256K", "Note 1. | Claude. Phase 1: Two sessions of 256K"]
 
 
-def test_the_pill_goes_away_with_the_campaign(page):
-    found = page("the_pill_goes_away_with_the_campaign")
-    assert not found["errors"] and found["between"][:2] == ["pill", False] and found["live"][:2] == ["pill", False]
+def test_the_face_goes_away_with_the_campaign(page):
+    found = page("the_face_goes_away_with_the_campaign")
+    assert not found["errors"] and found["between"][:2] == ["face", False] and found["live"][:2] == ["face", False]
     assert found["closed"] == [None, False, "An AI agent ran the tests, followed them and wrote these notes. A person approved the plan."]
     assert found["index"] is None and found["replay"] == [None, False]
 
@@ -1819,7 +1827,7 @@ def test_a_note_comes_in_while_a_person_uses_the_rig(page):
 def test_a_note_with_no_motion(page):
     found = page("a_note_with_no_motion")
     assert not found["errors"] and found["open"]["view"] == "note" and found["open"]["words"] == [3, 3] and not found["open"]["calls"]
-    assert found["closes"] == "pill"
+    assert found["closes"] == "face"
 
 
 def test_the_page_has_a_logo_for_each_agent_that_the_command_knows():

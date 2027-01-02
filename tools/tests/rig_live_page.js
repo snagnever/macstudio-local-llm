@@ -277,10 +277,12 @@ const noted = (notes = [{t: wall - 86400, agent: 'claude', text: 'The campaign s
 const agentRows = root => nodesIn(root, ['h3', 'li']).map(one => one.tag === 'h3' ? one.textContent.startsWith('Today') ? 'Today' : 'day' : one.children[1].children.map(c => c.textContent).join(' | '));
 function dock() {
   if ($('dock').hidden) return {view: null};
-  const words = withClass($('dock'), 'agent-word'), [live_] = withClass($('dock'), 'agent-live');
-  return {view: $('dock').dataset.view, text: $('dock').children.at(-1).children.map(c => c.textContent).join(' | '), small: $('dock').names.has('small'), calls: $('dock').names.has('calls'), fresh: $('dock').names.has('fresh'), tag: !!live_,
+  const box = $('dock'), names = box.names, panel = box.children.slice(1).findLast(one => !one.names.has('goes')), words = withClass(panel ?? new Node(), 'agent-word'), [face] = withClass(box, 'agent-open'), [count] = withClass(box, 'agent-unread');
+  return {view: box.dataset.view, text: panel?.textContent ?? '', calls: names.has('calls'), talks: names.has('talks'), fresh: names.has('fresh'), unread: count?.textContent ?? null, label: face['aria-label'],
     words: words.length ? [words.filter(w => w.names.has('in')).length, words.length] : null};
 }
+const press = name => withClass($('dock'), name).at(-1).onclick();
+const chatRows = () => nodesIn(withClass($('dock'), 'agent-old').at(-1), ['li']).map(one => one.children[1].children.map(c => c.textContent).join(' | '));
 const SCENARIOS = {
   async the_steps_of_a_live_queue() {
     sources[0].send('snapshot', queue()); await run(.5);
@@ -1399,51 +1401,62 @@ const SCENARIOS = {
     sources[0].send('snapshot', live); await run(2);
     return shown({subs, without: $('sub').textContent});
   },
-  /* The notes of the agent: the pill, the note that comes in, and the history. */
+  /* The notes of the agent: the face, the note that comes in, and the conversation with all of them. */
   async the_notes_of_the_agent() {
     const none = quality(); none.notes = []; sources[0].send('snapshot', none); await run(1);
     const before = [$('dock').hidden, $('agent-notes').hidden];
     sources[0].send('snapshot', noted()); await run(1);
     const out = {before, first: dock(), heard: $('heard').textContent, hidden: $('agent-notes').hidden, title: $('agent-notes-title').textContent, brief: $('agent-notes-brief').textContent, role: $('agent-notes-role').textContent,
       list: agentRows($('agent-notes-list')), contents: contents.filter(c => c.id === 'agent-notes' && !c.button.hidden).map(c => c.value.textContent)};
-    await run(8); out.small = dock();
-    withClass($('dock'), 'agent-pill')[0].onclick(); await run(.5); out.opened = dock();
-    withClass($('dock'), 'agent-history')[0].onclick(); await run(.5); out.history = [dock().view, agentRows($('dock'))];
-    sources[0].send('update', {notes: [...noted().notes, {t: wall + now / 1000, agent: 'claude', text: 'A new one.', phase: 'a'}]}); await run(.5);
-    out.during = [dock().view, agentRows($('dock'))[1], $('heard').textContent];
+    press('agent-open'); await run(.5); out.opened = {...dock(), rows: chatRows()};
+    await run(25); out.stays = dock().view;
+    sources[0].send('update', {notes: [...noted().notes, {t: wall + now / 1000, agent: 'claude', text: 'A new one.', phase: 'a'}]}); await run(.25);
+    out.calls = dock(); await run(3); out.during = {...dock(), rows: chatRows(), heard: $('heard').textContent, list: agentRows($('agent-notes-list'))[1]};
     listeners.keydown({key: 'Escape'}); await run(.5); out.escape = dock();
+    press('agent-open'); await run(.5); press('agent-open'); await run(.5); out.twice = dock().view;
+    press('agent-open'); await run(.5); press('agent-shut'); await run(.5); out.shut = dock().view;
+    press('agent-open'); await run(.5); press('agent-shade'); await run(.5); out.shade = dock().view;
     return shown(out);
   },
   async a_note_comes_in() {
-    const first = noted(); sources[0].send('snapshot', first); await run(1);
+    const first = noted(); sources[0].send('snapshot', first); await run(1); const start = dock();
     sources[0].send('update', {notes: [...first.notes, {t: wall + now / 1000, agent: 'claude', text: 'It runs again with 64k.', phase: 'a'}]}); await run(.25);
-    const out = {calls: dock(), heard: $('heard').textContent};
+    const out = {start, calls: dock(), heard: $('heard').textContent};
     await run(1.5); out.part = dock(); await run(3); out.all = dock();
-    await run(15); out.stays = dock().view; await run(6); out.closes = dock(); await run(9); out.icon = dock();
-    sources[0].send('snapshot', {...first, now: wall + now / 1000, notes: [...first.notes, {t: wall + 1, agent: 'claude', text: 'It runs again with 64k.', phase: 'a'}]}); await run(.5); out.again = dock().view;  // a new connection
-    await run(60); withClass($('dock'), 'agent-pill')[0].onclick(); await run(.5); out.old = dock();
+    await run(15); out.stays = dock().view; await run(6); out.closes = dock();
+    sources[0].send('snapshot', {...first, now: wall + now / 1000, notes: [...first.notes, {t: wall + 1, agent: 'claude', text: 'It runs again with 64k.', phase: 'a'}]}); await run(.5); out.again = dock();  // a new connection
+    await run(60); press('agent-open'); await run(.5); out.old = dock(); press('agent-shut'); await run(.5); out.read = dock();
     return shown(out);
+  },
+  async notes_that_come_while_nobody_looks() {  // two together, and then one that is old when it comes
+    const first = noted(), at = s => wall + now / 1000 - s, more = [...first.notes]; sources[0].send('snapshot', first); await run(1);
+    more.push({t: at(2), agent: 'claude', text: 'One.', phase: 'a'}, {t: at(1), agent: 'claude', text: 'Two.', phase: 'a'}); sources[0].send('update', {notes: [...more]}); await run(4);
+    const both = dock(); await run(25); const closed = dock();
+    await run(1000); more.push({t: at(900), agent: 'claude', text: 'Three.', phase: 'a'}); sources.at(-1).send('snapshot', {...first, now: at(0), notes: [...more]}); await run(1);  // a new connection
+    const late = dock(); sources.at(-1).send('update', {notes: [...more, {t: at(0), agent: 'claude', text: 'Four.', phase: 'a'}]}); await run(4); press('agent-more'); await run(.5);
+    const opened = dock(); press('agent-shut'); await run(.5); return shown({both, closed, late, opened, read: dock()});
   },
   async a_note_that_a_person_reads_stays_open() {
     const first = noted(); sources[0].send('snapshot', first); await run(1);
-    withClass($('dock'), 'agent-pill')[0].onclick(); $('dock').onpointerenter({pointerType: 'mouse'}); await run(40); const held = dock();
-    $('dock').onpointerleave(); await run(25); const left = dock().view;
-    await run(10); const icon = dock().small; $('dock').onpointerenter({pointerType: 'mouse'}); await run(20); const over = dock().small;
-    $('dock').onpointerleave(); await run(2); return shown({held, left, icon, over, away: dock().small});
+    sources[0].send('update', {notes: [...first.notes, {t: wall + 1, agent: 'claude', text: 'It runs again.', phase: 'a'}]}); await run(3);
+    $('dock').onpointerenter({pointerType: 'mouse'}); await run(70); const held = dock();
+    $('dock').onpointerleave(); await run(15); const near = dock().view; await run(8); return shown({held, near, left: dock().view});
   },
   async the_first_note_of_a_campaign_comes_in() {
     const first = noted([]); sources[0].send('snapshot', first); await run(1);
     sources[0].send('update', {notes: [{t: wall + 1, agent: 'codex', text: 'The campaign starts.', phase: null}]}); await run(4);
-    return shown({first: dock(), title: $('agent-notes-title').textContent, list: agentRows($('agent-notes-list'))});
+    return shown({first: dock(), more: withClass($('dock'), 'agent-more').length, title: $('agent-notes-title').textContent, list: agentRows($('agent-notes-list'))});
   },
   async the_writers_of_the_notes() {
     const out = {}, say = async (...agents) => { sources[0].send('snapshot', noted(agents.map((agent, i) => ({t: wall - 900 + i, agent, text: `Note ${i}.`, phase: 'a'})))); await run(1);
-      const logo = withClass($('dock'), 'agent-logo')[0]; return [$('agent-notes-title').textContent, dock().text, logo.class, /<svg/.test(logo.innerHTML), agentRows($('agent-notes-list')).slice(1)]; };
+      const logo = withClass($('dock'), 'agent-chip').length, {label} = dock(); press('agent-open'); await run(.5);
+      const tags = withClass($('dock'), 'agent-tag').map(one => one.textContent); press('agent-shut'); await run(.5);
+      return {title: $('agent-notes-title').textContent, label, logo, tags, rows: agentRows($('agent-notes-list')).slice(1)}; };
     for (const agent of ['claude', 'codex', 'qwen', 'opencode', 'Hermes', '<b>x</b>', 'constructor', null]) out[agent] = await say(agent);
     out.two = await say('codex', 'claude', 'codex');
     return shown(out);
   },
-  async the_pill_goes_away_with_the_campaign() {
+  async the_face_goes_away_with_the_campaign() {
     const out = {}, show = async (name, change) => { const test = noted(); change(test); sources.at(-1).send('snapshot', test); await run(1); out[name] = [dock().view, $('agent-notes').hidden, $('agent-notes-role').textContent]; };
     await show('between', d => { d.campaign.live = false; d.campaign.closed = false; });
     await show('closed', d => { d.campaign.live = false; d.campaign.closed = true; });
