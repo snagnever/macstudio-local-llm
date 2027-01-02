@@ -51,9 +51,9 @@ const profile = (() => {
       + (row.ms == null ? '' : `<line class="mean" x1="${at(row.ms)}" x2="${at(row.ms)}" y1="3" y2="31"/>`);  // only numbers
     return svg;
   }
-  function rowNode(row, scale, compared) {
+  function lane(row, scale, compared) {
     const words = row.good.length ? null : row.runs.length ? 'failed' : row.coming ? 'not yet' : 'no run';
-    return el('div', {class: `step-row${row.reference ? ' reference' : ''}`}, el('span', {class: 'who'}, row.side), el('span', {class: 'dots'}, dots(row, scale)),
+    return el('div', {class: `lane${row.reference ? ' reference' : ''}`}, el('span', {class: 'who'}, row.side), el('span', {class: 'dots'}, dots(row, scale)),
       el('b', {class: words === 'failed' ? 'bad' : null}, words ?? `${row.ms.toFixed(2)} ms`),
       ...(compared ? [el('span', {class: 'change'}, row.reference ? 'reference' : row.change == null ? '' : percent(row.change))] : []),
       el('span', {class: 'tps'}, row.tps == null ? '' : `${fmt(row.tps)} tokens/s`));
@@ -107,11 +107,11 @@ const profile = (() => {
       el('p', {class: 'what'}, ...whatOf(size)),
  ...progress(step, all.length),
       good.length ? keys(good, compared, size) : null,
-      scale && el('div', {class: `step-rows${compared ? '' : ' alone'}`},
-        el('div', {class: 'step-row names'}, el('span', {}, 'What ran'), el('span', {class: 'dots'}, 'Less time is to the left'), el('span', {}, 'Mean time'),
+      scale && el('div', {class: `lanes-of${compared ? '' : ' alone'}`},
+        el('div', {class: 'lane names'}, el('span', {}, 'What ran'), el('span', {class: 'dots'}, 'Less time is to the left'), el('span', {}, 'Mean time'),
           ...(compared ? [el('span', {}, 'Change')] : []), el('span', {class: 'tps'}, good.some(r => r.kept) ? 'As a speed' : '')),
-        ...groups.flatMap(g => [g.name ? el('h3', {}, g.name) : null, ...g.rows.map(row => rowNode(row, scale, compared))]).filter(Boolean),
-        el('div', {class: 'step-row ticks', 'aria-hidden': 'true'}, el('span'), el('span', {class: 'dots'}, ...scale.ticks.map(v => el('i', {style: `left:${scale.x(v).toFixed(2)}%`}, `${v} ms`))))),
+        ...groups.flatMap(g => [g.name ? el('h3', {}, g.name) : null, ...g.rows.map(row => lane(row, scale, compared))]).filter(Boolean),
+        el('div', {class: 'lane ticks', 'aria-hidden': 'true'}, el('span'), el('span', {class: 'dots'}, ...scale.ticks.map(v => el('i', {style: `left:${scale.x(v).toFixed(2)}%`}, `${v} ms`))))),
       good.length ? el('h3', {class: 'not'}, 'What these numbers do not say') : null, good.length ? limits(groups, scale, missing && size) : null,
     ].filter(Boolean));
   }
