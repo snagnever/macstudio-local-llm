@@ -1871,7 +1871,7 @@ def test_a_note_comes_in_the_next_look_and_only_then(campaign):
     assert view.snapshot()["notes"] == []
     note(campaign, "Não cabe: 128k.", t=10.0)
     kind, change = view.poll()
-    assert (kind, change["notes"]) == ("update", [{"t": 10.0, "agent": "claude", "text": "Não cabe: 128k.", "phase": "a"}])
+    assert (kind, change["notes"]) == ("update", [{"t": 10.0, "agent": "claude", "text": "Não cabe: 128k.", "phase": "a", "at": None}])
     assert "notes" not in (view.poll() or (None, {}))[1]
     note(campaign, "It runs again.", t=20.0)
     assert [n["text"] for n in view.poll()[1]["notes"]] == ["Não cabe: 128k.", "It runs again."]
@@ -1887,6 +1887,35 @@ def test_a_note_shows_no_folder_and_a_broken_one_is_left_out(campaign):
     first, last = reader.View().snapshot()["notes"]
     assert first["text"].startswith("The log is a.log now.") and len(first["text"]) == reader.NOTE_MAX
     assert (last["agent"], last["phase"]) == (None, None)
+
+
+TARGETS = [{"kind": "question", "id": 12, "step": "b1", "started": 5.0}, {"kind": "chart", "id": "writing", "t": 9.0, "step": "b1", "started": 5.0},
+           {"kind": "phase", "id": "a"}, {"kind": "part", "id": "result"}]
+
+
+@pytest.mark.parametrize("at", TARGETS)
+def test_a_note_keeps_its_target(campaign, at):
+    campaign.step()
+    note(campaign, "Look.", at={**at, "more": "x"})
+    assert reader.View().snapshot()["notes"][0]["at"] == at  # and no other field
+
+
+@pytest.mark.parametrize("at", [
+    7, [], {}, {"kind": "word", "id": "x"}, {"kind": ["part"], "id": "result"}, {**TARGETS[0], "id": "12"}, {**TARGETS[0], "id": True}, {**TARGETS[0], "id": 0},
+    {**TARGETS[0], "started": None}, {**TARGETS[0], "step": 3}, {**TARGETS[1], "id": "power"}, {**TARGETS[1], "t": "9"}, {"kind": "phase", "id": 7},
+    {"kind": "phase", "id": "x" * 400}, {"kind": "part", "id": "charts"}, {"kind": "part", "id": ["result"]}])
+def test_a_wrong_target_does_not_lose_the_note(campaign, at):
+    campaign.step()
+    note(campaign, "Look.", at=at)
+    [found] = reader.View().snapshot()["notes"]
+    assert (found["text"], found["at"]) == ("Look.", None)
+
+
+def test_the_page_knows_each_target_that_the_command_writes():
+    """rig.py and reader.py run apart, so each one has the names."""
+    source = (Path(reader.__file__).parents[1] / "rig.py").read_text()
+    for name in ("CHARTS", "PARTS"):
+        assert re.search(rf"^{name} = (\(.*?\))", source, re.M)[1].replace('"', "'") == repr(getattr(reader, f"NOTE_{name}"))
 
 
 def test_the_notes_change_with_the_campaign_and_a_recording_has_them(campaign, tmp_path):

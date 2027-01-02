@@ -698,7 +698,10 @@ snapshot  = {now, local, campaigns, next, campaign, notes, situation, mac, step}
 campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
 next      = null | [{id, title, name, place, waiting_for, after: [names], next_step, readiness: null | "approval" | "preparing" | "ready"}]   null: the list was never read
 campaign  = {id, title, name, live, running, closed, regraded, energy_price: null | {usd_per_kwh, without_taxes}, pauses, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
-notes     = [{t, agent: null | name, text, phase: null | id}]   what the agent wrote with `rig note`, the oldest first. The last 200, at most 280 characters each
+notes     = [{t, agent: null | name, text, phase: null | id, at: null | target}]   what the agent wrote with `rig note`, the oldest first. The last 200, at most 280 characters each
+  target  = {kind: question, id: number, step, started} | {kind: chart, id: reading | writing | memory, t, step, started} | {kind: phase, id}
+          | {kind: part, id: mac | track | result | test | measured}   the place that the note points at. `step` and `started` are one try of a test.
+            A target with another form becomes null, and the note stays
 usage     = [{test, unit: "question"|"task", common, all, models: [{model, step, effort, answers, cut, total_written, total_read, written, thinking, time_s,
              tps, right, of, rounds: [{right, of}], again: null | {only: [first, second], of, p, reads}, points: [[tokens, seconds, right, Wh, US$]],
              api, total_api, price: null | {provider, as_of, name, mark: null|"similar"|"base", at_most}, split: {api, energy: null | [right, wrong]},
