@@ -14,6 +14,9 @@ SCRIPTS = CAMPAIGN / "scripts"
 spec = importlib.util.spec_from_file_location("deepseek_speed_decide", SCRIPTS / "decide.py")
 decide = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(decide)
+ane_spec = importlib.util.spec_from_file_location("deepseek_speed_ane", SCRIPTS / "ane_calc.py")
+ane = importlib.util.module_from_spec(ane_spec)
+ane_spec.loader.exec_module(ane)
 TEXTS = [f"t{n}" for n in range(8)]
 WOBBLE = (1.0, 1.004, 0.996, 1.002)
 LEFT_AFTER_SMOKE = {"mem100"}  # its swap grew by 0.53 GB in the smoke test, and the limit is 0.5: queue 1 does not have it
@@ -178,6 +181,20 @@ def test_the_reads_beside_the_neural_engine_are_the_same_reads():
     assert "ane.sh" in beside and "ane.sh" not in read
     assert beside.count("--context 32768 --scenarios cold") == read.count("--context 32768 --scenarios cold") == 1
     assert subprocess.run(["bash", str(SCRIPTS / "ane.sh")], capture_output=True, env={**os.environ, "HOME": "/nonexistent"}).returncode != 0
+
+
+GPU = {"attention": 11.0, "experts": 12.0, "projections": {"wq_a": 0.5, "wq_b": 2.0, "wo_a": 1.5, "wo_b": 2.0, "shared": 2.0}}
+
+
+def test_a_fast_neural_engine_leaves_only_the_work_of_the_gpu(monkeypatch):
+    monkeypatch.setattr(ane, "DELIVERY_S", 0)
+    times = ane.calculate(GPU, dict.fromkeys(GPU["projections"], 0.0), 1.0)
+    assert times == pytest.approx({"ane-shared": 21 / 23, "ane-input": 18.5 / 23, "ane-all": 15 / 23})
+
+
+def test_a_slow_neural_engine_or_a_slow_gpu_takes_the_gain_away():
+    assert ane.calculate(GPU, dict.fromkeys(GPU["projections"], 13.0), 1.0)["ane-shared"] > 1
+    assert ane.calculate(GPU, dict.fromkeys(GPU["projections"], 2.0), 3.0)["ane-shared"] > 1
 
 
 def test_every_writing_arm_has_the_same_restore_points_and_no_seed():

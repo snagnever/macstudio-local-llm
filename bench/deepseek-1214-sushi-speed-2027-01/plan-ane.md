@@ -86,6 +86,11 @@ As etapas 1 e 2 custam 1 hora de rig e não mudam o Sushi. Só a etapa 2 pode en
   - o tempo calculado com estas medidas é **menor que 1x** em pelo menos uma hipótese, já com a espera de cada entrega;
   - o erro relativo de cada conta é ≤ **1%**, com pesos reais de 3 camadas, contra o cálculo em 32 bits.
 - **Cálculo:** maior valor entre o tempo que fica na GPU, com a lentidão medida, e o tempo do Neural Engine. Soma a espera de cada entrega.
+  [scripts/ane_calc.py](scripts/ane_calc.py) o aplica, e foi escrito antes dos resultados da etapa 1 e da etapa 2:
+  - a lentidão é a leitura com o Neural Engine dividida pela leitura sem ele, e vale só enquanto os dois trabalham;
+  - cada entrega espera 0,17 ms, o maior valor que o Splash registra para um buffer da GPU que espera a CPU;
+  - na hipótese 3, a saída da atenção do último bloco de cada camada não tem outra atenção ao lado. Ela soma um quarto do tempo dessas contas;
+  - a hipótese 4 só é calculada se a 2 ou a 3 falhar.
 - **Uma hipótese com tempo calculado de 1x ou mais não roda.** Se todas ficam assim, o plano termina, e nenhum código entra no Sushi.
 
 ### Etapa 3: as hipóteses no Sushi
