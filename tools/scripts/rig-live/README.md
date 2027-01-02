@@ -42,15 +42,19 @@ opened there shows a warning and does not animate, but the browser still draws i
   the answer or the test. During the pause the band says "Paused", the phase has the sign of a pause, and the test that waits is not a failed test.
   "Pauses for a Person" lists all of them, with the time of the request, the start and how long each one took. It is in the recordings too. A queue with tools from
   before 2026-12-31 shows the request and the pause, and has no list.
-- **The agent that runs the campaign** has a pill at the bottom of the screen, with its logo and its name. It shows the notes that the agent writes with
-  [`rig note`](../../../docs/rig-operations.md#the-notes-of-the-agent). With no note, there is no pill.
-  - **A new note** comes in about 1 second. The pill calls, opens and shows the words one by one. It closes after 20 s, and it stays open while the pointer or the
-    keyboard is on it. When two notes come together, it shows only the last one, and the history has both.
-  - **A click** opens the last note, and "History" opens all of them. "Notes from Claude", a closed part of the page, has the same list.
-  - **With no activity** the pill closes to the logo: after 8 s, or at once when the last note is older than 10 minutes.
-  - **The page knows the agent only by its notes.** It does not say that the agent works now: the time is the time of the last note.
-  - **After the end of the campaign and in a recording** there is no pill. The list stays on the page, with all the notes of the campaign.
-  - **The name is the program that the agent runs in,** not its model. Claude, Codex, Qwen and OpenCode have a logo. Another name has a robot. To add an agent, add
+- **The agent that runs the campaign** has a face in the right corner of the screen: a Mac Studio, the same one for every agent. It shows the notes that the
+  agent writes with [`rig note`](../../../docs/rig-operations.md#the-notes-of-the-agent). With no note, there is no face. On a screen below 1,100 px the face is in the left
+  corner, because the button "Contents" is at the right.
+  - **A new note** opens a balloon beside the face: three dots, and then the words one by one. It closes after 20 s, and it stays open while the pointer or the
+    keyboard is on it. When two notes come together, it shows only the last one. A note older than 10 minutes opens no balloon.
+  - **A number on the face** counts the notes that came since the page opened and that the person did not open.
+  - **A click on the face** opens all the notes: the last one in large letters, and the older ones in balloons below it. The same button, the cross and Escape
+    close them. On a phone they are a sheet over the page. "Notes from Claude", a closed part of the page, has the same notes with the phase of each one.
+  - **Indigo and "Live"** say that the note is less than 60 s old. An older balloon has only a tint.
+  - **The page knows the agent only by its notes.** It does not say that the agent works now: the time is the time of the last note. The green light is a part of
+    the drawing of the Mac Studio, and it pulses only while a note comes in.
+  - **After the end of the campaign and in a recording** there is no face. The list stays on the page, with all the notes of the campaign.
+  - **The label is the program that the agent runs in,** not its model. Claude, Codex, Qwen and OpenCode have a logo. Another name is only text. To add an agent, add
     its variable to `AGENTS` in `rig.py`, and its logo and its name to `agent.js`. The logos are trademarks of their companies, only to say who writes.
   - **A visitor with a link reads the notes too.**
 - **The three charts** are what matters most for a model: the reading speed, the writing speed and the memory in use. They do not depend on the sensors.
@@ -641,7 +645,7 @@ speed.
 | `profile.js` | shows the runs of `decode-profile`: what a writing step is, a dot for each one, and what the numbers do not say |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
 | `guide.js` | finds the place on the page that a note of the agent points at (`rig note --at`) |
-| `agent.js` | shows the agent that runs the campaign: the pill, the note that comes in and the list of its notes |
+| `agent.js` | shows the agent that runs the campaign: the face, the note that comes in and all its notes |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
 | `atkinson-next.woff2` | Atkinson Hyperlegible Next, all weights: the words of the page. 48 KB. SHA-256 `6462d06f6f73d6fa7cef0e0a1cfef88c4028bdb67676723bf475c3465581ba76` |
