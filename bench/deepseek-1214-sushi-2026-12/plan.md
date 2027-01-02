@@ -191,6 +191,10 @@ Os limites de velocidade são uma escolha para uso sob demanda. Eles não vêm d
 - O hold passa para ela só quando o desenho estiver aprovado e a sessão dela estiver pronta. Se a regra da etapa 4 falhar, esta campanha ainda para e pergunta.
 - O Docker fica com o limite de 26 GiB até o fim da etapa 7, para que as medidas de memória se comparem.
 
+**2027-01-02, correção de um erro do script (etapa 5):** a fila 5 parou em 40 s, com saída 64, antes de qualquer pergunta. O `bench2.py --resume` recusa uma pasta que
+começou com outro conjunto de questões. Os outros 20 problemas agora têm um teste próprio, `lcb-last20`, com a sua pasta, e o `decide.py final` junta os dois arquivos.
+Nenhuma configuração, limite ou regra mudou.
+
 ## Execução
 
 Estado do rig em 31/12 ([nota](../../research/rig-stack-updates-20261231.md#pendências-da-campanha-do-deepseek-1214)): macOS 26.7.5 (o Sushi pede 26.2), `iogpu.wired_limit_mb` em 0 depois do reinício de 26/12, `sushi` não instalado. O disco tinha 1,0 TB livre em 26/12: medir de novo.

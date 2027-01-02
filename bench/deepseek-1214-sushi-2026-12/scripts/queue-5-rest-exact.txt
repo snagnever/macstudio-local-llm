@@ -1,4 +1,4 @@
 # Only when decide.py first5 passes. Then: decide.py final.
 #: rest | Very hard code, the other 20 problems
 #: rest exact | DeepSeek, exact experts
-rest exact bash scripts/run-arm.sh exact lcb-25
+rest exact bash scripts/run-arm.sh exact lcb-last20

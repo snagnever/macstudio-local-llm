@@ -117,6 +117,20 @@ def test_final(right, step):
     assert result["next step"].startswith(step) and result["against"]["driver"]["lost"] == 0
 
 
+def test_final_reads_the_two_parts(monkeypatch, tmp_path):
+    monkeypatch.setattr(decide, "RESULTS", tmp_path)
+    monkeypatch.setattr(decide, "LOGS", tmp_path)
+    monkeypatch.setattr(decide, "chosen", lambda: "bias")
+    ids = [row["lcb_question_id"] for row in decide.read(decide.STRESS / "flashnext-lcb-25-r1.jsonl")]
+    for name, numbers in (("lcb-first5", range(1, 6)), ("lcb-last20", range(6, 26))):
+        rows = [{"benchmark": "livecodebench", "question_num": n, "lcb_question_id": ids[n - 1], "correct": n != 7} for n in numbers]
+        (tmp_path / f"bias-{name}.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+        text = [{"question": n, "kind": "think", "value": "again and again " * 40 if n == 9 else "short"} for n in numbers]
+        (tmp_path / f"bias-{name}-text.jsonl").write_text("".join(json.dumps(row) + "\n" for row in text))
+    result = decide.stage_final()
+    assert (result["right"], result["loops"]) == (24, [9])
+
+
 def test_the_stored_baselines_are_complete():
     for name, right in (("nemochonk", 22), ("flashnext", 20), ("qwen4", 11)):
         rows = decide.read(decide.STRESS / f"{name}-lcb-25-r1.jsonl")
@@ -135,11 +149,18 @@ def plan(arm, test):
     return done.stdout
 
 
-@pytest.mark.parametrize("test", ["smoke", "speed-131072-1", "tool-eval-2", "tool-loop", "lcb-first5", "lcb-25", "lcb-100", "tbench-5"])
+@pytest.mark.parametrize("test", ["smoke", "speed-131072-1", "tool-eval-2", "tool-loop", "lcb-first5", "lcb-last20", "lcb-100", "tbench-5"])
 def test_the_arms_differ_only_in_the_bias(test):
     exact, bias = plan("exact", test), plan("bias", test)
     assert json.loads(exact) and "0.35" not in exact
     assert exact.replace("exact-", "bias-").replace('"off"', '"0.35"').replace("--expert-cache-bias off", "--expert-cache-bias 0.35") == bias
+
+
+def test_the_two_parts_of_the_hard_problems_do_not_share_a_folder():
+    """bench2.py --resume refuses a folder that has another set of questions (exit 64)."""
+    first, last = (json.dumps(json.loads(plan("bias", test))) for test in ("lcb-first5", "lcb-last20"))
+    assert "--only 1,2,3,4,5 " in first and f"--only {','.join(map(str, range(6, 26)))} " in last
+    assert "-lcb-answers" in first and "-lcb-answers" not in last and "-lcb-last20-answers" in last
 
 
 @pytest.mark.parametrize("args", [("exact",), ("other", "smoke"), ("exact", "speed-64000-1"), ("exact", "other")])

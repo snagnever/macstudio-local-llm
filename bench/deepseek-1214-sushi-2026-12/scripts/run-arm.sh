@@ -8,7 +8,7 @@
 #   tool-eval-<n>      112 scenarios of tool-eval-bench, round <n>. The seed is 41 + n
 #   tool-loop          20 sessions of 4 tool calls
 #   lcb-first5         the first block of lcb-hard-extra-25
-#   lcb-25             the whole list. It goes on in the folder of lcb-first5, so it asks only the other 20
+#   lcb-last20         the other 20 problems of that list, in a folder of their own: bench2.py --resume refuses another set of questions
 #   lcb-100            the standard list lcb-hard-100, in a folder of its own
 #   tbench-5           keep the server for 5 tasks of Terminal-Bench 2.1, until tbench-client.sh on the MacBook sends the records
 # The settings and the source of each one are in plan.md. Text only, one request at a time, port 8591 on 127.0.0.1.
@@ -62,7 +62,7 @@ case "$TEST" in
     RUN+=' --timeout 7200 --dir "$LOGS/$NAME" --out "$OUT" -- --hardmode' ;;
   tool-loop) MORE=(--parts 20); RUN='rc=0; '"$(sessions 20)"'exit $rc' ;;
   lcb-first5) MORE=(--live-text); RUN="$(lcb lcb-hard-extra-25 lcb-answers '--only 1,2,3,4,5')" ;;
-  lcb-25)     MORE=(--live-text); RUN="$(lcb lcb-hard-extra-25 lcb-answers)" ;;
+  lcb-last20) MORE=(--live-text); RUN="$(lcb lcb-hard-extra-25 lcb-last20-answers "--only $(seq -s, 6 25 | sed 's/,$//')")" ;;
   lcb-100)    MORE=(--live-text); RUN="$(lcb lcb-hard-100 lcb100-answers)" ;;
   tbench-5) RUN='F="$LOGS/$NAME-client.jsonl"; rm -f "$F"; for i in $(seq 360); do [ -s "$F" ] && exec cp "$F" "$OUT"; sleep 30; done; exit 75' ;;
   *) usage ;;

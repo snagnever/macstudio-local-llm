@@ -200,10 +200,11 @@ def stage_first5() -> dict:
 
 def stage_final() -> dict:
     arm = chosen()
-    written = {key: text for test in ("lcb-first5", "lcb-25") for key, text in texts(read(LOGS / f"{arm}-{test}-text.jsonl")).items()}
-    result = final(read(RESULTS / f"{arm}-lcb-25.jsonl"),
+    parts = ("lcb-first5", "lcb-last20")  # each answer is in one file only, or its tokens count twice
+    written = {key: text for test in parts for key, text in texts(read(LOGS / f"{arm}-{test}-text.jsonl")).items()}
+    result = final([row for test in parts for row in read(RESULTS / f"{arm}-{test}.jsonl")],
                    {name: read(STRESS / f"{name}-lcb-25-r1.jsonl") for name in ("nemochonk", "flashnext", "qwen4")}, written)
-    return {**result, "read by hand, cut by Sushi": {test: cuts(LOGS / f"{arm}-{test}-server.log") for test in ("lcb-first5", "lcb-25")}}
+    return {**result, "read by hand, cut by Sushi": {test: cuts(LOGS / f"{arm}-{test}-server.log") for test in parts}}
 
 
 STAGES = {"smoke": lambda: smoke(read(RESULTS / "exact-smoke.jsonl"), run_of("exact-smoke")),

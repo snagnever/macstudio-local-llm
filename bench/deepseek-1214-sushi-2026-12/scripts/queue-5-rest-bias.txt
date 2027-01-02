@@ -1,4 +1,4 @@
 # Only when decide.py first5 passes. Then: decide.py final.
 #: rest | Very hard code, the other 20 problems
 #: rest bias | DeepSeek, cache bias 0.35
-rest bias bash scripts/run-arm.sh bias lcb-25
+rest bias bash scripts/run-arm.sh bias lcb-last20
