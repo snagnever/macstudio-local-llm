@@ -611,6 +611,40 @@ canvas{display:block; width:100%}
 #steps .found{margin:20px 0 0; font-size:1.02rem; font-weight:650} #steps .found.over{color:var(--fail)}
 @media (max-width:760px){.moves{--lane:repeat(3,minmax(0,1fr))} .moves .lane>:nth-child(n+3){white-space:normal}}
 
+/* A scenario with tools (scene.js). The path, the details and the conversation have a fixed height and scroll inside, so the page below them stays
+   in its place when another scenario comes. */
+#scene{--path:16.5rem; --more:10.5rem} #scene-now{min-height:1.5em; margin:0 0 14px; line-height:1.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink-2)}
+.scene-top{display:flex; align-items:center; gap:8px} .scene-top h2{flex:1; display:flex; align-items:center; gap:9px; min-width:0; margin:0} .scene-top h2>span:nth-child(2){min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.scene-top em{flex:none; font-style:normal; font-size:.9rem; font-weight:600; color:var(--fail)} .scene-top em.right{color:var(--ok)}
+.scene-top button{flex:none; font:inherit; font-size:.84rem; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:3px 11px; min-height:32px; cursor:pointer} .scene-top button[aria-pressed=true]{background:var(--ink); border-color:var(--ink); color:var(--plane)}
+.badge{flex:none; display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--fail); color:var(--plane)} .badge.right{background:var(--ok)} .badge.half{background:linear-gradient(to right,var(--fail) 50%,transparent 50%); box-shadow:inset 0 0 0 1.5px var(--fail)}
+.badge svg{width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:2.8; stroke-linecap:round; stroke-linejoin:round}
+.part.tool{display:inline-block; width:11px; height:11px; border:1.5px solid var(--ink); border-radius:3px; background:none} #scene-cost{margin:2px 0 8px} #scene-cost b{font-weight:500; color:var(--ink)} #scene-cost .part.think{width:20px; height:4px; border:0; border-radius:2px; background:var(--think)}
+#scene-path,#scene-more,.talk-box{overflow-y:auto} #scene-path{height:var(--path); padding:2px} #scene-more{height:var(--more); margin-top:10px} #scene-talk{height:calc(var(--path) + var(--more) + 10px)} .question .talk-box{max-height:30rem; margin-top:16px}
+:is(#scene-path,#scene-talk).below{-webkit-mask-image:linear-gradient(#000 calc(100% - 2.6em),transparent); mask-image:linear-gradient(#000 calc(100% - 2.6em),transparent)}
+#scene-more:not([hidden]){display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); align-content:start; gap:12px 34px; padding:12px 18px; border-radius:12px; background:color-mix(in srgb,var(--ink) 4%,var(--plane)); font-size:.88rem} #scene-more.below{box-shadow:inset 0 -18px 14px -14px color-mix(in srgb,var(--ink) 22%,transparent)}
+:is(#scene-more,.ended-as,.dialog) h3{margin:0 0 3px; font-size:.84rem; font-weight:500; color:var(--ink-2)} :is(#scene-more,.ended-as,.dialog) :is(p,ul,ol){margin:0 0 6px; white-space:pre-wrap; overflow-wrap:anywhere} :is(#scene-more,.dialog) :is(ul:not(.aims,.tool-names),ol:not(.turns)){padding-left:1.4em}
+:is(#scene-more,.dialog) :is(pre,code){font:.8rem/1.5 var(--model); white-space:pre-wrap; overflow-wrap:anywhere} #scene-more pre{margin:0} .dialog pre{margin:0; padding:8px 12px; border-radius:8px; background:color-mix(in srgb,var(--ink) 5%,var(--plane))} .dialog pre.error{background:color-mix(in srgb,var(--fail) 9%,var(--plane))}
+:is(#scene-more,.dialog) .notes-of{font:.8rem/1.6 var(--model); color:var(--ink-2)}
+:is(#scene-more,.ended-as,.dialog) :is(.aims,.tool-names,.turns),.turns,.walk{list-style:none; padding:0; margin:0} .aims li{display:grid; grid-template-columns:16px minmax(0,1fr); gap:8px; padding:2px 0; margin:0} .aims svg{width:14px; height:14px; margin-top:4px; color:var(--ok); fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round} .aims .no{font-weight:600} .aims .no svg{color:var(--fail)}
+.walk{display:flex; flex-wrap:wrap; align-items:flex-start; row-gap:16px} .walk>li{display:flex; align-items:flex-start; max-width:100%} .stops{display:grid; gap:6px; min-width:0}
+.leg{position:relative; flex:none; height:38px; margin-inline:7px} .leg i{position:absolute; left:0; top:17px; width:100%; height:4px; border-radius:2px; background:var(--think)} .leg.none i{top:18px; height:1.5px; background:var(--station)} .leg small{position:absolute; left:50%; top:22px; transform:translateX(-50%); font-size:.75rem; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums}
+.stop{display:block; width:max-content; max-width:min(240px,calc(100vw - 164px)); min-height:38px; padding:7px 11px; border:1px solid transparent; border-radius:9px; background:var(--surface); color:var(--ink); font:inherit; font-size:.84rem; line-height:1.4; text-align:left; cursor:pointer}
+.stop b{display:flex; align-items:center; gap:7px; font-weight:600} .stop>span:not(.badge){display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; color:var(--ink-2); overflow-wrap:anywhere}
+.stop.call{border-color:color-mix(in srgb,var(--ink) 40%,transparent)} .stop.call :is(b,span){display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap} .stop.call b{font:600 .8rem/1.5 var(--model)} .stop.call>span{font:.76rem/1.5 var(--model)} .stop .back{margin-top:3px; padding-top:3px; border-top:1px solid var(--line)} .stop.bad{border-color:var(--fail)} .stop.bad .back{color:var(--fail)}
+.stop.person{background:color-mix(in srgb,var(--read) 11%,var(--surface))} .stop.answer{background:color-mix(in srgb,var(--write) 11%,var(--surface))} .stop.final{display:flex; align-items:center; gap:8px; background:none}
+.stop:hover{border-color:var(--ink-2)} .stop[aria-pressed=true]{border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink)}
+.dialog{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:18px 36px; font-size:.92rem} .asked-of{display:grid; gap:14px; align-content:start}
+.tool-names{display:flex; flex-wrap:wrap; gap:5px} .tool-names li{margin:0; padding:1px 8px; border:1px solid var(--line); border-radius:6px; font:.76rem/1.6 var(--model); color:var(--muted); overflow-wrap:anywhere} .tool-names .used{border-color:var(--ink); color:var(--ink); font-weight:600}
+.turns{display:grid; gap:12px; align-content:start} .turns>li{display:grid; grid-template-columns:20px minmax(0,1fr); gap:0 10px; margin:0} .turns>li>.part{margin-top:6px} .turns .by{margin:0; font-size:.8rem; color:var(--muted)} .turns .call{font:.84rem/1.6 var(--model)}
+.ended-as{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:12px 34px}
+.scene-so-far{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 16px} #scene-one:not([hidden])+.scene-so-far{margin-top:22px} .scene-so-far span{font-size:.88rem; color:var(--muted); font-variant-numeric:tabular-nums}
+#scene-skills{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr)); gap:12px 30px; margin-top:10px} .skill.wide{grid-column:1/-1} .skill header{display:flex; justify-content:space-between; gap:10px; font-size:.84rem} .skill header b{font-weight:500} .skill header span{color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums} .skill.bad header span{color:var(--fail); font-weight:600}
+.spots{display:flex; flex-wrap:wrap; gap:3px; margin-top:4px} .spots button{flex:1 1 15px; max-width:40px; height:16px; padding:0; border:0; border-radius:2px; background:var(--station); cursor:pointer} .wide .spots button{max-width:none} .spots button:hover:enabled,.spots .open{outline:2px solid var(--ink); outline-offset:1px}
+.spots .wrong,.scene-key .wrong{background:var(--fail)} .spots .half,.scene-key .half{background:linear-gradient(to top,var(--fail) 50%,var(--station) 50%)} .spots .failed{background:none; box-shadow:inset 0 0 0 1px var(--muted)} .spots .wait{background:color-mix(in srgb,var(--empty) 55%,transparent); cursor:default} .spots .now{background:var(--ink); animation:waits 1.6s ease-in-out infinite} body.local .spots .now{animation:none}
+.scene-key{margin-top:12px; padding:0} .scene-key i{width:14px; height:12px; border-radius:2px; background:var(--station)}
+@media (max-width:760px){#scene{--path:22rem; --more:13rem} .scene-top{flex-wrap:wrap} .scene-top h2{flex:1 1 100%} #scene-cost{display:grid; grid-template-columns:max-content minmax(0,1fr); margin:8px 0 10px} #scene-cost>span{white-space:nowrap} .scene-so-far :is(h2,span){flex:1 0 100%} .dialog{grid-template-columns:minmax(0,1fr)}}
+
 .charts{display:grid; grid-template-columns:repeat(3,1fr); gap:28px}
 /* The title and the value have the same height with any value: a change of height moves the chart away from the pointer. A narrow chart has them in two lines. */
 .chart{container-type:inline-size} .chart h2{display:flex; justify-content:space-between; gap:10px; align-items:baseline; white-space:nowrap}
@@ -853,6 +887,19 @@ body.local *,body.local *::before,body.local *::after{transition:none!important;
         <span class="unseen" id="verdict-said" aria-live="polite"></span>
       </aside>
     </section>
+    <section id="scene" aria-label="The scenarios of this test" hidden>
+      <p id="scene-now"></p>
+      <div id="scene-one" hidden>
+        <div class="scene-top"><h2 id="scene-name"></h2><button id="scene-view" type="button" hidden></button><button id="scene-hold" type="button" aria-pressed="false">Pause to read</button></div>
+        <div class="stages" id="scene-cost"></div>
+        <div id="scene-path" tabindex="0" role="region" aria-label="The steps of the scenario"></div>
+        <div id="scene-more" tabindex="0" role="region" aria-label="The details of a step"></div>
+        <div id="scene-talk" class="talk-box" tabindex="0" role="region" aria-label="The conversation" hidden></div>
+      </div>
+      <header class="scene-so-far"><h2>Scenarios so far</h2><span id="scene-score"></span></header>
+      <div id="scene-skills"></div>
+      <ul class="key scene-key"><li><i></i>Right</li><li><i class="half"></i>Right in part: half of the points</li><li><i class="wrong"></i>Wrong</li></ul>
+    </section>
     <section id="steps" aria-label="Time of one writing step" hidden></section>
     <section class="charts" id="charts" aria-label="Speed and memory of this step" hidden></section>
     <section id="mac" hidden></section>
@@ -866,7 +913,7 @@ body.local *,body.local *::before,body.local *::after{transition:none!important;
     </div>
     <section id="result" hidden></section>
     <section id="test" hidden>
-      <h2>Questions of this test</h2>
+      <h2 id="test-title">Questions of this test</h2>
       <p class="sub" id="score"></p>
       <div class="filter" role="group" aria-label="Questions to show"><button id="all"></button><button id="wrong"></button></div>
       <div id="questions"></div>
@@ -953,6 +1000,7 @@ body.local *,body.local *::before,body.local *::after{transition:none!important;
 <script src="/replay.js"></script>
 <script src="/pause.js"></script>
 <script src="/check.js"></script>
+<script src="/scene.js"></script>
 <script src="/cost.js"></script>
 <script src="/speed.js"></script>
 <script src="/profile.js"></script>
@@ -1059,12 +1107,12 @@ function testAt(t) {
   const step = store.data?.step, all = (step?.records ?? []).filter(r => r.kind === 'question' || r.kind === 'case');
   if (!all.length && !step?.questions.length) return null;
   const rows = all.filter(r => (!clock.replay || r.t == null || r.t <= t) && !verdict.hides(r.question)), unit = all[0]?.kind === 'case' ? 'scenario' : 'question';
-  const none = rows.filter(r => r.failed || r.empty).length, count = value => rows.filter(r => !r.failed && !r.empty && (r.correct ?? null) === value).length;
+  const part = rows.filter(r => r.partial && !r.failed).length, none = rows.filter(r => r.failed || r.empty).length, count = value => rows.filter(r => !r.failed && !r.empty && (r.correct ?? null) === value).length;
   const of = step.questions.length || all.at(-1).of || (step.ended == null ? null : all.length);
-  return {rows, unit, done: rows.length, of, right: count(true), wrong: count(false), none, open: count(null),
+  return {rows, unit, done: rows.length, of, right: count(true), wrong: count(false), part, none, open: count(null),
     text: `${fmt(rows.length)}${of ? ` of ${fmt(of)}` : ''} ${unit}${(of ?? rows.length) === 1 ? '' : 's'} ${unit === 'question' ? 'answered' : 'done'}`};
 }
-const countsOf = test => `${fmt(test.right)} right, ${fmt(test.wrong)} wrong${test.none ? `, ${fmt(test.none)} with no answer` : ''}${test.open ? `, ${fmt(test.open)} not graded` : ''}`;
+const countsOf = test => `${fmt(test.right)} right, ${fmt(test.wrong)} wrong${test.part ? ` (${fmt(test.part)} right in part)` : ''}${test.none ? `, ${fmt(test.none)} with no answer` : ''}${test.open ? `, ${fmt(test.open)} not graded` : ''}`;
 const ungraded = test => test.open && !test.right && !test.wrong ? `${fmt(test.open)} not graded` : null;  // a test with no grade has no right answer to count
 
 /* The words at the top. */
@@ -1098,8 +1146,9 @@ function words(t, lanes) {
     if (talk.now) [title, since] = [verdict.title ?? asking(talk.now), null];
   } else if (talk.now && situation?.key !== 'no_data') [title, detail, since] = [verdict.title ?? asking(talk.now), '', null];
   else if (clock.replay) [title, detail, since] = ['Recording of the step', 'This engine reports no live progress.', null];
+  const scenario = scene.now(), parts = [];  // its name is in #scene-now, which has always one line
+  if (scenario) [title, detail, since] = [`Working on scenario ${scenario.question}`, '', null];
   title = rest.title() ?? title;
-  const parts = [];
   const current = clock.replay || (step && store.data.campaign?.current === step.id), test = current && testAt(t);
   let {who, where} = step && current ? placeOfStep(store.data.campaign, step) : {};
   if (current && step?.model && (step.model.known || !who)) {  // the server says the model, and the title of the step can have more words
@@ -1107,7 +1156,7 @@ function words(t, lanes) {
     [who, where] = [step.model.name, [where, ...more].filter(Boolean).join(', ')];
   }
   if (wide.matches && route.view !== 'cards') where = where?.replace(/, \d+ (problems|scenarios)\b/, '');  // the phases are above and say it
-  if (who && /^(Reading|Thinking|Writing)/.test(title)) title = `${who} is ${title[0].toLowerCase()}${title.slice(1)}${/question \d+$/.test(title) && test?.of ? ` of ${fmt(test.of)}` : ''}`;
+  if (who && /^(Reading|Thinking|Writing|Working)/.test(title)) title = `${who} is ${title[0].toLowerCase()}${title.slice(1)}${/(question|scenario) \d+$/.test(title) && test?.of ? ` of ${fmt(test.of)}` : ''}`;
   else if (who && situation?.key === 'load' && !clock.replay) title = `Loading ${who}`;
   else if (who && title === IDLE) title = `${who} has no large request now`;  // the gap between two requests is short: the model stays in its place
   else if (who) parts.push(`${who}.`);
@@ -1118,7 +1167,7 @@ function words(t, lanes) {
   }
   const {campaign} = store.data, coming = !clock.replay && campaign?.live && situation?.key === 'checking' && campaign.steps.find(s => s.status === 'pending');
   if (coming) parts.push(`Next: ${nameOf(campaign, coming).full}.`);
-  if (test && !(wide.matches && route.view !== 'cards')) parts.push(verdict.counts ? `${test.text}.` : `${test.text}, ${ungraded(test) ?? `${fmt(test.right)} right`}.`);
+  if (test && !(wide.matches && route.view !== 'cards')) parts.push(verdict.counts || !$('scene').hidden ? `${test.text}.` : `${test.text}, ${ungraded(test) ?? `${fmt(test.right)} right`}.`);
   if (situation?.until && !clock.replay && situation.until > now) parts.push(`At least ${span(situation.until - now)} more.`);
   else if (since != null) parts.push(situation && ['stopped', 'dead', 'done'].includes(situation.key) && !clock.replay ? `Since ${day(since)}.` : `${upper(span(now - since))} in this state.`);
   if (detail) parts.push(detail);
@@ -2011,7 +2060,7 @@ function profileTable(runs) {
     })))));
 }
 function drawTables(t) {
-  const {records, other_records} = store.data.step, shown = records.filter(r => r.kind !== 'question').filter(r => !clock.replay || r.t == null || r.t <= t).reverse();
+  const {records, other_records} = store.data.step, shown = records.filter(r => r.kind !== 'question' && !(r.kind === 'case' && r.question != null)).filter(r => !clock.replay || r.t == null || r.t <= t).reverse();
   $('tables').replaceChildren(...Object.entries(TABLES).filter(([kind]) => shown.some(r => r.kind === kind)).map(([kind, columns]) =>
     el('table', {}, el('thead', {}, el('tr', {}, ...columns.map(c => el('th', {}, c[0])))),
       el('tbody', {}, ...shown.filter(r => r.kind === kind).map(r => el('tr', {}, ...columns.map(c => {
@@ -2038,6 +2087,7 @@ function questionRow(number) {
 async function openQuestion(row) {
   if (!row.node.open || row.seen === row.result) return;
   const answered = row.seen = row.result, key = rows.key, [campaign, step] = key;
+  if (rows.unit === 'scenario' && !answered) return row.body.replaceChildren(el('p', {class: 'facts'}, 'The texts of this scenario come when it ends.'));
   const failed = () => { row.seen = undefined; row.body.replaceChildren(el('p', {}, 'The text did not load. Close the question and open it again.')); };
   let data;
   try {
@@ -2047,7 +2097,7 @@ async function openQuestion(row) {
   if (rows.key !== key || row.seen !== answered) return;  // another step, or the answer came in the meantime
   if (!data) return failed();
   row.data = data;
-  showTexts(row);
+  if (data.scenario) row.body.replaceChildren(...scene.block(data.scenario)); else showTexts(row);
 }
 const trimmed = (text, code) => code ? text?.trimEnd().replace(/^### Question:\s*/, '').replace(/### Answer: \(use the provided format with backticks\)$/, '') : text;
 function questionNodes(text, code) {  // the question of the live text
@@ -2101,13 +2151,15 @@ function place(root, nodes) {  // to move a node takes the focus away
 }
 function drawQuestions(t) {
   const test = testAt(t), {campaign, situation, step} = store.data;
-  $('test').hidden = test?.unit !== 'question';
+  $('test').hidden = !test || (test.unit === 'scenario' && !step.skills?.length);  // another test with tasks has only its table
   if ($('test').hidden) return;
   text($('score'), `${test.text}: ${countsOf(test)}.`);
   if (rows.key?.join() !== [campaign.id, step.id, step.started].join()) Object.assign(rows, {key: [campaign.id, step.id, step.started], nodes: new Map()});
   rows.test = test.rows.at(-1)?.test ?? null;
-  const known = new Map(step.questions.map(q => [q.question, q])), done = new Map(test.rows.map(r => [r.question, r]));
-  const numbers = known.size ? [...known.keys()] : Array.from({length: test.of ?? 0}, (_, i) => i + 1);
+  const unit = rows.unit = test.unit, scenario = unit === 'scenario' ? scene.now() : null;
+  text($('test-title'), `${upper(unit)}s of this test`);
+  const known = new Map(unit === 'scenario' ? [...test.rows, ...scenario ? [scenario] : []].map(r => [r.question, {name: r.name, detail: r.skill}]) : step.questions.map(q => [q.question, q])), done = new Map(test.rows.map(r => [r.question, r]));
+  const numbers = unit === 'scenario' ? step.skills.flatMap(([, own]) => own).sort((a, b) => a - b) : known.size ? [...known.keys()] : Array.from({length: test.of ?? 0}, (_, i) => i + 1);
   const left = numbers.filter(n => !done.has(n));
   const goes = clock.replay ? t < clock.end : step.ended == null && campaign.live && campaign.current === step.id;
   const writes = goes && (clock.replay || ['measure', 'no_engine'].includes(situation?.key));
@@ -2116,8 +2168,8 @@ function drawQuestions(t) {
     if (!rows.nodes.has(number)) rows.nodes.set(number, questionRow(number));
     const row = rows.nodes.get(number), r = done.get(number) ?? null, now = writes && number === first[0], q = known.get(number);
     const state = r ? r.failed || r.empty ? 'failed' : r.correct == null ? 'open' : r.correct ? 'right' : 'wrong' : now ? 'now' : 'wait';
-    const said = {failed: r?.empty ? 'No answer' : 'Failed', open: 'Not graded', right: 'Right', wrong: 'Wrong', now: 'Answering now'}[state] ?? (first.includes(number) ? 'Next' : goes ? 'Waiting' : 'No answer');
-    const iconSays = state === 'right' || state === 'wrong', cost = [iconSays ? '' : said, r?.cut ? 'cut at the limit' : '', r?.output == null ? '' : `${fmt(r.output)} tokens`, r?.time_s == null ? '' : span(r.time_s)];
+    const said = {failed: r?.empty ? 'No answer' : 'Failed', open: 'Not graded', right: 'Right', wrong: 'Wrong', now: unit === 'scenario' ? 'Running now' : 'Answering now'}[state] ?? (first.includes(number) ? 'Next' : goes ? 'Waiting' : 'No answer');
+    const iconSays = state === 'right' || state === 'wrong', cost = [iconSays ? '' : said, r?.cut ? 'cut at the limit' : '', r?.partial ? 'right in part' : '', r?.calls == null ? '' : `${fmt(r.calls)} call${r.calls === 1 ? '' : 's'}`, r?.output == null ? '' : `${fmt(r.output)} tokens`, r?.time_s == null ? '' : span(r.time_s)];
     if (row.state !== said) {
       row.state = said;
       row.parts[1].setAttribute('title', said);
@@ -2143,18 +2195,18 @@ function drawQuestions(t) {
   const all = $('questions').children.length, key = `${campaign.id}/${step.id}`;  // a click on the button is for one test
   $('questions').classList.toggle('few', rows.every !== key);
   $('every').hidden = rows.every === key || all <= 10;
-  text($('every'), `Show all ${fmt(all)} questions`);
+  text($('every'), `Show all ${fmt(all)} ${unit}s`);
   $('every').onclick = () => { rows.every = key; draw(true); };
   $('nowrong').hidden = !rows.wrong || wrong.length > 0;
   $('rest').hidden = rows.wrong || !rest.length;
   const one = rest.length === 1;
-  text($('more'), `${fmt(rest.length)} ${goes ? 'more ' : ''}question${one ? '' : 's'} ${goes ? one ? 'waits' : 'wait' : one ? 'has no answer' : 'have no answer'}`);
+  text($('more'), `${fmt(rest.length)} ${goes ? 'more ' : ''}${unit}${one ? '' : 's'} ${goes ? one ? 'waits' : 'wait' : one ? 'has no answer' : 'have no answer'}`);
 }
 
 for (const [id, only] of [['all', false], ['wrong', true]]) $(id).onclick = () => { rows.wrong = only; draw(true); };
 
 /* The contents. The address has the state of the page after #, so a click moves the page and does not change the address. */
-const wide = matchMedia('(min-width:1100px)'), PARTS = {pause: 'Pause', engine: 'Live', steps: 'Writing steps', charts: 'Speed', mac: 'The Mac now', track: 'Phases', result: 'Result', test: 'Questions', measured: 'Measurements', recordings: 'Recordings', 'agent-notes': 'Agent Notes', pauses: 'Pauses', tech: 'Technical Details', others: 'Other Campaigns'};
+const wide = matchMedia('(min-width:1100px)'), PARTS = {pause: 'Pause', engine: 'Live', scene: 'Last scenario', steps: 'Writing steps', charts: 'Speed', mac: 'The Mac now', track: 'Phases', result: 'Result', test: 'Questions', measured: 'Measurements', recordings: 'Recordings', 'agent-notes': 'Agent Notes', pauses: 'Pauses', tech: 'Technical Details', others: 'Other Campaigns'};
 let aim = null;  // the part that the person chose: the page can be too short to put it at the top
 const showContents = on => { $('toc').classList.toggle('shown', on); $('toc-open').setAttribute('aria-expanded', on); };
 const contents = Object.entries(PARTS).map(([id, name]) => {
@@ -2175,8 +2227,9 @@ function drawContents(t) {
   const {campaign, step} = store.data, test = testAt(t), phases = campaign ? phasesOf(campaign) : [], done = doneOf(phases);
   const speed = step && charts[1].rows(step).findLast(p => p[0] <= t && p[1] != null)?.[1], n = campaign ? recordingsOf(campaign, campaign.steps).length : 0;
   const values = {engine: !test?.of ? '' : test.done >= test.of ? `${fmt(test.of)} ${test.unit}${test.of === 1 ? '' : 's'}` : `${upper(test.unit)} ${fmt(Math.min(test.done + 1, test.of))} of ${fmt(test.of)}`, charts: speed == null ? '' : `${fmt(speed)} tokens/s`, track: `${done} of ${phases.length} done`, result: campaign?.closed ? 'Final' : 'Partial',
-    test: test ? ungraded(test) ?? `${fmt(test.right)} right, ${fmt(test.wrong)} wrong` : '', recordings: n ? `${fmt(n)} to watch` : '', 'agent-notes': $('agent-notes-brief').textContent};
+    scene: scene.last, test: test ? ungraded(test) ?? `${fmt(test.right)} right, ${fmt(test.wrong)} wrong` : '', recordings: n ? `${fmt(n)} to watch` : '', 'agent-notes': $('agent-notes-brief').textContent};
   for (const c of contents) { c.button.hidden = $(c.id).hidden; text(c.value, values[c.id] ?? ''); }
+  text(contents.find(c => c.id === 'test').label, test?.unit === 'scenario' ? 'Scenarios' : PARTS.test);
   text(contents.find(c => c.id === 'engine').label, clock.replay ? 'Recording' : campaign?.live ? 'Live' : 'Last test');
   text(contents.find(c => c.id === 'charts').label, drawn.blank ? 'Memory' : PARTS.charts);
   text(contents.find(c => c.id === 'steps').label, step && predictions.has(step) ? 'Predictions' : PARTS.steps);
@@ -2272,7 +2325,7 @@ let before = performance.now();
 function frame(now) {
   const seconds = Math.min(1, (now - before) / 1000);
   before = now;
-  try { clock.tick(seconds); drawTalk(seconds); verdict.draw(seconds); draw(); guide.draw(); enter.draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
+  try { clock.tick(seconds); drawTalk(seconds); verdict.draw(seconds); scene.draw(); draw(); guide.draw(); enter.draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
 }
 function schedule() {  // without motion, one look in a second is enough
   if (still() && !(clock.replay && clock.playing)) setTimeout(() => requestAnimationFrame(frame), 1000);
@@ -2363,7 +2416,7 @@ async function startReplay(campaign, step, mine) {
   clock.end = Math.max(s.ended ?? -Infinity, ...(times.length ? [lastSample(s)] : []), clock.start + 1);
   clock.t = clock.start;
   $('seek').min = clock.start; $('seek').max = clock.end;
-  drawn = {}; thoughts.clear(); talk.reset(); replayed.reset(); verdict.reset();
+  drawn = {}; thoughts.clear(); talk.reset(); replayed.reset(); verdict.reset(); scene.reset();
   found(); store.put(data); more(); enter.comes();
   $('play').disabled = $('seek').disabled = false;
   setPlaying(true);
@@ -2383,7 +2436,7 @@ function go() {
   if (!starts) enter.leaves();
   source?.close(); source = null; calm();
   document.body.classList.remove('ended');
-  store.data = null; drawn = {}; thoughts.clear(); talk.reset(); replayed.reset(); verdict.reset(); agent.reset();
+  store.data = null; drawn = {}; thoughts.clear(); talk.reset(); replayed.reset(); verdict.reset(); scene.reset(); agent.reset();
   const [, kind, rest] = location.hash.match(/^#(replay|campaign)=(.+)$/) ?? [], [campaign, step] = (rest ?? '').split('/').map(decodeURIComponent);
   named = kind ? campaign : null;
   clock.replay = kind === 'replay';
@@ -2519,7 +2572,7 @@ setInterval(count, 500);
 setInterval(look, LOOK_MS);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });
 $('talk-hold').onclick = () => { talk.toggle(); if (clock.replay) setPlaying(!talk.held); }; $('talk-open').onclick = talk.expand; $('talk-all').onclick = talk.whole;
-$('talk-open').prepend(icon('down')); verdict.listen(); agent.listen();
+$('talk-open').prepend(icon('down')); verdict.listen(); scene.listen(); addEventListener('resize', scene.resize); agent.listen();
 for (const id of ['recordings-brief', 'agent-notes-brief', 'pauses-brief', 'tech-brief', 'others-brief']) $(id).after(icon('down'));
 setSpeed(30); colors(); layout(); enter.listen(); go(); schedule();
 </script>

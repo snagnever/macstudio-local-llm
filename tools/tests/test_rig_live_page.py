@@ -2052,3 +2052,31 @@ def test_the_keyboard_stays_in_the_notes(page):
     assert not found["errors"] and found["show_me"] == ["agent-shut", True]  # the button "Show me" goes away
     assert found["second"] == [["agent-open", True], ["points", True, "The second."]]
     assert found["closes"] == "face" and found["stays"] == "points" and found["shut"] == ["agent-open", True]
+
+
+def test_the_scenarios(page):
+    """The path, the result and the map of the scenarios of tool-eval-bench. A person who reads a scenario keeps it until they say so."""
+    found = page("the_scenarios")
+    empty, result, held = found["empty"], found["result"], found["held"]
+    assert not found["errors"] and found["say"] == "Working on scenario 70"
+    assert empty["one"] and empty["now"] == "Now: 1. Name 1, Tool selection" and empty["map"] == ["now", "wait", "wait", "wait"]  # the whole map from the start
+    assert found["url"] == "/api/question?campaign=alpha&step=b1&question=2"
+    assert result["name"] == "|2. Name 2|Right in part" and result["map"] == ["right", "half open", "now", "wait"] and result["score"].endswith("3 of 4 points")
+    assert result["cost"] == ["Read900 tokens", "Written50 tokens", "Tools1 call", "Time of the model9.0 s"]
+    assert result["stops"] == ["The person asksWhere is <b>Paris</b>?", "mapsParisno map", "The person answersTry again.", "AnswerIn France.", "Right in part"]
+    assert all(words in result["more"] for words in ("It calls maps once.", "Goals: 1 of 2", "Not done: one call", "Read this check with care."))
+    assert "The tool gave an error" in found["opened"]["more"] and found["opened"]["pressed"][1] == "true" and found["closed"]
+    assert held["name"] == result["name"] and held["hold"] == "Follow again" and held["map"] == ["right", "half open", "failed", "now"]
+    assert found["talk"]["path"] and found["talk"]["more"] and not found["talk"]["talk"] and "Calls a tool, which gives an error" in found["talk"]["text"]
+    assert "did not load" in found["failed"]["path"] and found["again"] == found["failed"]["asked"] + 1
+    assert found["late"] == {"path": "The texts of this scenario come when the test ends.", "more": "What the model didThe server did not answer.", "view": True}
+    assert found["mark"] == "question=1"
+
+
+def test_the_list_of_the_scenarios(page):
+    found = page("the_scenarios")
+    rows = found["list"]["rows"]
+    assert found["list"]["title"] == "Scenarios of this test" and not found["list"]["hidden"] and not found["list"]["tables"]
+    assert rows[0] == ["70", "", "Name 70", "Hard mode", "Running now"] and [row[4] for row in rows[1:]] == [
+        "Failed, 1 call, 50 tokens, 9 s", "Right in part, 1 call, 50 tokens, 9 s", "1 call, 50 tokens, 9 s"]
+    assert "It calls maps once." in found["row"] and "In France." in found["row"] and found["waits"] == "The texts of this scenario come when it ends."

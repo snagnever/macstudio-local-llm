@@ -17,8 +17,8 @@ Without these options, the sampling is the one that Qwen recommends: top_p 0.95,
 with no penalty.
 The benchmark sends --seed to the server. Give two rounds of one arm different seeds, else the second can be a copy of the first.
 
-A record has the points (2 pass, 1 partial, 0 fail), "correct" (only a pass), the tokens of all turns, wall_start, wall_end and
-the trace. "error" is set when the server failed or timed out. The benchmark leaves such a scenario out of its own score.
+A record has the points (2 pass, 1 partial, 0 fail), "correct" (only a pass), the tokens of all turns, wall_start, wall_end, the
+trace, what the test expected and the time of each turn (turn_ms). "error" is set when the server failed or timed out. The benchmark leaves such a scenario out of its own score.
 
 tool_eval_compare.py compares two arms and leaves out the scenarios with a wrong grader. The records here keep every point.
 
@@ -42,6 +42,7 @@ import sys
 import time
 from pathlib import Path
 from typing import Optional
+from urllib.parse import quote
 
 import state
 
@@ -91,8 +92,29 @@ def read_lines(path: Path) -> list[dict]:
     return rows
 
 
+def texts_of(item: dict) -> dict:
+    """The fields of a record that the live page shows as texts, and the cost of the scenario."""
+    return {"summary": item.get("summary"), "note": item.get("note"), "expected": item.get("expected_behavior"), "turn_ms": item.get("turn_latencies_ms"),
+            "turns": item.get("turn_count"), "prompt_tokens": item.get("prompt_tokens"), "completion_tokens": item.get("completion_tokens"),
+            "raw_response": item.get("raw_log")}
+
+
+def trace_of(folder: Path, name: str) -> Optional[dict]:
+    """The texts of a scenario that ended. The benchmark saves them before its event, and deletes them when the test is complete.
+    The live page is not a part of the measurement, so no problem here stops the test."""
+    try:
+        connection = sqlite3.connect(f"file:{quote(str(folder / 'data/benchmarks.sqlite'))}?mode=ro", uri=True, timeout=1)
+        try:
+            row = connection.execute("select result_json from run_checkpoints where scenario_id = ? order by created_at desc", (name,)).fetchone()
+        finally:
+            connection.close()
+        return texts_of(json.loads(row[0])) if row else None
+    except (sqlite3.Error, ValueError, TypeError, AttributeError):
+        return None
+
+
 def measure(command: list[str], folder: Path) -> int:
-    """Run the benchmark. Its events have no time, so write the result and the time of each scenario to times.jsonl and to stderr.
+    """Run the benchmark. Its events have no time and no texts, so write each result with them to times.jsonl and to stderr.
 
     The live page reads them in stderr, the log of the line, until the records are written. run_queue.py empties that log when the line
     runs again, so the scenarios that ended before an interruption come first."""
@@ -129,7 +151,7 @@ def measure(command: list[str], folder: Path) -> int:
                 kind = name = None
             if kind == "scenario_result" and name in started:
                 start, category = started[name]
-                event.update(category=category, wall_start=start, wall_end=now)
+                event.update(category=category, wall_start=start, wall_end=now, trace=trace_of(folder, name))
                 line = json.dumps(event) + "\n"
             sys.stderr.write(line)
             if kind == "scenario_start":
@@ -163,10 +185,8 @@ def records(result: dict, times: list[dict], settings: dict) -> list[dict]:
             "wall_start": at.get("wall_start"), "wall_end": at.get("wall_end"),
             "status": item["status"], "points": item["points"], "correct": item["status"] == "pass",
             "error": (item.get("failure_kind") or "excluded") if name in excluded else None,
-            "failure_kind": item.get("failure_kind"), "summary": item.get("summary"), "note": item.get("note"),
-            "turns": item.get("turn_count"), "elapsed_s": item.get("duration_seconds"),
-            "prompt_tokens": item.get("prompt_tokens"), "completion_tokens": item.get("completion_tokens"),
-            "diagnostics": item.get("diagnostics"), "raw_response": item.get("raw_log"),
+            "failure_kind": item.get("failure_kind"), "elapsed_s": item.get("duration_seconds"), "diagnostics": item.get("diagnostics"),
+            **texts_of(item),
         })
     return rows
 
