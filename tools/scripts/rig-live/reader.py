@@ -260,7 +260,7 @@ def record_of(row: dict) -> Optional[dict]:
         return {"kind": "text", "task": "cold" if row["record_type"] == "cold" else name_of(row.get("task")), "context": number(row.get("context")),
                 **common, "ttft_ms": None if ttft is None else round(ttft * 1000), "write_tps": number(row.get("decode_tps"))}
     if row.get("record_type") == "profile":  # decode-profile of Splash: the time of one writing step with a fixed number of rows
-        side = name_of(row.get("name")) or " ".join(filter(None, map(name_of, (row.get("pack"), row.get("arm")))))
+        side = name_of(row.get("name"), r"\w[\w .,:()+-]{0,79}") or " ".join(filter(None, map(name_of, (row.get("pack"), row.get("arm")))))
         return {"kind": "profile", "side": side or None, "rows": number(row.get("rows")), "wall_ms": number(row.get("wall_ms")), **common}
     if number(row.get("turn")) is not None:
         correct = row.get("correct")
