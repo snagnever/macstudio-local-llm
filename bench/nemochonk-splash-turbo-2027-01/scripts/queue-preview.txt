@@ -1,0 +1,4 @@
+# A first look at the speed during a download, asked for by the user. Not a stage of plan.md, and no rule reads it. Run it with --idle-min 0 --gap-s 10.
+#: preview | A first look at the speed, during a download: these numbers decide nothing
+#: preview cycles | Time of one writing step with 2 and 4 rows, seven builds and settings on two packs
+preview cycles python3 scripts/preview.py 92282
