@@ -581,13 +581,13 @@ canvas{display:block; width:100%}
 #steps header{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 20px; min-height:34px} #steps .filter{flex-wrap:wrap; align-items:center; margin:0} #steps .what{margin:6px 0 4px; max-width:84ch; color:var(--ink-2)} #steps .what b{font-weight:650; color:var(--ink)}
 .how{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:14px 28px; margin:18px 0 0; padding:14px 0 0; border-top:1px solid var(--line); font-size:.9rem} .how dt{display:flex; align-items:center; gap:8px; font-weight:650} .how dd{margin:2px 0 0; color:var(--ink-2); line-height:1.4}
 .how i{flex:none; display:block} .how .dot{width:9px; height:9px; border-radius:50%; background:var(--write)} .how .mean{width:3px; height:16px; border-radius:1px; background:var(--ink)} .how :is(.change,.tps){display:none}
-.lanes-of{--lane:minmax(150px,250px) minmax(0,1fr) 74px 74px 92px; margin-top:22px} .lanes-of.alone{--lane:minmax(150px,250px) minmax(0,1fr) 74px 92px} .lanes-of h3{margin:16px 0 2px; font-size:.95rem; font-weight:650}
-.lane{display:grid; grid-template-columns:var(--lane); gap:0 14px; align-items:center; min-height:36px; font-size:.9rem; line-height:1.25} .lane>:nth-child(n+3){text-align:right; white-space:nowrap} .lane b{font-weight:650} .lane .bad{color:var(--fail)} .lane .tps,.reference .change{color:var(--ink-2)} .lane .change{font-weight:650} .reference .change{font-weight:400}
-.lane.names{color:var(--ink-2); font-size:.84rem} .lane.names span{font-weight:400} .lane svg{display:block; width:100%; height:34px; overflow:visible} .lane circle{fill:var(--write); fill-opacity:.5} .reference circle{fill:var(--done); fill-opacity:.7} .lane .mean{stroke:var(--ink); stroke-width:3; stroke-linecap:round}
+.step-rows{--columns:minmax(150px,250px) minmax(0,1fr) 74px 74px 92px; margin-top:22px} .step-rows.alone{--columns:minmax(150px,250px) minmax(0,1fr) 74px 92px} .step-rows h3{margin:16px 0 2px; font-size:.95rem; font-weight:650}
+.step-row{display:grid; grid-template-columns:var(--columns); gap:0 14px; align-items:center; min-height:36px; margin-top:18px; font-size:.9rem; line-height:1.25} .step-row>:nth-child(n+3){text-align:right; white-space:nowrap} .step-row b{font-weight:650; color:var(--ink)} .step-row .bad{color:var(--fail)} .step-row .tps,.reference .change{color:var(--ink-2)} .step-row .change{font-weight:650} .reference .change{font-weight:400}
+.step-row.names{color:var(--ink-2); font-size:.84rem} .step-row.names span{font-weight:400} .step-row svg{display:block; width:100%; height:34px; overflow:visible; stroke:currentColor; stroke-width:1.75; stroke-linecap:round} .step-row circle{fill:var(--write); fill-opacity:.5} .reference circle{fill:var(--done); fill-opacity:.7} .step-row .mean{stroke:var(--ink); stroke-width:3; stroke-linecap:round}
 .ticks .dots{position:relative; height:20px} .ticks i{position:absolute; transform:translateX(-50%); font-style:normal; font-size:.78rem; color:var(--muted); white-space:nowrap}
 #steps .runs{display:flex; gap:2px; margin:10px 0 0} .runs i{flex:1; height:10px; border-radius:2px; background:var(--empty)} .runs .old{background:var(--right)} .runs .now{background:var(--ink)}
 #steps .not{margin:18px 0 0; font-size:.9rem; font-weight:650} .limits{margin:4px 0 0; padding-left:1.2em; max-width:96ch; font-size:.9rem; color:var(--ink-2)} .limits li{margin:2px 0}
-@media (max-width:760px){.lanes-of,.lanes-of.alone{--lane:84px 84px minmax(0,1fr)} .lane{padding:6px 0} .lane>.who{grid-column:1/-1} .lane>.dots{grid-column:1/-1; grid-row:3; margin:2px 10px} .lane>:nth-child(n+3){text-align:left} .lane.names>:nth-child(-n+2),.ticks>:first-child{display:none}}
+@media (max-width:760px){.step-rows,.step-rows.alone{--columns:84px 84px minmax(0,1fr)} .step-row{padding:6px 0} .step-row>.who{grid-column:1/-1} .step-row>.dots{grid-column:1/-1; grid-row:3; margin:2px 10px} .step-row>:nth-child(n+3){text-align:left} .step-row.names>:nth-child(-n+2),.ticks>:first-child{display:none}}
 
 .charts{display:grid; grid-template-columns:repeat(3,1fr); gap:28px}
 /* The title and the value have the same height with any value: a change of height moves the chart away from the pointer. A narrow chart has them in two lines. */
@@ -1723,10 +1723,11 @@ const SQUARES = [64, 128, 256, 512], DOTS = [1, 2, 5, 10, 20, 50, 100, 200, 500,
 const LIVE_DOTS = [1, 2, 3, 4, 5, 8, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, ...DOTS.filter(n => n > 150)];  // small steps: the dots of now come as fast as they can
 const LANE = {read: ['read', 'Reading'], write: ['write', 'Writing'], wait: ['wait', 'Waiting'], done: ['right', 'Finished'], free: ['wait', 'Free']};
 const middle = values => { const v = [...values].sort((a, b) => a - b), n = v.length; return n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2; };
-/* The median answer until this time: of the test, or of the requests that ended when the step has no test. Fewer than three answers have none. */
+/* The median answer until this time: of the test, or of the requests that ended when the step has no test. Fewer than three answers have none.
+   A request with `at_least` is not in it: the samples do not have the end of its answer. */
 function medianAt(t) {
   const test = testAt(t)?.unit === 'question' ? testAt(t) : null;  // a scenario has many requests
-  const sizes = test ? test.rows.map(r => r.output).filter(n => n != null) : store.data.step.requests.filter(r => r.end != null && r.end <= t).map(r => r.points.at(-1)[2]);
+  const sizes = test ? test.rows.map(r => r.output).filter(n => n != null) : store.data.step.requests.filter(r => r.end != null && r.end <= t && !r.at_least).map(r => r.points.at(-1)[2]);
   return sizes.length < 3 ? null : {tokens: middle(sizes), of: test ? 'test' : 'step'};
 }
 const strip = {key: null, unit: 1, at: 0, moving: false};  // unit: the tokens of one dot on the screen, which goes to its new value in half a second
@@ -1811,7 +1812,8 @@ function drawLane(L, r, t, most, last) {
     L.node.setAttribute('class', `lane ${phase}`); L.s.replaceChildren(sign(LANE[phase][0])); motion.word(L.b, LANE[phase][1]);
   }
   motion.number(L.reads, !r ? '' : done < r.prompt - 20 ? `${fmt(done)} of ${fmt(r.prompt)} tokens` : `${fmt(r.prompt)} tokens read`);
-  motion.number(L.out, [written >= 1 && `${fmt(Math.floor(written))} tokens written`, times, cached >= 1024 && `${fmt(cached)} from the cache`].filter(Boolean).join(', '));
+  const least = phase === 'done' && !most.tokens && r.at_least;
+  motion.number(L.out, [written >= 1 ? `${least ? 'at least ' : ''}${fmt(Math.floor(written))} tokens written` : least && 'answer not measured', times, cached >= 1024 && `${fmt(cached)} from the cache`].filter(Boolean).join(', '));
 }
 function drawLanes(t, lanes) {
   const {requests, engine, short_requests, more_requests, live} = store.data.step, talks = !$('talk').hidden;

@@ -536,6 +536,17 @@ const SCENARIOS = {
     sources[0].send('snapshot', test); await run(20); draw(true);
     return shown({mark: $('lanes').children[0].children[2].textContent, out: lane(0)[3]});
   },
+  async answers_with_no_exact_end() {  // five requests ended: the samples have only the first tokens of two of them
+    const test = copy(live), last = Math.max(...test.step.speed.map(p => p[0])), out = [];
+    const sizes = [[100], [300], [500], [40, true], [0, true]];
+    const ended = order => order.map((k, i) => ({id: k, lane: 0, prompt: 200, cached: 0, at_least: !!sizes[k][1], start: last - 40 + i, end: last - 39 + i, phases: [[last - 40 + i, 'write']],
+      points: [[last - 40 + i, 200, 0], [last - 39 + i, 200, sizes[k][0]]]}));
+    for (const order of [[0, 1, 2, 4, 3], [0, 1, 2, 3, 4], [0, 1, 3, 4, 2]]) {
+      test.step.requests = ended(order);
+      sources[0].send('snapshot', copy(test)); await run(20); draw(true); out.push(lane(0)[3]);
+    }
+    return shown({mark: $('lanes').children[0].children[2].textContent, out});
+  },
   async the_squares_roll() {  // a prompt of 640 tokens, and one square is 64 tokens
     const test = copy(live), last = Math.max(...test.step.speed.map(p => p[0])), out = {};
     test.step.requests = [{id: 1, lane: 0, prompt: 640, cached: 0, start: last - 9, end: null, phases: [[last - 9, 'read']], points: [[last - 9, 200, 0]]}];
@@ -1591,7 +1602,7 @@ const SCENARIOS = {
     const other = {...run1, side: 'All changes', reference: false, wall_ms: 17.77, steps: [17.5, 18], t: from + 120};
     Object.assign(data.step, {server: false, engine: false, interval_s: null, started: from, ended: null, speed: [], requests: [], plan: null, questions: [], other_records: 0, memory: [], records: [other, run1]});
     data.situation = {key: 'running', title: 'Running the step', detail: '', since: from, until: null};
-    const box = $('steps'), lanes = () => withClass(box, 'lane').filter(one => !/names|ticks/.test(one.class)).map(one => [...one.children.filter((_, i) => i !== 1).map(c => c.textContent), (one.children[1].children[0].innerHTML.match(/<circle/g) ?? []).length]);
+    const box = $('steps'), lanes = () => withClass(box, 'step-row').filter(one => !/names|ticks/.test(one.class)).map(one => [...one.children.filter((_, i) => i !== 1).map(c => c.textContent), (one.children[1].children[0].innerHTML.match(/<circle/g) ?? []).length]);
     const look = () => ({lanes: lanes(), what: withClass(box, 'what')[0].textContent, how: withClass(box, 'how')[0]?.children.map(c => c.children[0].textContent), limits: withClass(box, 'limits')[0]?.children.map(c => c.textContent), pressed: withClass(box, 'filter')[0]?.children.slice(1).map(b => [b.textContent, String(b['aria-pressed'])])});
     sources[0].send('snapshot', data); await run(1);
     const first = look(), groups = box.querySelectorAll('h3').map(h => h.textContent), part = contents.find(c => c.id === 'steps').button.hidden;

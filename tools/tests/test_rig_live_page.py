@@ -810,6 +810,17 @@ def test_the_style_of_the_pointer_is_of_the_charts_only():
     assert len(re.findall(r"\.mark\{", source)) == 1 and ".mark>" not in source
 
 
+def test_the_style_of_a_request_in_the_engine_is_of_its_row_only():
+    """The chart of the writing steps had the same class `lane`, and its columns moved the squares and the dots away from their legend."""
+    folder = TOOLS / "scripts/rig-live"
+    source = (folder / "index.html").read_text()
+    assert len(re.findall(r"(?<!& )\.lane\{", source)) == 1 and source.count("class: 'lane'") == 1
+    assert not [path.name for path in folder.glob("*.js") if re.search(r"class: [`']lane\b", path.read_text())]
+    # the squares, the dots and the line of the median start where the legend and the note start
+    first, gap = re.search(r"\.lane\{display:grid; grid-template-columns:(\d+)px minmax\(0,1fr\); gap:0 (\d+)px", source).groups()
+    assert [re.search(rf"\n{name}\{{[^}}]*margin:\S+ 0 0 (\d+)px", source)[1] for name in (r"\.key", "#short")] == [str(int(first) + int(gap))] * 2
+
+
 def test_the_title_of_a_chart_keeps_its_height():
     """A value that wraps only when it is long moves the chart away from the pointer, and back, without end."""
     source = (TOOLS / "scripts/rig-live/index.html").read_text()
@@ -1304,6 +1315,12 @@ def test_whole_words_come_in_and_no_letter_comes_twice(page):
 def test_a_step_with_no_test_has_the_median_of_its_requests(page):
     found = page("the_median_of_a_step")
     assert not found["errors"] and (found["mark"], found["out"]) == ("Median of this step: 300 tokens", "400 tokens written")
+
+
+def test_an_answer_that_was_not_measured_to_its_end_is_not_in_the_median(page):
+    found = page("answers_with_no_exact_end")
+    assert not found["errors"] and found["mark"] == "Median of this step: 300 tokens"
+    assert found["out"] == ["at least 40 tokens written", "answer not measured", "500 tokens written"]
 
 
 def test_the_reading_of_a_question_fills_the_squares(page):
