@@ -29,10 +29,10 @@ def writing(folder, arm, factor, swap=0.0):
                                            "decode_s": 1000 / (60 * factor * wobble)} for t in TEXTS for _ in range(2)], swap)
 
 
-def turns(folder, arm, starts, cold=186.0, append=44.0, tool=4.06, first=1):
+def turns(folder, arm, starts, cold=186.0, append=44.0, tool=4.06, first=1, tps=60.0):
     for n in range(first, first + starts):
         k = WOBBLE[n - 1]
-        save(folder, f"{arm}-turn-{n}", [{"scenario": s, "finish_reason": "stop", "error": None, "correct": True, "ttft_ms": v * k * 1000}
+        save(folder, f"{arm}-turn-{n}", [{"scenario": s, "finish_reason": "stop", "error": None, "correct": True, "ttft_ms": v * k * 1000, "decode_tps": tps}
                                          for s, v in (("cold", cold), ("identical", 0.1), ("append", append), ("tool_turn", tool))])
 
 
@@ -76,6 +76,27 @@ def test_the_kernels_stage_reads_its_own_base(tmp_path):
     turns(tmp_path, "index", 2, tool=3.7)
     turns(tmp_path, "rows", 2, tool=4.0)
     assert decide.stage("kernels", tmp_path)["passed"] == ["index"]
+
+
+def test_the_times_add_the_answer_to_the_wait(tmp_path):
+    turns(tmp_path, "base", 2, first=3, tps=51.2)
+    turns(tmp_path, "index", 2, tool=2.0, tps=102.4)
+    turns(tmp_path, "rows", 2)
+    found = decide.stage("kernels", tmp_path)["arms"]["index"]["turn"]["times"]
+    assert found["turn"]["base"] == pytest.approx(14.06, rel=0.01) and found["turn"]["cand"] == pytest.approx(7.0, rel=0.01)
+    assert found["turn, same writing"]["cand"] == pytest.approx(12.0, rel=0.01)
+    assert found["session"]["base"] == pytest.approx(186 + 44 + 20 * 4.06 + 22 * 10, rel=0.01)
+
+
+def test_the_turn_is_the_one_of_the_shared_tool(tmp_path):
+    turns(tmp_path, "base", 1, tps=47.0)
+    start = decide.waits(tmp_path, "base-turn-1")
+    assert decide.totals(start)["turn"] == pytest.approx(decide.stats.turn(decide.read(tmp_path, "base-turn-1"))["t_turno_s"])
+
+
+def test_an_arm_measured_in_writing_only_gets_calculated_times(tmp_path):
+    found = settings(tmp_path, index=2.0)["arms"]["index"]["write"]["times, calculated"]["turn"]
+    assert found["base"] == pytest.approx(4.06 + 512 / 60, rel=0.01) and found["cand"] == pytest.approx(4.06 + 512 / 120, rel=0.01)
 
 
 def test_an_arm_with_a_missing_start_is_incomplete_and_the_others_keep_their_result(tmp_path):

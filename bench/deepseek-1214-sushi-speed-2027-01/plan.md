@@ -99,8 +99,19 @@ Added on 2027-01-02, after the results of queues 1 and 2. The two settings chang
 - **Second limit, asked by the user on 2027-01-02, before the run:** any faster time counts ("qualquer melhora de tempo é valida"). An arm also passes when the 95% interval of
   `tool_turn` is below 1. The summary gives the verdict with each limit.
 - **After the run:** an arm that passes is reported to the user. No combination runs.
-- **Also reported:** the calculated turn, with the writing speed that queue 1 measured for each arm.
+- **Also reported:** the time of the turn and the total times of [the next section](#time-of-a-turn-and-total-time).
 - **Place:** between queue 5 and queue 6 of deepseek-1214-sushi-2026-12, agreed with its session.
+
+## Time of a turn and total time
+
+Asked by the user on 2027-01-02: "Adicione tbm o cálculo do tempo total e do turno para as análises". Every stage of `decide.py` with a test at 128K writes them, in `times`.
+
+- **Turn:** the wait of `tool_turn` plus 512 tokens at the median warm writing speed of the same start, as `T_turno` of `tools/bench/stats.py`.
+- **Total times:** the same sum for the first read and for a change near the end, and for a session of 1 first read, 20 turns and 1 change near the end. The session is an
+  assumption: its numbers are in `SESSION` of `decide.py`.
+- **Two views:** with the writing speed of each side, and with the speed of the reference on both sides (`same writing`). The second one isolates the wait.
+- **No limit:** they inform, and the limits of the plan decide.
+- An arm that ran only the writing test has calculated times, with the waits of the reference.
 
 ## Change of the limit on 2027-01-02
 

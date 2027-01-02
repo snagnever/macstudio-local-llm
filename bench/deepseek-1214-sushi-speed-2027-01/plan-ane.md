@@ -83,6 +83,7 @@ As etapas 1 e 2 custam 1 hora de rig e não mudam o Sushi. Só a etapa 2 pode en
 - **Binário:** um só, com uma variável de ambiente por hipótese. A referência é o mesmo binário com tudo desligado (`ane-off`).
 - **Antes do rig:** os testes do Sushi no MacBook, sem falha nova, e um teste novo que compara cada conta com a da GPU.
 - **Teste:** smoke de 32K, depois `cache_probe.py` a 128K, com 2 starts da hipótese e 2 da referência, alternados.
+- **Cada hipótese e cada variação** também tem o tempo do turno e o tempo total da sessão, pelo mesmo `decide.py`.
 - **Memória igual nos dois lados:** os pesos do Neural Engine ocupam cerca de 3,2 GB em INT8 (cálculo). A hipótese roda com 93 GiB de orçamento, e a referência
   com 96 GiB.
 
@@ -101,6 +102,7 @@ Starts novos, porque escolher a melhor entre várias aumenta o resultado dela po
 |---|---|---|
 | **Leitura fria a 128K** | `cache_probe.py`, 3 starts de cada lado | **< 1x, com o intervalo de 95% inteiro abaixo de 1** |
 | Turno de agente | o mesmo | `tool_turn` ≤ 1,03x |
+| Tempo do turno e tempo total da sessão | calculados dos mesmos starts | sem limite: informam ([definição](plan.md#time-of-a-turn-and-total-time)) |
 | Escrita a 32K | `decode_probe.py`, 2 starts de cada lado | ≥ 0,98x |
 | Memória | todos os starts | swap Δ ≤ 0,5 GB e wired ≤ 118 GB |
 | Probabilidades do próximo token | 60 textos de 8 mil tokens, viés do cache desligado | divergência KL média ≤ 0,0066 |
@@ -140,8 +142,8 @@ Starts novos, porque escolher a melhor entre várias aumenta o resultado dela po
 
 ### Registro das variações
 
-| Nº | O que muda | Motivo | Previsto | Medido | Decisão |
-|---|---|---|---|---|---|
+| Nº | O que muda | Motivo | Previsto | Leitura fria | Turno | Sessão | Decisão |
+|---|---|---|---|---|---|---|---|
 
 ## Tempo
 

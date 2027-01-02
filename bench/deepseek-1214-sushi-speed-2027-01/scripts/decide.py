@@ -4,6 +4,7 @@
 usage: decide.py <smoke|settings|code|kernels>    writes results/decision-<stage>.json and prints it
 Exit 0 the stage has its result, 1 the smoke failed, 66 a result is missing or not valid. An arm with such a result is in "incomplete"
 and does not pass; the other arms keep their result. Without the base there is no result at all.
+"times" has the time of a turn and the total times, with no limit: they inform, and the limits above decide.
 """
 from __future__ import annotations
 
@@ -29,6 +30,8 @@ STAGES = {"settings": ("base", {"write": (4, ("index", "rows", "mem100")), "turn
           "kernels": ("base", {"turn": (2, ("index", "rows"))})}
 # Queue 4 ran after the others, so its base has starts of its own: 3 and 4.
 FIRST_BASE = {"kernels": 3}
+# The total of a session is the sum of these answers, each of stats.ANSWER_TOKENS tokens. The numbers are an assumption of plan.md.
+SESSION = {"cold": 1, "tool_turn": 20, "append": 1}
 SMOKE = ("base", "index", "rows", "mem100", "cp8")
 
 
@@ -77,12 +80,36 @@ def write(base: list[dict], cand: list[dict]) -> dict:
 
 
 def waits(results: Path, name: str) -> dict[str, float]:
-    """{scenario: seconds to the first token} of one start."""
+    """{scenario: seconds to the first token} of one start, and "answer": seconds to write an answer at its median warm speed."""
     rows = {r.get("scenario"): r for r in read(results, name)}
     bad = [s for s in ("cold", "identical", "append", "tool_turn") if s not in rows or not stats.served(rows[s]) or not rows[s].get("correct")]
     if bad:
         raise Missing(f"{name}: no valid answer in {bad}")
-    return {s: r["ttft_ms"] / 1000 for s, r in rows.items() if s}
+    speed_warm = stats.turn(list(rows.values()))["warm_decode_tps"]
+    if not speed_warm:
+        raise Missing(f"{name}: no writing speed")
+    return {**{s: r["ttft_ms"] / 1000 for s, r in rows.items() if s}, "answer": stats.ANSWER_TOKENS / speed_warm}
+
+
+def totals(start: dict[str, float]) -> dict[str, float]:
+    """Seconds from the request to the last token. "turn" is T_turno of stats.py."""
+    whole = {s: start[s] + start["answer"] for s in SESSION}
+    return {"turn": whole["tool_turn"], "first read": whole["cold"], "change near the end": whole["append"],
+            "session": sum(whole[s] * n for s, n in SESSION.items())}
+
+
+def times(base: list[dict], cand: list[dict]) -> dict:
+    """"same writing" gives both sides the writing speed of the base, so only the wait differs: a short answer makes that speed noisy."""
+    answer = statistics.mean(start["answer"] for start in base)
+    views = {"": [[totals(s) for s in side] for side in (base, cand)],
+             ", same writing": [[totals({**s, "answer": answer}) for s in side] for side in (base, cand)]}
+    out = {}
+    for view, sides in views.items():
+        for name in sides[0][0]:
+            values = [[start[name] for start in side] for side in sides]
+            ratio = stats.ratio_runs(*values)
+            out[name + view] = {"base": gm(values[0]), "cand": gm(values[1]), "ratio": ratio[0], "95% between starts": list(ratio[1:])}
+    return out
 
 
 def turn(base: list[dict], cand: list[dict], points: bool) -> dict:
@@ -96,7 +123,15 @@ def turn(base: list[dict], cand: list[dict], points: bool) -> dict:
         out["passes"] = out["append"]["ratio"] <= APPEND_MAX and out["cold"]["ratio"] <= COLD_MAX
     else:
         out["passes"] = out["tool_turn"]["ratio"] <= TURN_MAX
+    out["times"] = times(base, cand)
     return out
+
+
+def times_of_writing(wait: list[dict], result: dict) -> dict:
+    """The times of an arm that was measured only in writing. Calculated: the waits of the base at 128K, and the two speeds at 32K."""
+    means = {s: gm(start[s] for start in wait) for s in SESSION}
+    sides = [totals({**means, "answer": stats.ANSWER_TOKENS / result[side]}) for side in ("base", "cand")]
+    return {name: {"base": sides[0][name], "cand": sides[1][name], "ratio": sides[1][name] / sides[0][name]} for name in sides[0]}
 
 
 def stage(name: str, results: Path = RESULTS) -> dict:
@@ -116,12 +151,18 @@ def stage(name: str, results: Path = RESULTS) -> dict:
                 found["incomplete"].setdefault(arm, []).append(str(missing))
                 continue
             sides[arm], broken[arm] = side, problems
+        if test == "turn":
+            base_waits = sides[base]
         for arm in sides.keys() - {base}:
             result = write(sides[base], sides[arm]) if test == "write" else turn(sides[base], sides[arm], arm.startswith("cp"))
             found["arms"].setdefault(arm, {})[test] = result
             if broken[arm]:
                 result["passes"] = False
         found["memory"] += [p for problems in broken.values() for p in problems]
+    # A start of the base with no result stopped this function before, so the waits of the base are here when the stage has a turn.
+    for by_test in found["arms"].values():
+        if "write" in by_test and "turn" not in by_test:
+            by_test["write"]["times, calculated"] = times_of_writing(base_waits, by_test["write"])
     # A memory problem in one test takes the arm out of both.
     out = {p.split("-")[0] for p in found["memory"]} | found["incomplete"].keys()
     order = [arm for _, arms in tests.values() for arm in arms]

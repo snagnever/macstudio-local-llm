@@ -88,20 +88,44 @@ Time to the first token, in seconds, for each start. All the keys in the prompts
 - The gain of a closer restore point depends on where the prompt changes. This test has one position only.
 - After a tool result, the cache already has all the old tokens, so the restore points change nothing there (1.003x with 16K and 0.961x with 8K, both within noise).
 
-## Total time of a turn (an estimate)
+## Time of a turn and total time
 
-The limits of the plan are on the wait or on the writing speed, and each change ran only one of the two tests. So no change has a measured time for a whole turn.
-This table calculates it as the repository defines `T_turn`: the time to the first token at 128K plus 512 tokens of writing. **The writing part is not a measure of these
-three changes:** it is the speed of the reference at 32K, 51.75 tokens/s (9.9 s).
+`decide.py` calculates four times for each change, each with an answer of 512 tokens. They have no limit: the limits of the plan are on the wait and on the writing speed.
 
-| Situation | Change | Reference | With the change | Ratio |
+| Time | What it has |
+|---|---|
+| **Turn** | the wait after a tool result, and the answer. This is `T_turn` of the repository |
+| First read | the wait for a new prompt of 128K, and the answer |
+| Change near the end | the wait after a change near the end of the prompt, and the answer |
+| **Session** | 1 first read, 20 turns and 1 change near the end, each with its answer. The numbers 1, 20 and 1 are an assumption, not a measure of real use |
+
+**Changes that ran the test at 128K.** The wait is measured. The answer has the writing speed of the reference on both sides, because these changes act only while the model
+reads, and the short answers of this test make the speed noisy. In brackets, the 95% interval between starts.
+
+| Change | Turn | First read | Change near the end | Session |
 |---|---|---|---|---|
-| After a tool result | Experts read ahead (`ahead`) | 14.0 s | 13.8 s | 0.99x |
-| After a tool result | Restore point every 16K (`cp16`) | 14.0 s | 14.0 s | 1.00x |
-| Change near the end of the prompt | Restore point every 16K (`cp16`) | 54.3 s | 29.7 s | 0.55x |
-| Change near the end of the prompt | Restore point every 8K (`cp8`) | 54.3 s | 17.7 s | 0.33x |
-| First read of the prompt | Restore point every 16K (`cp16`) | 195.8 s | 198.9 s | 1.02x |
-| First read of the prompt | Restore point every 8K (`cp8`) | 195.8 s | 205.3 s | 1.05x |
+| Restore point every 16K (`cp16`) | 12.8 → 12.8 s, 1.001x (0.969 to 1.033) | 194.6 → 197.7 s, 1.016x (1.013 to 1.019) | 53.1 → 28.5 s, 0.537x (0.506 to 0.570) | 504 → 482 s, **0.958x** (0.945 to 0.971) |
+| Restore point every 8K (`cp8`) | 12.8 → 12.6 s, 0.987x (0.967 to 1.008) | 194.6 → 204.1 s, 1.049x (1.045 to 1.053) | 53.1 → 16.5 s, 0.310x (0.292 to 0.330) | 504 → 473 s, **0.940x** (0.937 to 0.943) |
+| Experts read ahead (`ahead`) | 13.1 → 12.9 s, 0.987x (0.984 to 0.990) | 194.9 → 195.1 s, 1.001x (1.000 to 1.002) | 53.2 → 53.1 s, 0.997x (0.986 to 1.009) | 510 → 507 s, **0.993x** (0.992 to 0.995) |
+
+- With the writing speed of each side, the turn of `ahead` is 0.966x (0.955 to 0.978). The part of it that comes from a faster writing is probably chance, because the change
+  does not act while the model writes.
+- The gain of `cp16` and `cp8` in the session comes only from the change near the end. In a session with no such change, both are slower in the first read and equal in the turns.
+
+**Changes that ran only the writing test.** Calculated: the waits of the reference at 128K, and the writing speed of each side at 32K. They have no interval.
+
+| Change | Turn | Session |
+|---|---|---|
+| Index kernel (`index`) | 14.0 → 13.9 s, 0.997x | 530 → 529 s, 0.998x |
+| Matrix units from 2 rows (`rows`) | 14.0 → 14.2 s, 1.016x | 530 → 534 s, 1.009x |
+| Draft verified as a block (`block`) | 14.0 → 14.0 s, 1.002x | 530 → 531 s, 1.001x |
+| 8-token draft (`draft8`) | 14.0 → 14.1 s, 1.006x | 530 → 532 s, 1.004x |
+
+The turn of the reference is 12.8 to 13.1 s in the first table and 14.0 s in the second one, because the two tests have different texts and different writing speeds. Compare only
+inside one table.
+
+**Correction on 2027-01-02:** an earlier version of this section said that no change had a measured time of a turn, and gave an estimate with the speed at 32K. The records of the
+test at 128K have the writing speed of each start, and the first table now uses them.
 
 **Gap:** `index` and `rows` change kernels that also read the prompt, and the first three queues measured them in writing only. Queue 4 measures their agent turn at 128K
 ([plan](../plan.md#queue-4-the-agent-turn-of-index-and-rows)). `block` and `draft8` act only while the model writes, so their wait was not tested.
