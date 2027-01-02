@@ -1,0 +1,33 @@
+{
+ "arms": {
+  "exact": {
+   "at 128K": {
+    "t_turno_s": 14.494099238114899,
+    "warm_decode_tps": 49.227267200186915,
+    "cold_ttft_s": 186.250474333
+   },
+   "failed": [],
+   "at 32K": {
+    "t_turno_s": 14.022142780457605,
+    "warm_decode_tps": 50.949973813447,
+    "cold_ttft_s": 40.4342088125
+   }
+  },
+  "bias": {
+   "at 128K": {
+    "t_turno_s": 12.641326434164535,
+    "warm_decode_tps": 59.80679444425957,
+    "cold_ttft_s": 186.358771521
+   },
+   "failed": [],
+   "at 32K": {
+    "t_turno_s": 12.257882929818287,
+    "warm_decode_tps": 61.47664620691651,
+    "cold_ttft_s": 40.4164485835
+   }
+  }
+ },
+ "bias over exact, decode": 1.2149119349048993,
+ "arm": "bias",
+ "exit": 0
+}
