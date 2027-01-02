@@ -1112,6 +1112,8 @@ function words(t, lanes) {
   if (wide.matches && route.view !== 'cards') where = where?.replace(/, \d+ (problems|scenarios)\b/, '');  // the phases are above and say it
   if (who && /^(Reading|Thinking|Writing)/.test(title)) title = `${who} is ${title[0].toLowerCase()}${title.slice(1)}${/question \d+$/.test(title) && test?.of ? ` of ${fmt(test.of)}` : ''}`;
   else if (who && situation?.key === 'load' && !clock.replay) title = `Loading ${who}`;
+  else if (who && title === IDLE && !clock.replay && step.live_text && !step.live)  // the live text starts with the first question
+    title = `${who} is ready. The test prepares its ${test?.done ? 'next' : 'first'} question`;
   else if (who && title === IDLE) title = `${who} has no large request now`;  // the gap between two requests is short: the model stays in its place
   else if (who) parts.push(`${who}.`);
   if (step && current && (clock.replay || situation?.key !== 'dead')) {

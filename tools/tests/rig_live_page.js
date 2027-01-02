@@ -1283,6 +1283,17 @@ const SCENARIOS = {
     await show('no_pack', {campaign: {technical: null, compares: [side('new-one'), side('fn-concise')]}, step: {model_id: 'fn-concise', model: null}});
     return shown(says);
   },
+  async before_the_first_question() {  // the server is ready, and the test did not send a question yet
+    const say = async (fields, r) => {
+      const test = speaking(), found = r ? [{...copy(live.step.requests[0]), lane: 0, start: wall - 20, end: null, points: [[wall - 20, 0, 0], [wall - 10, 9000, 50]], prompt: 9000, phases: [[wall - 20, 'write']]}] : [];
+      test.campaign.steps.find(s => s.id === test.step.id).title = test.step.title = 'Flash-Next Swift 1.5';
+      test.step.model_id = 'flashnext-concise'; Object.assign(test.step, {live_text: true, live: null, records: [], requests: found}, fields);
+      sources[0].send('snapshot', test); await run(1);
+      return $('say').textContent;
+    };
+    const {records} = quality().step;
+    return shown({first: await say({}), resumed: await say({records}), other_test: await say({live_text: false}), request: await say({}, true), asked: await say({live: speaking().step.live})});
+  },
   async the_line_below_the_title() {  // a recording, during a request and in the gap after it
     replay.campaign.steps.find(s => s.id === 'b1').title = replay.step.title = 'Flash-Next Swift 1.5 (slot 1/c)'; replay.step.model_id = 'flashnext-concise';
     const r = replay.step.requests.find(one => one.end != null); replay.step.requests = [r];

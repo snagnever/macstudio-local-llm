@@ -1630,6 +1630,7 @@ class Step:
         self.key, paths = self.key_of(campaign, step), files_of(campaign, step)
         if step.get("ended"):
             paths.pop("text", None)  # its file is half of the work, and the page asks for its parts with texts()
+        self.live_text = "text" in paths
         self.answers = "answers" in paths
         self.questions = [short(row) for row in questions_of(paths.pop("questions", None))]
         if self.answers:
@@ -1730,7 +1731,7 @@ class Step:
     def found(self, step: dict) -> dict:
         return {"interval_s": self.engine.interval_s, "server": self.server, "engine": self.engine.live, "more_requests": self.engine.more_requests,
                 "short_requests": self.engine.short_requests, "other_records": self.other,
-                "questions": self.questions, "live": None if step.get("ended") else self.talk.live, "check": self.check(step)}
+                "questions": self.questions, "live_text": self.live_text, "live": None if step.get("ended") else self.talk.live, "check": self.check(step)}
 
     def check(self, step: dict) -> Optional[dict]:
         """The check of now, or the last one. The live text has it first. A record that came later replaces a check with no result,
