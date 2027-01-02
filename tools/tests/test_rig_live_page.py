@@ -880,6 +880,42 @@ def test_the_steps_of_decode_profile(page):
     assert found["old"] == [True, 1]  # a record with no steps has only the table
 
 
+def test_the_predictions_of_each_change(page):
+    found = page("the_predictions_of_each_change")
+    end, now, first, over = (found[name] for name in ("end", "now", "first", "over"))
+    assert not found["errors"] and end["names"] == ["How far each change moves the predictions", "Predictions", "How far each change moves the predictions"]
+    assert end["lanes"] == [["No change, smaller parts", "1.0×", "0.0017", "255 of 258", "40.0%"], ["PR 1706", "identical", "0", "258 of 258", ""],
+                            ["State in BF16", "1.3×", "0.0022", "253 of 258", "52.8%"]]  # the noise is first, and a bar has no width when nothing moved
+    assert end["found"] == ["found", "Both changes are within the limit."] and end["limit"] == "80.0%" and end["ticks"] == ["0", "1×", "limit 2×"]
+    assert "at 258 places" in end["what"] and "with the change and without it" in end["what"] and end["how"][2] == "The line is the limit, 2×"
+    assert "not a test of quality" in end["limits"][0] and "Do not rank" in end["limits"][1]
+    assert now["lanes"][2:] == [["State in BF16", "running", "", "", ""], ["Neural Engine", "not yet", "", "", ""]]
+    assert now["found"][1] == "1 of 3 changes ended, within the limit." and now["runs"] == ["Run 3 of 4 is in progress: State in BF16. It shows here when it ends.", ["old", "old", "now", ""]]
+    assert [lane[1] for lane in first["lanes"]] == ["not yet"] * 4 and first["found"] is None and first["limit"] is None  # the limit comes with the first record
+    assert first["runs"][0] == "In progress: GPU alone. The other runs are compared with it." and not first["limits"]
+    assert over["found"] == ["found over", "1 of 2 changes is above the limit: State in BF16."] and over["lanes"][2][1] == "3.7×" and over["over"] == 1
+    assert found["failed"]["lanes"][2][1] == "failed" and found["failed"]["found"] == ["found over", "1 of 2 changes has no result. The other is within the limit."]
+
+
+def test_the_rows_of_runs_do_not_change_the_lanes_of_the_engine():
+    """The two have the class `lane`. A rule of the rows with no `.lanes-of` made the squares of a live request half as wide."""
+    css = (TOOLS / "scripts/rig-live/index.html").read_text().split("/* The runs of decode-profile (profile.js)", 1)[1].split("\n.charts{", 1)[0]
+    selectors = [one.strip() for rule in re.findall(r"([^{}]*)\{", css.split("*/", 1)[1]) for one in re.split(r",(?![^(]*\))", re.sub(r"/\*.*?\*/", "", rule))]
+    assert [one for one in selectors if re.search(r"\.(lane|dots|ticks|reference)\b", one) and not re.match(r"\.(lanes-of|moves)\b", one)] == []
+
+
+def test_the_predictions_with_no_noise_have_only_a_table(page):
+    found = page("the_predictions_with_no_noise")
+    assert not found["errors"] and found["hidden"] and found["head"] == ["What ran", "Distance (KL)", "Same first choice"]
+    assert found["rows"] == [["gsq turbo", "failed", ""], ["gsq st16", "0.0022", "253 of 258"]] and found["after"] == [False, "Writing steps"]  # a step of decode-profile has its own name again
+
+
+def test_the_predictions_in_a_recording(page):
+    """A recording shows a run only after its time."""
+    found = page("the_predictions_in_a_recording")
+    assert not found["errors"] and [lane[1] for lane in found["lanes"]] == ["1.0×"] and found["found"] is None
+
+
 def test_the_pause_after_the_types_of_text(page):
     assert page("the_pause_after_the_types_of_text")["result"] == "Read a new prompt at 1,000 tokens/s and wrote at 85 tokens/s."
 
@@ -1735,13 +1771,6 @@ def test_a_live_value_rolls(page):
 def test_a_part_that_opens(page):
     """Only a click that opens a part moves it: not the click that closes it, and nothing with less motion."""
     assert page("a_part_that_opens")["marks"] == ["", None, None]
-
-
-def test_the_lanes_of_the_engine_and_of_the_writing_steps_have_their_own_rules():
-    """The two parts use the class "lane". A rule of the second part without .lanes-of makes the engine wider than a phone."""
-    text = (TOOLS / "scripts/rig-live/index.html").read_text()
-    assert len(re.findall(r"(?:^|\})\.lane\{display:grid", text, re.M)) == 1
-    assert ":where(.lanes-of) .lane{display:grid; grid-template-columns:var(--lane)" in text
 
 
 def test_no_movement_changes_the_layout():

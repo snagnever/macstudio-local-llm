@@ -46,6 +46,8 @@ TEXT_KEEP = 20000  # characters of the live text that a browser gets when it com
 MAC_KEEP_S, MAC_READ = 900, 64_000  # the page draws ten minutes of the sensors, and a whole pause of 12. The first look reads this many bytes, not a file of days
 USED_ROWS, USED_AGAIN_S = 120, 30  # the chart of the test before a pause has at most these points. With no sensors yet, look again after this time
 STEPS_MAX = 512  # the page draws each writing step of a run of decode-profile
+SIDE = r"\w[\w .,:()+-]{0,79}"  # the name of a side, or of a group of them, that a campaign writes for the reader
+NAMES_MAX = 24  # the runs of a step that compares predictions: the page has a row for each one
 PLAN_MAX = 6  # the page draws each part of a step, so a longer plan is only counted
 MIN_TOKENS = 32  # fewer tokens in an interval give no speed
 NOTE_MAX, NOTES_KEEP = 280, 200  # characters of a note of the agent (rig note refuses a longer one), and the notes that the page gets
@@ -294,9 +296,14 @@ def record_of(row: dict) -> Optional[dict]:
         ttft = number(row.get("ttft_s"))
         return {"kind": "text", "task": "cold" if row["record_type"] == "cold" else name_of(row.get("task")), "context": number(row.get("context")),
                 **common, "ttft_ms": None if ttft is None else round(ttft * 1000), "write_tps": number(row.get("decode_tps"))}
+    if row.get("record_type") in ("profile", "predictions"):  # a program of Splash with no server
+        side = name_of(row.get("name"), SIDE) or " ".join(filter(None, map(name_of, (row.get("pack"), row.get("arm")))))
+        common = {"side": side or None, "group": name_of(row.get("group"), SIDE), **common}
+    if row.get("record_type") == "predictions":  # how far a change moves the probabilities of the next token
+        return {"kind": "predictions", "noise": row.get("noise") is True, "limit": number(row.get("limit")), "kl": number(row.get("kl")),
+                "same": number(row.get("same_first_choice")), "places": number(row.get("positions")), **common}
     if row.get("record_type") == "profile":  # decode-profile of Splash: the time of one writing step with a fixed number of rows
-        side = name_of(row.get("name"), r"\w[\w .,:()+-]{0,79}") or " ".join(filter(None, map(name_of, (row.get("pack"), row.get("arm")))))
-        return {"kind": "profile", "side": side or None, "group": name_of(row.get("group"), r"\w[\w .,:()+-]{0,79}"), "reference": row.get("reference") is True,
+        return {"kind": "profile", "reference": row.get("reference") is True,
                 "rows": number(row.get("rows")), "wall_ms": number(row.get("wall_ms")), "kept": number(row.get("tokens_per_cycle")),
                 "context": number(row.get("context")), "steps": steps_of(row.get("steps_ms")), **common}
     if number(row.get("turn")) is not None:
@@ -828,7 +835,9 @@ def progress_of(step: dict) -> Optional[dict]:
     names = field(parts[0], "plan") if len(parts) == 1 else None
     if not isinstance(names, list) or not names:
         return None
-    return {"of": len(names), "done": number(field(parts[0], "done")) or 0, "now": name_of(field(parts[0], "current"), r"\w[\w .,:()+-]{0,119}")}
+    found = {"of": len(names), "done": number(field(parts[0], "done")) or 0, "now": name_of(field(parts[0], "current"), r"\w[\w .,:()+-]{0,119}")}
+    # this key tells the page what the step does before the first record
+    return {**found, "names": [name_of(name, SIDE) for name in names]} if "predictions" in step["parts"] and len(names) <= NAMES_MAX else found
 
 
 def estimate(document: dict, step: dict) -> Optional[float]:

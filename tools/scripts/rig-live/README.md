@@ -97,7 +97,7 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **A step with no model server,** such as a program of an engine that compares predictions, has no speeds. The page shows one chart, the memory of the Mac from
   the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests), and says that there is no result that it can read. Only
   [`with_server.py`](../../bench/with_server.py) gives the speeds and the records to the page.
-  - **The runs of `decode-profile` are an exception.** The service finds them in `results/*.jsonl` of the campaign: the records with `record_type` `profile`
+  - **The runs of `decode-profile` are one exception.** The service finds them in `results/*.jsonl` of the campaign: the records with `record_type` `profile`
     whose `wall_end` is in the time of the step. The script writes each one when its run ends, and then the page shows it.
   - **"Time of one writing step"** has a dot for each writing step of a run, a black line for the mean, and the numbers: the mean time, the change against
     the reference, and the same result in tokens/s. The dots are the GPU time of each step. The mean is the time by the clock, `wall_ms`, which a campaign uses to decide.
@@ -116,6 +116,21 @@ opened there shows a warning and does not animate, but the browser still draws i
 
   - **The run in progress** comes from `state.py part` with one `--key`: the `plan` has the name of each run, `current` the one that runs and `done` how many ended.
   - **Each step has its own table.** The page does not compare the rounds of a phase.
+  - **A step that compares predictions is the other exception.** It answers how far each change of an engine moves the predictions of the model. The service finds
+    its records in the same way, with `record_type` `predictions`. "How far each change moves the predictions" has a bar for each run: the mean distance (KL divergence)
+    as a multiple of the noise, which is the distance of the engine with no change. A line shows the limit of the campaign, and a sentence says which changes are in it.
+    It is not a test of quality, and the page says so. The fields of a record:
+
+    | Field | Content | Without it |
+    |---|---|---|
+    | `kl`, `wall_end`, `error` | the mean distance from the engine with no change, the end of the run, and its failure or `null` | the run has no number |
+    | `noise` | `true` in the run of the engine with no change that gives the noise, one for each `group` | only the table of "Measurements", with the distances |
+    | `limit` | the limit of the campaign, as a multiple of the noise, such as `2.0` | no line, and no sentence about the limit |
+    | `same_first_choice`, `positions` | the share of the places where the most probable token is the same, from 0 to 1, and the number of places | no "Same first choice" |
+    | `name`, `group` | as for `decode-profile` | `pack` and `arm`, or one list with no title |
+
+    Before the first record, the script announces its runs with `state.py part --key predictions`. The `plan` has at most 24 names, equal to the `name` of the records, and
+    the page shows a row for each one. A `current` that is not in the `plan` is the run that the others are compared with. A run of an earlier try of the step does not show.
 - **"Result so far"** is a table that compares the models that answered the same questions, while the campaign runs. The tests that did not start are below it.
   The speed tests are there too: a bar for each side, a dot for each start of the engine, and what the numbers say ([how](#how-the-speed-tests-are-compared)).
 - **"Final Result"** is the last phase of a campaign. It waits while the campaign runs. When the campaign is finished, the page opens on it: the result comes
@@ -652,6 +667,7 @@ speed.
 | `cost.js` | the words and the marks of a cost, and its two charts. `result.js` puts them in their places |
 | `speed.js` | shows the speed tests in the result: the bars, the numbers of each start and the earlier phases. `result.js` puts them in their place |
 | `profile.js` | shows the runs of `decode-profile`: what a writing step is, a dot for each one, and what the numbers do not say |
+| `predictions.js` | shows how far each change of an engine moves the predictions: a bar for each run against the noise, the limit, and what the numbers do not say |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
 | `guide.js` | finds the place on the page that a note of the agent points at (`rig note --at`), and moves the cursor, its mark and the balloon there |
 | `agent.js` | shows the agent that runs the campaign: the face, the note that comes in and all its notes |
@@ -692,7 +708,7 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/motion.js`, `/enter.js`, `/talk.js`, `/replay.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/profile.js`, `/result.js`, `/agent.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/enter.js`, `/talk.js`, `/replay.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/profile.js`, `/predictions.js`, `/result.js`, `/guide.js`, `/agent.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
@@ -737,7 +753,7 @@ pause     = {since, until, late, limit_c, before, next, next_s, used}   only in 
 used      = null | {wh, watts, rows: [[t, chip in C, whole Mac in W]]}   the step `before`: its energy, its mean power and at most 120 points. A value can be null
 mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W, whole Mac in W]]   the last 15 minutes, or the whole test in a recording. A row every 5 s. A value can be null
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, server, engine, more_requests, short_requests, other_records,
-             plan: null | {names, done}, progress: null | {of, done, now}, questions: [{question, name, detail}], live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+             plan: null | {names, done}, progress: null | {of, done, now, names?}, questions: [{question, name, detail}], live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
 texts     = true | false   in step, only in a recording: /api/texts has its live text
 live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,
              tokens: [[characters, tokens]]}
@@ -748,6 +764,7 @@ request   = {id, lane, prompt, cached, thinking, start, end, points: [[t, done, 
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "text", t, session, task: "cold"|name, context, prompt, cached, ttft_ms, output, write_tps, failed}   decode_probe.py. "cold" is the new prompt
           | {kind: "profile", t, group, side, reference, rows, wall_ms, kept, context, steps: null | [ms], failed}   decode-profile of Splash: the time of one writing step that checks `rows` tokens. kept: the tokens that a step kept on average
+          | {kind: "predictions", t, group, side, noise, limit, kl, same, places, failed}   how far a change moves the predictions. same: the share of the places with the same first choice
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
           | {kind: "question", t, session, test, question, of, prompt, cached, output, thinking, time_s, write_tps, correct, cut, empty, failed}
           | {kind: "case", t, session, test, case, prompt, cached, output, time_s, turns, correct, partial, failed}     a scenario of tool-eval-bench

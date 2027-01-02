@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = ['format.js', 'motion.js', 'enter.js', 'talk.js', 'replay.js', 'pause.js', 'check.js', 'cost.js', 'speed.js', 'profile.js', 'result.js', 'guide.js', 'agent.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'motion.js', 'enter.js', 'talk.js', 'replay.js', 'pause.js', 'check.js', 'cost.js', 'speed.js', 'profile.js', 'predictions.js', 'result.js', 'guide.js', 'agent.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -49,8 +49,8 @@ const env = {window: {}, localStorage, document, location, navigator, history, E
   getComputedStyle: () => ({getPropertyValue: name => name}), devicePixelRatio: 1, innerWidth: 1000, innerHeight: 800, scrollY: 0, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
 if (scenario.startsWith('first_view')) ({first_view_none: () => { delete kept.phases; }, first_view_old: () => { kept.phases = 'gone'; }, first_view_closed: () => { localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); }; }})[scenario]();
-const start = () => new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents, cost, setSpeed, enter, guide, charts, rows};`)(...Object.values(env));
-const {clock, store, draw, contents, cost, setSpeed, enter, guide, charts, rows: questionRows} = start();
+const start = () => new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents, cost, setSpeed, enter, predictions, guide, charts, rows};`)(...Object.values(env));
+const {clock, store, draw, contents, cost, setSpeed, enter, predictions, guide, charts, rows: questionRows} = start();
 function startAgain() {  // the browser opens the page again: only what it kept is still there
   frames = []; timers = [];
   for (const id of Object.keys(ids)) delete ids[id];
@@ -173,6 +173,23 @@ const SCREEN_IDS = ['which', 'title', 'about', 'rivals', 'state', 'top', 'data',
 /* A number as a person sees it: a digit that rolls shows the one that goes out, and "_" is an empty place. */
 const seenIn = node => node.childNodes.map(c => c.nodeType === 3 ? c.data : `${c.class}`.split(' ').includes('unseen') ? '' : c.class === 'digit roll' ? c['data-a'] || '_' : seenIn(c)).join('');
 const withClass = (node, name) => (node.children ?? []).flatMap(c => [...(`${c.class ?? ''}`.split(' ').includes(name) ? [c] : []), ...withClass(c, name)]);
+/* A step that compares predictions: the noise, a change that moves nothing, and a change that moves a little. */
+function predicted() {
+  const data = queue(), from = data.now - 300, base = {kind: 'predictions', group: 'GSQ-RCO, about 3 bits', noise: false, limit: 2, places: 258, failed: false};
+  Object.assign(data.step, {server: false, engine: false, interval_s: null, started: from, ended: null, speed: [], requests: [], plan: null, progress: null, questions: [], other_records: 0, memory: [], records: []});
+  data.situation = {key: 'running', title: 'Running the step', detail: '', since: from, until: null};
+  return {data, runs: [{...base, side: 'No change, smaller parts', noise: true, kl: 0.0016676, same: 0.98837, t: from + 60}, {...base, side: 'PR 1706', kl: 0, same: 1, t: from + 120},
+    {...base, side: 'State in BF16', kl: 0.0022001, same: 0.98062, t: from + 180}]};
+}
+function movesOf() {
+  const box = $('steps'), lanes = withClass(box, 'lane').filter(one => !/names|ticks/.test(one.class)), ticks = withClass(box, 'ticks')[0], say = withClass(box, 'found')[0], drawing = lanes[0]?.children[1].children[0].innerHTML ?? '';
+  const progress = withClass(box, 'runs')[0];
+  return {lanes: lanes.map(one => [...one.children.filter((_, i) => i !== 1).map(c => c.textContent), one.children[1].children[0].innerHTML.match(/<rect[^>]* width="([^"]*)"/)?.[1] ?? '']),
+    names: [box['aria-label'], contents.find(c => c.id === 'steps').label.textContent, box.querySelectorAll('h2')[0]?.textContent], over: withClass(box, 'over').filter(one => /lane/.test(one.class)).length,
+    found: say ? [say.class, say.textContent] : null, limit: drawing.match(/class="limit" x1="([^"]*)"/)?.[1] ?? null, ticks: ticks?.children[1].children.map(c => c.textContent),
+    what: withClass(box, 'what')[0]?.textContent, how: withClass(box, 'how')[0]?.children.map(c => c.children[0].textContent), limits: withClass(box, 'limits')[0]?.children.map(c => c.textContent) ?? null,
+    runs: progress ? [withClass(box, 'sub')[0].textContent, progress.children.map(i => i.class ?? '')] : null};
+}
 function queue(from = live, fields = {}) {
   const data = copy(from), step = (id, phase, status, ended) => ({id, phase, status, stage: null, started: ended && ended - 600, ended, parts_total: null, parts_done: 0, title: `Title of ${id}`});
   data.campaign.phases = [['old', 'HumanEval'], ['many', 'Speed probe'], ['gpqa', 'GPQA'], ['a', 'LiveCodeBench'], ['last', 'MMLU']].map(([id, title]) => ({id, title}));
@@ -1794,6 +1811,30 @@ const SCENARIOS = {
     const four = look();
     sources[0].send('snapshot', {...data, step: {...data.step, records: [{...run1, steps: null}]}}); await run(1);
     return shown({first, groups, part, more, four, counted, named, old: [box.hidden, $('tables').children.length]});
+  },
+  async the_predictions_of_each_change() {
+    const {data, runs: [noise, same, other]} = predicted();
+    const send = async (records, more = {}) => { sources[0].send('snapshot', {...data, step: {...data.step, ...more, records}}); await run(1); return movesOf(); };
+    const end = await send([same, noise, other], {ended: data.now - 1}), names = ['No change, smaller parts', 'PR 1706', 'State in BF16', 'Neural Engine'];
+    const now = await send([noise, same], {progress: {of: 4, done: 2, now: 'State in BF16', names}});
+    const first = await send([], {progress: {of: 4, done: 0, now: 'GPU alone', names}});
+    const over = await send([noise, same, {...other, kl: 0.0061}]);
+    const failed = await send([noise, same, {...other, kl: null, same: null, failed: true}]);
+    return shown({end, now, first, over, failed});
+  },
+  async the_predictions_with_no_noise() {
+    const {data, runs: [, , other]} = predicted(), run1 = {...other, side: 'gsq st16', limit: null, group: null};
+    sources[0].send('snapshot', {...data, step: {...data.step, records: [run1, {...run1, side: 'gsq turbo', kl: null, same: null, failed: true}]}}); await run(1);
+    const [table] = $('tables').children, [head, body] = table.children, hidden = $('steps').hidden;
+    const found = {hidden, head: head.children[0].children.map(c => c.textContent), rows: body.children.map(r => r.children.map(c => c.textContent))};
+    sources[0].send('snapshot', {...data, step: {...data.step, records: [{kind: 'profile', side: 'No change', rows: 2, wall_ms: 22, steps: [21, 23], failed: false, t: data.now - 60}]}}); await run(1);
+    return shown({...found, after: [$('steps').hidden, contents.find(c => c.id === 'steps').label.textContent]});
+  },
+  async the_predictions_in_a_recording() {
+    const {data, runs} = predicted();
+    sources[0].send('snapshot', {...data, step: {...data.step, records: runs}}); await run(1);
+    clock.replay = true; predictions.draw(store.data.step, runs[0].t + 1);
+    return shown(movesOf());
   },
   async the_pause_after_the_types_of_text() {
     const data = pausing(), since = data.situation.since, row = {kind: 'text', context: 32768, prompt: 30000, cached: 0, failed: false};

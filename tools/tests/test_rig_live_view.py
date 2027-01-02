@@ -982,7 +982,7 @@ def test_the_steps_of_one_file_have_their_own_runs(campaign):
 def test_a_run_can_have_a_name_for_the_reader(campaign):
     now = time.time()
     without_server(campaign, started=now - 100)
-    (campaign.dir / "results/a.jsonl").write_text(json.dumps({"record_type": "predictions", "wall_end": now}) + "\n")  # another kind of file
+    (campaign.dir / "results/a.jsonl").write_text(json.dumps({"record_type": "checks", "wall_end": now}) + "\n")  # another kind of file
     profile(now, campaign=campaign, **{"repeat": 1})
     path = campaign.dir / "results/cycles.jsonl"
     path.write_text(json.dumps({**json.loads(path.read_text()), "name": "oQ4e, no change"}) + "\n")
@@ -1006,6 +1006,47 @@ def test_the_copy_of_a_campaign_has_the_runs_of_decode_profile(campaign):
     recordings.save(campaign.dir)
     shutil.rmtree(campaign.dir)
     assert shown_runs(reader.replay("alpha", "b1")["step"]) == [("oq base", 2, 20.5, False)]
+
+
+# A program of Splash compares the predictions of each change with the ones of no change. It has no server too
+
+def predictions(campaign, t, arm="noise", **fields):
+    row = {"record_type": "predictions", "pack": "gsq", "arm": arm, "options": ["--secret"], "wall_start": t - 40, "wall_end": t, "error": None, "positions": 258,
+           "kl": 0.0016676, "kl_max": 0.0136, "same_first_choice": 0.98837, **fields}
+    with (campaign.dir / "results/predictions.jsonl").open("a") as f:
+        f.write(json.dumps(row) + "\n")
+
+
+def test_the_predictions_of_each_change(campaign):
+    now = time.time()
+    predictions(campaign, now - 200, "earlier")  # another step of the same file
+    without_server(campaign, started=now - 100)
+    predictions(campaign, now - 50, name="No change, prompt read in smaller parts", group="GSQ-RCO, about 3 bits", noise=True, limit=2.0)
+    predictions(campaign, now - 10, "st16", kl=None, same_first_choice=None, positions=None, error="exit 1: no memory")
+    step = reader.View().snapshot()["step"]
+    noise, failed = step["records"]
+    assert {k: noise[k] for k in ("kind", "side", "group", "noise", "limit", "kl", "same", "places", "failed")} == {
+        "kind": "predictions", "side": "No change, prompt read in smaller parts", "group": "GSQ-RCO, about 3 bits", "noise": True, "limit": 2.0, "kl": 0.0016676,
+        "same": 0.98837, "places": 258, "failed": False}
+    assert (failed["side"], failed["noise"], failed["limit"], failed["kl"], failed["failed"]) == ("gsq st16", False, None, None, True)  # the fields of the page are optional
+    assert step["server"] is False and step["other_records"] == 0 and "--secret" not in json.dumps(step)
+
+
+def test_the_copy_of_a_campaign_has_the_predictions(campaign):
+    now = time.time()
+    without_server(campaign, started=now - 100)
+    predictions(campaign, now - 50)
+    campaign.state.end_step("b1", 0)
+    recordings.save(campaign.dir)
+    shutil.rmtree(campaign.dir)
+    assert [r["kl"] for r in reader.replay("alpha", "b1")["step"]["records"]] == [0.0016676]
+
+
+def test_the_plan_of_the_predictions_has_its_names(campaign):
+    """The page shows a row for each run that is still to come, before the first record."""
+    without_server(campaign, started=time.time() - 9)
+    campaign.state.part("b1", "predictions", plan=["No change, prompt read in smaller parts", "State in BF16", "a/../b_c"], done=0, current="GPU alone")
+    assert reader.View().snapshot()["step"]["progress"] == {"of": 3, "done": 0, "now": "GPU alone", "names": ["No change, prompt read in smaller parts", "State in BF16", "other"]}
 
 
 # The parts of a step: an engine with no live progress has nothing else to show
