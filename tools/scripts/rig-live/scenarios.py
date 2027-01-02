@@ -6,7 +6,15 @@ from __future__ import annotations
 
 import json
 import re
+import sys
+from pathlib import Path
 from typing import Optional
+
+try:
+    import secret_filter  # install.sh puts it beside this file
+except ImportError:
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "bench"))
+    import secret_filter
 
 # The categories at the commit that tools/bench/tool_eval.py accepts, and the numbers of their scenarios. Without --hardmode, the test ends before P.
 SKILLS = {
@@ -37,7 +45,7 @@ def skill_of(category: object) -> Optional[str]:
 
 def title_in(raw: object) -> Optional[str]:
     found = re.search(r"^scenario=TC-\d+ (.+)$", raw, re.M) if isinstance(raw, str) else None
-    return found[1].strip()[:120] if found else None
+    return secret_filter.hide(found[1].strip())[:120] if found else None
 
 
 def calls_in(raw: object) -> Optional[int]:
@@ -86,7 +94,7 @@ def brief(gave: str, asked: object) -> tuple[str, bool]:
         lists = [f"{key}: {len(one)}" for key, one in value.items() if isinstance(one, list)]
         known = asked if isinstance(asked, dict) else {}
         text = lists[0] if lists else ", ".join(f"{key}: {words(one)}" for key, one in value.items() if key not in known)
-    text = " ".join(text.split()) or "Nothing"
+    text = secret_filter.hide(" ".join(text.split())) or "Nothing"  # before the cut: a part of a key has not its form
     return text if len(text) <= BRIEF else text[:BRIEF - 1] + "…", error
 
 

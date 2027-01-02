@@ -37,6 +37,7 @@ for all.
 | `rig resume` | give the rig back to that campaign |
 | `rig note "<text>"` | show a note of the agent on the live page ([below](#the-notes-of-the-agent)) |
 | `rig note --targets` | list what the live page shows now, and the target of each element for a note ([below](#point-at-a-place-of-the-page)) |
+| `rig notes`, `rig notes --delete <id>` | list the notes of a campaign with their ids, and delete one or more ([below](#delete-a-note)) |
 
 - `load`, `unload`, `hold` and `resume` ask before they stop a running model. `--yes` answers that question.
 - `load` and `unload` refuse to act, also with `--yes`, while a campaign holds the rig or runs, or while a model server runs that
@@ -102,7 +103,9 @@ rig note "The model does not fit in memory with a context of 128k. The test runs
 
   For the results in a pause, read only the files that exist: the person uses the Mac, so run no model and no test.
 - **The text** is in English, at most 280 characters, for a person who does not know the project. Name the model or the engine, and do not write "I". Write no
-  path, no key and no name of a person: a visitor with a link reads it, and no command removes a note.
+  path, no key and no name of a person: a visitor with a link reads it. The command refuses a text with a key, an internal address, an e-mail address, the name of a tailnet, a home folder
+  or a hexadecimal value of 24 characters or more ([what it finds](../tools/scripts/rig-live/README.md#keys-and-private-data)). It does not find the name of a person or a
+  place, another path, or a password that is a usual word.
 - **The page adds the test and its result** above the note, so the text does not need the name of the phase.
 - <a id="point-at-a-place-of-the-page"></a>**A place of the page:** with `--at <target>`, a cursor of the agent goes to that place, marks it, and the note opens beside it.
 
@@ -134,6 +137,22 @@ rig note "The model does not fit in memory with a context of 128k. The test runs
 - **The campaign** is the one that holds the rig, or the only one that runs. For another one, or after `rig release`: `--campaign <campaign>`. It needs a run index, so send the first note
   after the first queue starts.
 - The notes are in `logs/notes.jsonl` of the campaign, and [the recordings](#the-recordings-of-the-campaigns) have a copy.
+
+### Delete a note
+
+```bash
+rig notes
+```
+
+It lists the notes of the campaign that holds the rig, each with an id of 8 characters. For another campaign, add `--campaign <campaign>`. Then give the id:
+
+```bash
+rig notes --delete <id>
+```
+
+- It deletes the note from the campaign and from its recording, and prints the text. It cannot be undone. An unknown id deletes nothing.
+- An open page loses the note in about 1 second. A person can have read it before: **if the note had a key, replace the key.**
+- An older worktree of the same campaign can have the note in its own `logs/notes.jsonl`. If a queue runs there again, the note comes back: delete it again.
 
 ## The recordings of the campaigns
 
@@ -214,7 +233,7 @@ or `no-install`. With no argument, the agent asks before the install.
 |---|---|---|
 | `tools/scripts/rig-drivers/` | `bash tools/scripts/rig-drivers/install.sh`. When the difference that it shows is only the merged change, again with `--replace-scripts`. For the embedding service, then `~/rig-drivers/embed-service.sh` | nothing; the embedding service for some seconds |
 | `tools/scripts/rig-panel/` | unload the model in the panel, then `bash tools/scripts/rig-panel/install.sh` | the model that the panel started. It also removes the lock of a hold and does not check it, so wait until no campaign holds the rig |
-| `tools/scripts/rig-live/`, or `state.py`, `queue_file.py`, `stats.py` or `energy.py` of `tools/bench/` | `bash tools/scripts/rig-live/install.sh` | the live page, for some seconds |
+| `tools/scripts/rig-live/`, or `state.py`, `queue_file.py`, `stats.py`, `energy.py` or `secret_filter.py` of `tools/bench/` | `bash tools/scripts/rig-live/install.sh` | the live page, for some seconds |
 | `tools/scripts/rig-router/` | `sudo bash tools/scripts/rig-router/install.sh`, by the owner | the router, for some seconds |
 
 The merge that added `rig save` needs one more step, once: `rig save`, with no name, for the campaigns that ran before it.

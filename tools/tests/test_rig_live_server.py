@@ -26,6 +26,8 @@ SAMPLES = lines("status.jsonl")
 @pytest.fixture
 def campaign(tmp_path, monkeypatch):
     monkeypatch.setenv("BENCH_REGISTRY", str(tmp_path / "registry"))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))  # the real keys of this Mac change no test
+    monkeypatch.setattr(reader.secret_filter, "addresses", lambda: set())
     return Campaign(tmp_path).step()
 
 
@@ -333,6 +335,31 @@ def test_the_check_of_one_question(port, campaign):
     old, new = (json.loads(ask(port, f"/api/question?campaign=alpha&step=b1&question={n}")[1]) for n in (1, 2))
     assert old["check"] is None and new["check"] == {"question": 2, "state": "wrong", "code": None, **detail}
     assert (old["reason"], old["error"]) == ('fail_test0:rc=1: File "lcb_a.py", line 3', "no file 'a.json'")
+
+
+def test_no_answer_of_the_service_has_a_key(port, campaign, tmp_path):
+    token, link = "ghp" + "_" + "a1B2c3D4" * 5, "0123456789abcdef" * 3  # invented. Only the file tells that the second one is a key
+    keys = tmp_path / "home/.config/rig-live/keys"
+    keys.parent.mkdir(parents=True)
+    keys.write_text(f"{link} ana\n")
+    said = f"first\n{token} and {link}."
+    campaign.step(title=said, files={**FILES, "text": "logs/r-text.jsonl"}, run="b1", started=100.0)
+    folder = campaign.dir / "logs/b1-answers"
+    folder.mkdir()
+    (folder / "gpqa.jsonl").write_text(json.dumps({"question_num": 1, "raw_response": said, "expected_answer": said, "error": said}) + "\n")
+    (campaign.dir / "logs/r-text.jsonl").write_text("".join(json.dumps({"t": 110, "question": 1, "kind": k, "value": v}) + "\n" for k, v in (
+        ("start", None), ("think", said), ("answer", said), ("end", True))))
+    (campaign.dir / "logs/notes.jsonl").write_text(json.dumps({"t": 10.0, "agent": "claude", "text": said}) + "\n")
+    found = [ask(port, f"/api/{path}") for path in ("steps", "state?campaign=alpha", "replay?campaign=alpha&step=b1", "texts?campaign=alpha&step=b1&t=110",
+                                                   "question?campaign=alpha&step=b1&question=1")]
+    events = Events(port)
+    bodies = [body for response, body in found if response.status == 200] + [json.dumps(events.next()[1])]
+    (campaign.dir / "logs/notes.jsonl").open("a").write(json.dumps({"t": 20.0, "agent": "claude", "text": f"Again {said}"}) + "\n")
+    bodies.append(json.dumps(events.next()[1]))
+    events.close()
+    assert len(bodies) == 7
+    for body in bodies:
+        assert "[hidden]" in body and token not in body and link not in body and json.loads(body)
 
 
 def test_a_number_that_json_does_not_have_is_left_out(port, campaign):

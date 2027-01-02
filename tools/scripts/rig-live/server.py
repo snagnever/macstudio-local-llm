@@ -22,6 +22,7 @@ GET /api/texts?campaign=ID&step=ID&t=SECONDS   a part of the live text of a reco
 GET /api/sensors?campaign=ID&step=ID      the sensors of the Mac from the start of one step
 GET /health                               ok
 
+It hides the keys and the private data of this Mac in all the data that it sends (tools/bench/secret_filter.py).
 It reads the files of the campaigns, and writes only what it read from the recordings, in ~/.cache/rig-live.
 It sends no request to the model server, and with no browser it reads no file and does not use
 the network. The formats are in README.md.
@@ -35,7 +36,6 @@ import errno
 import hashlib
 import hmac
 import ipaddress
-import json
 import queue
 import re
 import select
@@ -52,6 +52,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import reader
 from catalog import SITE, Catalog
+from secret_filter import hide_json  # reader.py makes the import possible from a checkout
 
 HERE = Path(__file__).resolve().parent
 NAMES = {"mac-studio", "macstudio.local", "localhost"}
@@ -118,8 +119,13 @@ class Feed:
         self.view, self.clients, self.error = reader.View(campaign), [], ""
 
 
+def safe_json(data: object) -> str:
+    """The only way for the data to leave the service: with no key and no private data in it."""
+    return hide_json(data)
+
+
 def event(kind: str, data: dict, local: bool) -> str:
-    return f"event: {kind}\ndata: {json.dumps({**data, 'local': local} if kind == 'snapshot' else data)}\n\n"
+    return f"event: {kind}\ndata: {safe_json({**data, 'local': local} if kind == 'snapshot' else data)}\n\n"
 
 
 class Hub:
@@ -265,33 +271,33 @@ class Handler(BaseHTTPRequestHandler):
         self.answer(200, (HERE / name).read_text(encoding="utf-8"), "text/javascript; charset=utf-8")
 
     def steps(self, query: dict) -> None:
-        self.answer(200, json.dumps(reader.steps()), "application/json")
+        self.answer(200, safe_json(reader.steps()), "application/json")
 
     def state(self, query: dict) -> None:
         data = reader.campaign_state(query.get("campaign"))
         if data is None:
             return self.answer(404, "no such campaign\n")
-        self.answer(200, json.dumps(data), "application/json")
+        self.answer(200, safe_json(data), "application/json")
 
     def question(self, query: dict) -> None:
         number = query.get("question", "")
         data = reader.question(query.get("campaign"), query.get("step"), int(number)) if re.fullmatch(r"[0-9]{1,6}", number) else None
         if data is None:
             return self.answer(404, "no such question\n")
-        self.answer(200, json.dumps(data), "application/json")
+        self.answer(200, safe_json(data), "application/json")
 
     def texts(self, query: dict) -> None:
         t = query.get("t", "")
         data = reader.texts(query.get("campaign"), query.get("step"), float(t)) if re.fullmatch(r"[0-9]{1,12}(\.[0-9]{1,9})?", t) else None
         if data is None:
             return self.answer(404, "no text\n")
-        self.answer(200, json.dumps(data), "application/json")
+        self.answer(200, safe_json(data), "application/json")
 
     def sensors(self, query: dict) -> None:
         data = reader.sensors(query.get("campaign"), query.get("step"))
         if data is None:
             return self.answer(404, "no sensors\n")
-        self.answer(200, json.dumps(data), "application/json")
+        self.answer(200, safe_json(data), "application/json")
 
     def replay(self, query: dict) -> None:
         try:
@@ -302,7 +308,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(503, "another recording is being read\n", **{"Retry-After": "10"})
         if data is None:
             return self.answer(404, "no such step\n")
-        self.answer(200, json.dumps({**data, "local": self.is_local()}), "application/json")
+        self.answer(200, safe_json({**data, "local": self.is_local()}), "application/json")
 
     @contextmanager
     def reading(self) -> Iterator[Callable[[], None]]:

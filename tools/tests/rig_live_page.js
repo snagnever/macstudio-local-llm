@@ -1547,6 +1547,16 @@ const SCENARIOS = {
     await run(60); press('agent-open'); await run(.5); out.old = dock(); press('agent-shut'); await run(.5); out.read = dock();
     return shown(out);
   },
+  async a_deleted_note_goes_away() {
+    const first = noted(), wrong = {t: wall + 1, agent: 'claude', text: 'A wrong note.', phase: 'a'}; sources[0].send('snapshot', first); await run(1);
+    sources[0].send('update', {notes: [...first.notes, wrong]}); await run(4);
+    const out = {before: [dock().view, $('heard').textContent, dock().unread]};
+    sources[0].send('update', {notes: first.notes}); await run(1);
+    out.after = [dock().view, $('heard').textContent, $('agent-notes-brief').textContent, JSON.stringify(agentRows($('agent-notes-list'))).includes('wrong'), dock().unread];
+    sources[0].send('update', {notes: []}); await run(1);
+    out.none = [$('dock').hidden, $('agent-notes').hidden, $('heard').textContent];
+    return shown(out);
+  },
   async notes_that_come_while_nobody_looks() {  // two together, and then one that is old when it comes
     const first = noted(), at = s => wall + now / 1000 - s, more = [...first.notes]; sources[0].send('snapshot', first); await run(1);
     more.push({t: at(2), agent: 'claude', text: 'One.', phase: 'a'}, {t: at(1), agent: 'claude', text: 'Two.', phase: 'a'}); sources[0].send('update', {notes: [...more]}); await run(4);

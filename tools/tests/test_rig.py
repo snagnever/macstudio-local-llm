@@ -787,6 +787,22 @@ def test_a_note_with_280_characters_is_not_cut(rig, noted):
     assert noted.rows()[0]["text"] == "x" * 280
 
 
+TOKEN = "ghp" + "_" + "a1B2c3D4" * 5       # invented, and in two parts for the secret scan
+
+
+@pytest.mark.parametrize("key", ["0123456789abcdef" * 2, TOKEN, "100.101.102.103", "ana@example.com", "/Users/ana/a.log", "rig.tail0a1b2c.ts.net"])
+def test_a_note_with_a_key_is_refused_and_the_key_is_not_repeated(rig, noted, capsys, key):
+    assert rig.main(["note", "--agent", "claude", f"The router refuses {key} now."]) == 64
+    said = capsys.readouterr()
+    assert "it has" in said.err and key not in said.err + said.out and not noted.file.exists()
+
+
+def test_a_note_with_a_key_does_not_go_over_ssh(rig, noted, tmp_path, monkeypatch):
+    monkeypatch.setattr(rig, "KEY_FILE", tmp_path / "absent")
+    monkeypatch.setattr(rig.subprocess, "call", lambda command: pytest.fail("it called ssh"))
+    assert rig.main(["note", "--agent", "claude", f"The key is {TOKEN}."]) == 64
+
+
 def test_a_note_before_the_first_queue_says_when_to_send_it(rig, noted, capsys):
     assert rig.main(["note", "--agent", "claude", "--campaign", "beta", "The tests start."]) == 75
     assert "beta" in (said := capsys.readouterr().err) and "first queue" in said
@@ -833,6 +849,98 @@ def test_a_note_has_the_phase_of_the_test_that_runs_or_of_the_last_one(rig, note
         assert rig.main(["note", "--agent", "claude", "A note."]) == 0
         return noted.rows()[-1]["phase"]
     assert [steps("again"), steps(None)] == ["p1", "p1"]
+
+
+# rig notes
+
+def listed(rig, capsys, *options):
+    """{text: id} of the notes that the command shows."""
+    capsys.readouterr()
+    assert rig.main(["notes", *options]) == 0
+    return {line.split("  ", 3)[3]: line.split()[0] for line in capsys.readouterr().out.splitlines()}
+
+
+def send(rig, *texts):
+    for text in texts:
+        assert rig.main(["note", "--agent", "claude", text]) == 0
+
+
+def saved(rig, campaign):
+    """The notes in the copy of the recordings."""
+    rig.recordings.save(campaign)
+    return rig.state.recordings() / "alpha" / rig.state.NOTES
+
+
+def test_the_notes_of_the_campaign_are_listed(rig, noted, capsys):
+    send(rig, "First.", "Second.")
+    assert list(listed(rig, capsys)) == ["First.", "Second."] == list(listed(rig, capsys, "--campaign", "alpha"))
+
+
+def test_a_listed_note_hides_its_key(rig, noted, capsys):
+    """A note from before the check can have one."""
+    noted.file.write_text(json.dumps({"t": 10.0, "agent": "claude", "text": f"The key is {TOKEN} on 10.0.0.7."}) + "\n")
+    assert list(listed(rig, capsys)) == ["The key is [hidden] on [hidden]."]
+
+
+def test_a_campaign_with_no_note_says_so(rig, noted, capsys):
+    assert rig.main(["notes"]) == 0
+    assert "no note" in capsys.readouterr().out
+
+
+def test_a_deleted_note_goes_away_from_the_campaign_and_from_the_recording(rig, noted, capsys):
+    noted.index.apply(lambda d: d["steps"][0].update(status="ok", ended=20.0))
+    send(rig, "First.", "Wrong.", "Third.")
+    copy = saved(rig, noted.index.campaign)
+    assert "Wrong." in copy.read_text()
+    with noted.file.open("a") as f:
+        f.write("broken\n")
+    assert rig.main(["notes", "--delete", listed(rig, capsys)["Wrong."]]) == 0
+    assert "Wrong." in capsys.readouterr().out
+    assert list(listed(rig, capsys)) == ["First.", "Third."]
+    assert "Wrong." not in noted.file.read_text() + copy.read_text() and "broken" in noted.file.read_text()
+    assert "Wrong." not in saved(rig, noted.index.campaign).read_text()     # the next copy does not bring it back
+    send(rig, "Fourth.")
+    assert list(listed(rig, capsys)) == ["First.", "Third.", "Fourth."]
+
+
+def test_two_notes_are_deleted_with_one_command(rig, noted, capsys):
+    send(rig, "First.", "Second.", "Third.")
+    found = listed(rig, capsys)
+    assert rig.main(["notes", "--delete", found["First."], found["Third."]]) == 0
+    assert list(listed(rig, capsys)) == ["Second."]
+
+
+def test_an_unknown_note_deletes_nothing(rig, noted, capsys):
+    send(rig, "First.")
+    found = listed(rig, capsys)
+    assert rig.main(["notes", "--delete", found["First."], "zzzzzzzz"]) == 64
+    assert "zzzzzzzz" in capsys.readouterr().err and list(listed(rig, capsys)) == ["First."]
+
+
+def test_a_note_is_deleted_after_its_worktree_is_gone(rig, noted, capsys):
+    noted.index.apply(lambda d: d["steps"][0].update(status="ok", ended=20.0))
+    send(rig, "First.")
+    copy = saved(rig, noted.index.campaign)
+    noted.index.campaign.joinpath("logs").rename(noted.index.campaign / "moved")
+    assert rig.main(["notes", "--campaign", "alpha", "--delete", listed(rig, capsys, "--campaign", "alpha")["First."]]) == 0
+    assert copy.read_text() == ""
+
+
+def test_the_notes_need_a_campaign(rig, noted, capsys):
+    rig.HOLD_FILE.unlink()
+    noted.index.end_runner("done")
+    assert rig.main(["notes"]) == 75
+    assert "--campaign" in capsys.readouterr().err
+
+
+def test_from_another_machine_the_notes_are_deleted_on_the_rig(rig, noted, tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(rig, "KEY_FILE", tmp_path / "absent")
+    monkeypatch.setattr(rig.sys.stdin, "isatty", lambda: False, raising=False)
+    monkeypatch.setattr(rig.subprocess, "call", lambda command: sent.append(command[-1]) or 0)
+    monkeypatch.setenv("RIG_REPO", "main")
+    assert rig.main(["notes", "--delete", "a1b2c3d4"]) == 0
+    assert rig.shlex.split(sent[0]) == ["python3", "main/tools/scripts/rig.py", "notes", "--delete", "a1b2c3d4"]
 
 
 def aimed(noted, **fields):

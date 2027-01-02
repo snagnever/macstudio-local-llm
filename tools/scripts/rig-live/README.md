@@ -716,7 +716,28 @@ speed.
 | `share.py` | makes and removes the links of the visitors, and turns the Funnel on and off |
 | `install.sh` | installs, updates and stops the service |
 
-`reader.py` also needs `tools/bench/state.py` and `tools/bench/queue_file.py`. The installer copies them.
+The service also needs `state.py`, `queue_file.py`, `stats.py`, `energy.py` and `secret_filter.py` of `tools/bench/`. The installer copies them.
+
+## Keys and private data
+
+The service hides keys and private data in all the data that it sends, on both ports: the page shows `[hidden]`. This holds for the live text, the recordings, the questions,
+the errors, the titles and the notes. [`tools/bench/secret_filter.py`](../../bench/secret_filter.py) finds three kinds:
+
+- **A key with a fixed start,** such as `sk-`, `ghp_`, `hf_` or a private key. The list is from the rules of gitleaks, for the services that this project can use.
+- **The keys of this Mac, by their value:** the links of the visitors, the key of the model panel, the key of the router for the apps and the token of Hugging Face.
+- **The private data of this Mac, by its value:** the name of the tailnet (from `~/.config/rig-live/hosts`), the addresses on the tailnet and on the local network, the
+  e-mail address of git and the home folder. A question of a test can have an invented address or path, so the page shows every other one.
+
+A note is checked more: the page also hides each internal address, e-mail address, home folder, name of a tailnet and long hexadecimal value, by its form.
+`rig note` refuses them, so this is for the notes from before the check.
+
+The live text comes in parts, so an end that can be the start of one of them waits for the next part. The files in `logs/` do not change.
+
+It does **not** find a password or a key with no fixed start that is in no file of that list, such as the password of the router panel: the service cannot read its
+file. It does not find the name of a person or a place, or the address of another device. So do not start a server or a test with a key in its arguments or its environment. In 74 million characters of the recordings of 2 January 2027, the
+filter hid nothing. It takes about 35 ms for each MB on the MacBook.
+
+A new kind of key needs a line in `RULES` or `KEY_FILES` of that file, and a test. Then run `install.sh`.
 
 ## Security of the texts
 
@@ -764,7 +785,7 @@ snapshot  = {now, local, campaigns, next, campaign, notes, situation, mac, step}
 campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
 next      = null | [{id, title, name, place, waiting_for, after: [names], next_step, readiness: null | "approval" | "preparing" | "ready"}]   null: the list was never read
 campaign  = {id, title, name, live, running, closed, regraded, energy_price: null | {usd_per_kwh, without_taxes}, pauses, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
-notes     = [{t, agent: null | name, text, phase: null | id, at: null | target}]   what the agent wrote with `rig note`, the oldest first. The last 200, at most 280 characters each
+notes     = [{t, agent: null | name, text, phase: null | id, at: null | target}]   what the agent wrote with `rig note`, the oldest first. The last 200, at most 280 characters each. `rig notes --delete` takes one away
   target  = {kind: question, id: number, step, started} | {kind: chart, id: reading | writing | memory, t, step, started} | {kind: phase, id}
           | {kind: part, id: a name of note_targets.py}   the place that the note points at. `step` and `started` are one try of a test.
             A target with another form becomes null, and the note stays

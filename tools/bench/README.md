@@ -22,6 +22,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`tool_eval.py`](tool_eval.py) | run [tool-eval-bench](https://github.com/SeraphimSerapis/tool-eval-bench) (tool calls, 112 scenarios) at one pinned commit, one record per scenario |
 | [`tool_eval_compare.py`](tool_eval_compare.py) | compare a candidate with a base in tool-eval-bench: did the tool calls get worse? ([rule](../../docs/standard-benchmarks.md#tool-eval-bench-the-standard-test-of-tool-calls)) |
 | [`energy.py`](energy.py) | the energy of an answer, from the rows of the sensors ([use](#the-energy-of-each-answer)). `with_server.py` uses it |
+| [`secret_filter.py`](secret_filter.py) | find and hide the keys and the private data in a text. `rig note` and the live page use it ([what it finds](../scripts/rig-live/README.md#keys-and-private-data)) |
 | [`stats.py`](stats.py) | compare two arms: McNemar test, ratio with its 95% interval, turn time (`T_turno`) |
 | [`speed.py`](speed.py) | functions for the rule of a speed campaign: is a start valid, the speed ratio over the 8 types of text, and the tokens and the time of each draft cycle on Splash |
 | [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp or oMLX beside the others |
@@ -275,9 +276,10 @@ from them. The tools therefore keep a copy on the rig, in `~/.local/share/rig-re
   ([use](../scripts/rig-live/README.md#the-corrected-grades)). They come later: run `rig save <campaign>` after a correction.
 - **The sensors:** the queue has one file for all its steps, so the copy has the rows of each step in `logs/sensors/<step>.jsonl`. The live page shows them in
   the recording. A new queue does not change the ones that were kept.
-- **The notes of the agent** (`rig note`), `logs/notes.jsonl`: the copy has the notes of every worktree of the campaign, in the order of their times.
+- **The notes of the agent** (`rig note`), `logs/notes.jsonl`: the copy has the notes of every worktree of the campaign, in the order of their times. `rig notes --delete`
+  deletes a note from the worktree and from the copy.
 - **Which one the page reads:** the worktree while it exists, and then the copy. With neither, it does not show the campaign.
-- **A copy only grows.** It keeps the steps and the pauses that another worktree of the campaign had. A step that ran again replaces its earlier copy.
+- **A copy only grows,** except for a note that somebody deleted. It keeps the steps and the pauses that another worktree of the campaign had. A step that ran again replaces its earlier copy.
 - **Disk:** on APFS the copy shares its blocks with the worktree, so it takes almost no space until the worktree is gone.
 - **It never stops a measurement.** A failure prints one line. It is not a backup: it is on the same disk, and git does not have it.
 

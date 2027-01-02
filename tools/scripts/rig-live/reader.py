@@ -4,6 +4,8 @@
 It sends no request to the engine, and writes only what it read from the recordings (kept()). The run index (tools/bench/state.py) says which files. A result has no
 command, no log line and no absolute path. It has the text of a prompt or an answer only for a quality test: question(), Talk
 and check_of(). The input, the expected output and the output of the program in a check are cut, but a path in them stays: it is data of the question.
+server.py hides the keys in all that it sends (tools/bench/secret_filter.py). A text that comes in parts, or that is cut, is checked here: a part of a
+key has not its form.
 
 Every time is in epoch seconds. README.md has the format of the data.
 """
@@ -31,11 +33,12 @@ from catalog import CLOSED, WAITS, Catalog, result_of
 from note_targets import ELEMENTS
 
 try:
-    import state  # install.sh puts it, energy.py, queue_file.py and stats.py beside this file
+    import state  # install.sh puts it, energy.py, queue_file.py, secret_filter.py and stats.py beside this file
 except ImportError:
     sys.path.append(str(Path(__file__).resolve().parents[2] / "bench"))
     import state
 import energy  # noqa: E402
+import secret_filter  # noqa: E402
 from queue_file import BadQueue, Queue, read_queue  # noqa: E402
 from stats import difference_paired, mcnemar, ratio_runs, ratios_paired, served, turn, word  # noqa: E402
 
@@ -541,6 +544,7 @@ class Talk:
         self.times: list[float] = []  # the time of each row with text, and the characters until it
         self.sizes: list[int] = []
         self.end = math.inf
+        self.part, self.stream = "think", secret_filter.Stream()  # the text that comes now, and its end that can be a part of a key
 
     def add(self, row: dict) -> None:
         kind, value, t = row.get("kind"), row.get("value"), number(row.get("t"))
@@ -549,24 +553,35 @@ class Talk:
                          "answer_at": None, "ended": None, "tokens": []}
             self.new, self.fresh = {}, True
             self.times, self.sizes, self.end = [], [], math.inf
+            self.part, self.stream = "think", secret_filter.Stream()
         elif not self.live or row.get("question") != self.live["question"]:
             return
         elif kind in ("think", "answer") and isinstance(value, str) and value:
-            name, at = ("thinking", 0) if kind == "think" else ("answer", 1)
-            chars = list(self.live["chars"])
-            chars[at] += len(value.encode("utf-16-le", "surrogatepass")) // 2  # as JavaScript counts them
-            self.live[name] = (self.live[name] + value)[-TEXT_KEEP:]
-            self.new[name] = self.new.get(name, "") + value
-            self.set("chars", chars)
-            self.times.append(t)
-            self.sizes.append(sum(chars))
-            if kind == "answer" and self.live["answer_at"] is None:
-                self.set("answer_at", t)
+            if kind != self.part:
+                self.put(self.stream.end(), t)
+                self.part = kind
+            self.put(self.stream.add(value), t)
         elif kind == "read" and isinstance(value, list) and len(value) == 3 and all(number(v) is not None for v in value):
             self.set("read", value)
         elif kind == "end":
+            self.put(self.stream.end(), t)
             self.end = t
             self.set("ended", value is True)
+
+    def put(self, text: str, t: Optional[float]) -> None:
+        """Text with no key goes to the page."""
+        if not text:
+            return
+        name, at = ("thinking", 0) if self.part == "think" else ("answer", 1)
+        chars = list(self.live["chars"])
+        chars[at] += len(text.encode("utf-16-le", "surrogatepass")) // 2  # as JavaScript counts them
+        self.live[name] = (self.live[name] + text)[-TEXT_KEEP:]
+        self.new[name] = self.new.get(name, "") + text
+        self.set("chars", chars)
+        self.times.append(t)
+        self.sizes.append(sum(chars))
+        if at and self.live["answer_at"] is None:
+            self.set("answer_at", t)
 
     def sample(self, now: dict) -> None:
         """A sample of the engine tells how many tokens the text had at its time. The page counts its dots with this."""
@@ -610,9 +625,10 @@ def no_paths(text: str) -> str:
 
 
 def cut(value: object, most: int = REASON_MAX) -> Optional[str]:
-    """A short text, or None when the value is not a text."""
+    """A short text with no key, or None when the value is not a text."""
     if not isinstance(value, str):
         return None
+    value = secret_filter.hide(value)
     return value if len(value) <= most else value[:most - 1] + "…"
 
 
@@ -1120,7 +1136,7 @@ def questions_of(path: Optional[Path]) -> list[dict]:
 
 def short(row: dict) -> dict:
     """A question in the list of the page: its name, or the start of its text."""
-    name, detail = (" ".join(str(value or "").split()) for value in (row.get("name") or row.get("text"), row.get("detail")))
+    name, detail = (secret_filter.hide(" ".join(str(value or "").split())) for value in (row.get("name") or row.get("text"), row.get("detail")))
     name, detail = (value if len(value) <= 120 else value[:119] + "…" for value in (name, detail))
     return {"question": row["question"], "name": name, "detail": detail}
 
@@ -1823,7 +1839,7 @@ class Notes:
 
     @staticmethod
     def note(row: dict) -> Optional[dict]:
-        text = cut(no_paths(row["text"]), NOTE_MAX) if isinstance(row.get("text"), str) else None
+        text = cut(secret_filter.hide(no_paths(secret_filter.hide(row["text"])), strict=True), NOTE_MAX) if isinstance(row.get("text"), str) else None
         if number(row.get("t")) is None or not text or not text.strip():
             return None
         return {"t": row["t"], "agent": cut(row.get("agent"), 24), "text": text, "phase": cut(row.get("phase")), "at": aim(row.get("at"))}
@@ -1977,7 +1993,12 @@ def starts_in(path: Path) -> list[tuple[float, int, float]]:
 def answers_from(path: Path, place: int) -> Iterator[dict]:
     """The answers from a place of starts_in(), one after the other: the rows of tools/bench/probe/live_text.py with the seconds from the
     start of the answer. An answer with no end did not come."""
-    one, over = None, False
+    one, over, part, stream = None, False, 0, secret_filter.Stream()
+
+    def put(text: str) -> None:
+        if text:
+            one["rows"].append([round(one["until"] - one["started"], 3), part, text])
+
     with path.open("rb") as f:
         f.seek(place)
         for line in f:
@@ -1990,18 +2011,25 @@ def answers_from(path: Path, place: int) -> Iterator[dict]:
             kind, value, t = row.get("kind"), row.get("value"), row["t"]
             if kind == "start" and number(row.get("question")) is not None:
                 if one:
+                    put(stream.end())
                     yield one
                 one, over = {"question": row["question"], "started": t, "until": t, "ended": False, "read": [], "rows": []}, False
+                part = 0
             elif not one or over or row.get("question") != one["question"]:  # after the end, the rows are of the check
                 continue
             elif kind in ("think", "answer") and isinstance(value, str) and value:
-                one["rows"].append([round(t - one["started"], 3), 0 if kind == "think" else 1, value])
+                if part != (kind == "answer"):
+                    put(stream.end())
+                    part = int(kind == "answer")
                 one["until"] = t
+                put(stream.add(value))
             elif kind == "read" and isinstance(value, list) and len(value) == 3 and all(number(v) is not None for v in value):
                 one["read"].append([round(t - one["started"], 3), *value])
             elif kind == "end":
+                put(stream.end())
                 one["until"], one["ended"], over = t, value is True, True
     if one:
+        put(stream.end())
         yield one
 
 

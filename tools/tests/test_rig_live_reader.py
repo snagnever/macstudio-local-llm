@@ -495,3 +495,14 @@ def test_the_map_has_only_the_scenarios_of_another_set():
 
 def test_the_scenarios_with_a_wrong_grader_are_the_ones_that_a_comparison_leaves_out():
     assert {f"TC-{n}" for n in scenarios.GRADER} == set(tool_eval_compare.INVALID)
+
+
+def test_a_cut_text_of_a_scenario_has_no_part_of_a_key(tmp_path, monkeypatch):
+    """The value of a key of this Mac is not found in a part of it, so it is hidden before the cut."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(scenarios.secret_filter, "LOOK_S", 0)
+    (tmp_path / ".config/rig-live").mkdir(parents=True)
+    key = "q7" * 12
+    (tmp_path / ".config/rig-live/keys").write_text(key + "\n")
+    assert scenarios.brief("a" * 149 + " " + key, None)[0] == "a" * 149 + " [hidden]"
+    assert scenarios.title_in(f"scenario=TC-01 {'a' * 110} {key}\nprompt=x") == "a" * 110 + " [hidden]"

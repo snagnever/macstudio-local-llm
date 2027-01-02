@@ -88,19 +88,20 @@ def save_notes(campaign: Path, copy: Path) -> None:
     source, target, rows = campaign / state.NOTES, copy / state.NOTES, {}
     if not source.exists():
         return
-    for path in (target, source):
-        for line in path.read_text(encoding="utf-8", errors="replace").splitlines() if path.exists() else ():
-            try:
-                row = json.loads(line)
-                rows[float(row["t"]), str(row["text"])] = line
-            except (ValueError, KeyError, TypeError):
-                continue
-    text = "".join(f"{rows[key]}\n" for key in sorted(rows))
-    if text and not (target.exists() and target.read_text(encoding="utf-8") == text):
-        target.parent.mkdir(parents=True, exist_ok=True)
-        part = target.with_name(f"{target.name}.{os.getpid()}.part")
-        part.write_text(text, encoding="utf-8")
-        os.replace(part, target)
+    with state.State(copy).locked():  # `rig notes --delete` changes the two files with this lock
+        for path in (target, source):
+            for line in path.read_text(encoding="utf-8", errors="replace").splitlines() if path.exists() else ():
+                try:
+                    row = json.loads(line)
+                    rows[float(row["t"]), str(row["text"])] = line
+                except (ValueError, KeyError, TypeError):
+                    continue
+        text = "".join(f"{rows[key]}\n" for key in sorted(rows))
+        if text and not (target.exists() and target.read_text(encoding="utf-8") == text):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            part = target.with_name(f"{target.name}.{os.getpid()}.part")
+            part.write_text(text, encoding="utf-8")
+            os.replace(part, target)
 
 
 def same(source: Path, target: Path) -> bool:
