@@ -103,7 +103,7 @@ portanto a etapa 3 usa FP16 ([resultado](results/summary.md#the-neural-engine-be
 
 - **Binário:** um só, com uma variável de ambiente por hipótese. A referência é o mesmo binário com tudo desligado (`ane-off`).
 - **Antes do rig:** os testes do Sushi no MacBook, sem falha nova, e um teste novo que compara cada conta com a da GPU.
-  - **Parado em 2027-01-02:** às 14:36 o MacBook (M5 Pro, macOS 26.6, build 25G83) teve um kernel panic no driver da GPU. O processo era `test-trellis-experts`, da bateria completa do
+  - **Parado em 2027-01-02:** às 14:36 o MacBook (M5 Pro, macOS 26.6.2, build 25G83) teve um kernel panic no driver da GPU. O processo era `test-trellis-experts`, da bateria completa do
     Sushi, no nosso commit sem o código do Neural Engine. Nenhum teste de GPU roda no MacBook desde então. O lugar do teste novo espera a decisão do usuário.
   - **Consequência:** nenhum dos dois lados tem um resultado da bateria do Sushi.
 - **Código da hipótese 1:** [patches/sushi-2.0.0-ane-shared.patch](patches/sushi-2.0.0-ane-shared.patch), sobre o patch `sushi-2.0.0-speed.patch`. Liga com `SUSHI_DSV41_ANE=shared`. Ele compila, e a parte do
