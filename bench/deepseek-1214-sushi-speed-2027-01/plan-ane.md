@@ -68,8 +68,16 @@ As etapas 1 e 2 custam 1 hora de rig e não mudam o Sushi. Só a etapa 2 pode en
 ### Etapa 2: o Neural Engine dá conta, ao lado da GPU
 
 - **Programa:** um teste separado do Sushi, com o cliente do Neural Engine do Splash 1.9.3 (`runtime/ane/`, licença Apache 2.0). Ele é escrito e compilado no
-  MacBook.
+  MacBook, e está em [scripts/ane-bench/](scripts/ane-bench/). O Splash não é alterado.
 - **Mede:** cada conta da tabela, com 1.024, 2.048 e 4.096 tokens, em INT8 e FP16. Primeiro sozinha, depois com o Sushi lendo um prompt de 32K na GPU.
+- **Como roda, fixado em 2027-01-02, antes do run no rig:** fila `queue-8-ane.txt`.
+  - Os pesos são constantes do programa, com uma camada em cada programa. Uma matriz larga roda como soma de partes de 2.048 entradas. A fila mede também outros
+    tamanhos de parte.
+  - Ao lado do Sushi, o Neural Engine repete as cinco contas de uma camada, em FP16, sem parar. No uso real ele trabalha só uma parte do tempo, portanto a
+    lentidão medida na GPU é um limite superior. São 2 leituras com ele e 2 sem ele, na ordem sem, com, com, sem.
+  - A entrada tem valores sorteados, porque os valores de um prompt real só existem dentro do Sushi. A etapa 3 compara com valores reais.
+- **Ensaio no MacBook (M5 Pro), 2027-01-02, sem valor para a regra:** em FP16, as cinco contas de 16.384 tokens em 20 camadas somam 7,0 s. O erro com os pesos
+  reais das camadas 5, 20 e 35 vai de 0,04% a 0,12%. Em INT8 a soma é 6,2 s, e o erro do expert compartilhado é 1,5%, acima do limite.
 - **Pontos de atenção:**
   - `wq_b` tem 32.768 saídas, e alguns compiladores aceitam até 16.384. O teste usa duas metades.
   - A entrada e a saída da atenção movem cerca de 45 GB por 16.384 tokens. A banda de dados do Neural Engine no M4 Max não tem medida publicada: há

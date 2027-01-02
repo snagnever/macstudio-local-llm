@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start DeepSeek-V4.1-Flash-1214 (STQ 1.75bpw, cache bias 0.35) on Sushi, run one test against it, and stop it.
-# usage: run-arm.sh <arm> <smoke|write|turn|read> <start> [options of with_server.py, for example --print]
+# usage: run-arm.sh <arm> <smoke|write|turn|read|beside> <start> [options of with_server.py, for example --print]
 #   base    the release 2.0.0, budget of 96 GiB      mem100  the same with 100 GiB
 #   index   SUSHI_DSV41_INDEX_SMAT=1                 rows    the two SMAT_MIN_ROWS variables at 2 (the default is 9)
 #   cp16    a restore point each 16384 tokens        cp8     each 8192 tokens (the default is 32768)
@@ -10,13 +10,14 @@
 #   plain   the build with its symbols, both patches off       prof  the same, with the GPU time of each kernel in the log of the server
 #   double  the same, and the GPU does the work of one kernel two times: DOUBLE_KERNEL has a piece of its name
 #   smoke   cold and append at 32K     write  8 types of text over 32K     turn  cold, identical, append and tool_turn at 128K     read  cold at 32K
+#   beside  the same as read, and the Neural Engine works all the time beside it (ane.sh)
 # The settings and the source of each one are in plan.md. Text only, one request at a time, port 8591 on 127.0.0.1.
 # bash 3.2 (the rig's).
 set -euo pipefail
-usage() { sed -n '3,13p' "$0" >&2; exit 64; }
+usage() { sed -n '3,14p' "$0" >&2; exit 64; }
 [[ $# -ge 3 && "$3" =~ ^[1-9]$ ]] || usage
 CAMPAIGN="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-export TOOLS="$CAMPAIGN/../../tools/bench" ARM="$1" TEST="$2"; START="$3"; shift 3
+export SCRIPTS="$CAMPAIGN/scripts" TOOLS="$CAMPAIGN/../../tools/bench" ARM="$1" TEST="$2"; START="$3"; shift 3
 PRINT=""; for word in "$@"; do [[ "$word" != --print ]] || PRINT=1; done
 
 # A variable of the shell must not change an arm.
@@ -60,6 +61,7 @@ cache() { printf '%s' 'python3 "$TOOLS/probe/cache_probe.py" '"$COMMON"' --runti
 case "$TEST" in
   smoke) RUN="$(cache 32768 cold,append)" ;;
   read)  RUN="$(cache 32768 cold)" ;;
+  beside) RUN='bash "$SCRIPTS/ane.sh" beside '"$(cache 32768 cold)" ;;
   turn)  RUN="$(cache 131072 cold,identical,append,tool_turn)" ;;
   write) RUN='python3 "$TOOLS/probe/decode_probe.py" '"$COMMON"' --contexts 32768 --no-seed' ;;
   *) usage ;;

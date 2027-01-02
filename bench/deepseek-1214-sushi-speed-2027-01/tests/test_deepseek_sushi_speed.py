@@ -2,7 +2,9 @@
 import importlib.util
 import json
 import os
+import struct
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -151,6 +153,33 @@ def test_the_combination_has_both_settings_and_the_profile_has_its_log():
     assert "debug" not in plan("plain", "read")
 
 
+def test_the_cut_has_the_matrices_of_the_layer_and_their_description(tmp_path):
+    names = ["attn.wq_a", "attn.wq_b", "attn.wo_a", "attn.wo_b"] + [f"ffn.shared_experts.w{n}" for n in (1, 2, 3)]
+    header, data = {"__metadata__": {"codebook_table": "spec1-w15"}}, b""
+    for layer in (5, 6):
+        for n, name in enumerate(names):
+            shape = [2, 4, 8, 64] if name == "attn.wo_a" else [4, 8, 64]
+            header[f"layers.{layer}.{name}.trellis"] = {"dtype": "U8", "shape": shape, "data_offsets": [len(data), len(data) + 3]}
+            data += bytes([layer, n, 0])
+    text = json.dumps(header).encode()
+    (tmp_path / "model-trunk-00.safetensors").write_bytes(struct.pack("<Q", len(text)) + text + data)
+    command = [sys.executable, str(SCRIPTS / "ane-bench/cut_weights.py"), str(tmp_path)]
+    out = subprocess.run([*command, "6"], capture_output=True, check=True).stdout
+    size = struct.unpack("<Q", out[:8])[0]
+    found = json.loads(out[8:8 + size])
+    assert out[8 + size:] == b"".join(bytes([6, n, 0]) for n in range(7)) and len(found) == 8
+    described = json.loads(found["__metadata__"]["stq_tensors"])
+    assert described["layers.6.attn.wo_a"]["orig_shape"] == [2, 128, 64] and described["layers.6.attn.wq_a"]["window"] == 15
+    assert subprocess.run([*command, "7"], capture_output=True).returncode == 1
+
+
+def test_the_reads_beside_the_neural_engine_are_the_same_reads():
+    beside, read = plan("plain", "beside"), plan("plain", "read")
+    assert "ane.sh" in beside and "ane.sh" not in read
+    assert beside.count("--context 32768 --scenarios cold") == read.count("--context 32768 --scenarios cold") == 1
+    assert subprocess.run(["bash", str(SCRIPTS / "ane.sh")], capture_output=True, env={**os.environ, "HOME": "/nonexistent"}).returncode != 0
+
+
 def test_every_writing_arm_has_the_same_restore_points_and_no_seed():
     for arm in ("base", "index", "rows", "mem100", "built", "block", "draft8"):
         text = plan(arm, "write")
@@ -163,7 +192,7 @@ def test_usage(args):
 
 
 def test_the_queues_have_the_starts_that_the_rules_read():
-    lines = [line.split() for path in SCRIPTS.glob("queue-*.txt") for line in path.read_text().splitlines() if line and not line.startswith("#")]
+    lines = [line.split() for path in SCRIPTS.glob("queue-*.txt") for line in path.read_text().splitlines() if " scripts/run-arm.sh " in line]
     have = {f"{arm}-{test}-{n}" for _, _, _, _, arm, test, n in lines}
     want = {f"{arm}-{test}-{n + (decide.FIRST_BASE.get(stage, 1) - 1 if arm == base else 0)}"
             for stage, (base, tests) in decide.STAGES.items() for test, (starts, arms) in tests.items()
