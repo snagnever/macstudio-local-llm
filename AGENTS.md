@@ -329,6 +329,8 @@ and a change of model.
   person as they are, start nothing, and wait: the queue goes on after `rig resume`.
 - **Give the rig back as you found it:** the same slot on the same port and no other model. Say the new process number, because a
   campaign that compares runs must record the change.
+- **Docker on the rig has a memory limit of 8 GB.** If your work changed the limit, set it back to 8 GB at the end. The change restarts Docker,
+  so ask the user first ([how](docs/rig-operations.md#the-memory-of-docker)).
 - **Before a campaign:** `rig hold <campaign>`. It stops the model of the panel, locks the panel and reserves
   the rig, also between two queues. If the campaign measures speed, stop the embedding service with
   `~/rig-drivers/embed-service.sh stop`. **After its last queue, with any result:** start the service, run
