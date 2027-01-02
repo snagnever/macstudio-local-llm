@@ -1,0 +1,6 @@
+# Stage 1 of plan-ane.md. logs/prof-read-1-server.log has the times. Queue 7 follows, with the kernel that this queue names
+#: profile | GPU time of each part of a prompt read, 32K
+#: profile plain-1 | our build: read of a 32K prompt
+#: profile prof-1 | the same, with the GPU time of each kernel
+profile plain-1 bash scripts/run-arm.sh plain read 1
+profile prof-1 bash scripts/run-arm.sh prof read 1

@@ -1,0 +1,107 @@
+id: deepseek-1214-sushi-speed-2027-01
+short_title: DeepSeek-V4.1-Flash-1214 speed on Sushi
+title: 'DeepSeek-V4.1-Flash-1214 on Sushi 2.0.0: six changes for a faster answer'
+status: running
+track: runtime
+topics:
+- speed
+- engine
+- memory
+created: '2027-01-02'
+started: '2027-01-02'
+finished: '2027-01-02'
+compute_hours: 4.58
+tokens_out: 431110
+tokens_in: 18898752
+plain_question: Which settings make DeepSeek-V4.1-Flash-1214 answer faster on a Mac that reads part of the model from its disk?
+about: 'DeepSeek-V4.1-Flash-1214 runs on Sushi 2.0.0 with the same 1.75-bit quantization in every test. Six changes, one at a time, are compared with the standard configuration: GPU settings, more memory, closer saved points of the prompt, a longer draft and two changes in the code.'
+plain_result:
+  answer: Only one change helps. With a saved point at every 16K tokens of a long prompt, the wait after an edit near its end falls from 44 to 20 seconds. No change that was measured makes the model write faster than 52 tokens per second.
+question: 'Which of six changes makes DeepSeek-V4.1-Flash-1214 (STQ 1.75bpw, cache bias 0.35, effort high) on Sushi 2.0.0 faster on the M4 Max, in writing or in the agent turn: two kernel settings, a 100 GiB memory budget, closer restore points, the 8-token DSpark draft, a read-ahead of experts for short prompts, and block verification of the draft?'
+verdict: 'One of six changes passes: a restore point at every 16K tokens takes the wait after a change near the end of a 128K prompt from 44.4 s to 19.8 s (0.447x), and the first read takes 1.7% more time. No change makes the writing faster: all stay near 52 tok/s, and the intervals exclude the 3% of the rule.'
+waiting_for: []
+next_step: null
+models:
+- deepseek-v4.1-flash-1214
+runtimes:
+- sushi-2.0.0
+compares:
+- deepseek-1214 on sushi-2.0.0
+- deepseek-1214 on sushi-2.0.0-speed
+machine: rig
+metrics:
+- name: decode
+  value: 51.75
+  unit: tok/s
+  context: "32K, effort high, Sushi 2.0.0 standard, 16 replies in 8 types of text, 4 starts"
+- name: decode change
+  value: 0.4
+  unit: '%'
+  context: "index kernel on the matrix units against the standard, within noise"
+- name: decode change
+  value: -2.1
+  unit: '%'
+  context: "matrix units from 2 rows against the standard, likely real"
+- name: decode change
+  value: -0.3
+  unit: '%'
+  context: "draft verified as a block against the same build with the changes off, within noise"
+- name: decode change
+  value: -0.9
+  unit: '%'
+  context: "8-token draft against the same build with the changes off, within noise"
+- name: cold TTFT
+  value: 185.9
+  unit: s
+  context: "128K, restore point at every 32K (standard)"
+- name: cold TTFT
+  value: 189.0
+  unit: s
+  context: "128K, restore point at every 16K"
+- name: TTFT after a change near the end of the prompt
+  value: 44.4
+  unit: s
+  context: "128K, restore point at every 32K (standard)"
+  one_off: true
+- name: TTFT after a change near the end of the prompt
+  value: 19.8
+  unit: s
+  context: "128K, restore point at every 16K"
+  one_off: true
+- name: TTFT of a tool turn ratio
+  value: 0.958
+  unit: x
+  context: "128K, read-ahead of experts against the same build without it; the limit was 0.95"
+  one_off: true
+- name: peak wired memory
+  value: 100.12
+  unit: GB
+  context: "all starts but the 100 GiB budget, which reached 108.67 GB"
+links:
+  plans:
+  - plan.md
+  - plan-ane.md
+  summary: results/summary.md
+  reports: []
+  demos: []
+  prs:
+  - 322
+  branch: bench/deepseek-1214-sushi-speed-2027-01
+  references:
+  - https://github.com/beamivalice/sushi/pull/1370
+  - https://github.com/jundot/omlx/pull/7347
+  - https://arxiv.org/abs/2403.10444
+  - https://github.com/jundot/omlx/pull/7324
+  - https://github.com/incoai/splash/pull/260
+  - https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-1.75bpw
+  - https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw
+depends_on: []
+superseded_by: null
+parts:
+- plan: plan.md
+  title: Six changes of settings and code, the agent turn of the two kernel settings, and the combination
+  status: running
+- plan: plan-ane.md
+  title: Read the prompt with the GPU and the Neural Engine together
+  status: running
+notes: 'The user approved the design and the execution on 2027-01-02: up to 10 hours of the rig, between queue 4 and queue 5 of deepseek-1214-sushi-2026-12, whose settings do not change with any result. The 100 GiB budget left after the smoke: swap grew by 0.53 GB against the limit of 0.5, and its speed was not measured. The combination did not run, because only one change passed. Open: the restore point at every 16K tokens is not in a driver, and its effect on the writing speed and on the disk was not measured. The read-ahead of experts is likely a real gain of 4% and stays as a patch in patches/. On 2027-01-02 the user asked for a plan to test the Neural Engine in this campaign. It is in plan-ane.md, and the user approved it the same day. The same day, after queues 1 and 2, the user accepted any faster time. With that limit the read-ahead of experts passes too (0.958x, 95% 0.948 to 0.969, against the first limit of 0.95x), and the user approved a test of the restore point and the read-ahead together, which is queue 5. There, the restore point at every 16K tokens with the read-ahead passes (calculated session 0.951x, 95% 0.938 to 0.965), and at every 8K tokens it fails on the first read (1.052x). Queue 4 found no gain of the two kernel settings in the agent turn.'

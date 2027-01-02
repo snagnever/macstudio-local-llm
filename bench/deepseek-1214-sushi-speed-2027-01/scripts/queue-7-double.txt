@@ -1,0 +1,6 @@
+# Stage 1 of plan-ane.md, the second method: the GPU does the work of one kernel two times, and the read takes that much more time
+#: double | Check of the GPU times: one kernel runs two times, 32K
+#: double double-1 | the fixed projections of the attention run two times on the GPU
+#: double double-2 | the shared expert runs two times on the GPU
+double double-1 env DOUBLE_KERNEL=gemm_simdmat_64 bash scripts/run-arm.sh double read 1
+double double-2 env DOUBLE_KERNEL=gemm_simdmat_32 bash scripts/run-arm.sh double read 2

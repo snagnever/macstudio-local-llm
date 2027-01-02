@@ -1,0 +1,12 @@
+# Run with --gap-s 30. Then: decide.py smoke
+#: smoke | Does each configuration load and answer?
+#: smoke base-1 | standard configuration: short check at 32K, start 1
+#: smoke index-1 | faster index kernel: short check at 32K, start 1
+#: smoke rows-1 | matrix kernels from 2 rows: short check at 32K, start 1
+#: smoke mem100-1 | 100 GiB of memory: short check at 32K, start 1
+#: smoke cp8-1 | restore point each 8192 tokens: short check at 32K, start 1
+smoke base-1 bash scripts/run-arm.sh base smoke 1
+smoke index-1 bash scripts/run-arm.sh index smoke 1
+smoke rows-1 bash scripts/run-arm.sh rows smoke 1
+smoke mem100-1 bash scripts/run-arm.sh mem100 smoke 1
+smoke cp8-1 bash scripts/run-arm.sh cp8 smoke 1

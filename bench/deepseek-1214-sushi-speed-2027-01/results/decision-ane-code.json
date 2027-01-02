@@ -1,0 +1,11 @@
+{
+  "failed": [
+    "client: exit 1",
+    "release-size: no result",
+    "pack: no result",
+    "routed: no result",
+    "small: no result",
+    "release: no result",
+    "fallback: no result"
+  ]
+}

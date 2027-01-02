@@ -6,7 +6,8 @@ usage: decode_probe.py --help. Run it through ../with_server.py (../README.md).
 
 For each context: one cold request (max_tokens 1) gives the prefill. Then 8 tasks x --reps replies of at most --max-tokens
 run over the same cached context. Every arm gets the same prompts and seeds. The texts still differ between engines, so
-compare the tasks and not single replies. A warm-up comes first, because an engine can build its draft on the first request.
+compare the tasks and not single replies. --no-seed sends no seed: Sushi 2.0.0 turns off its sampled draft for a request with a
+seed, so a seed there does not measure normal use. A warm-up comes first, because an engine can build its draft on the first request.
 Each context has its own first line, so the longer one does not reuse the prefix of the shorter one.
 The sampling has no default: a wrong one changes the text, and so the speed.
 
@@ -53,8 +54,10 @@ def context_text(context: int, tokens_per_line: float, max_tokens: int) -> str:
     return f"Log of the {context} context.\n" + log_lines(int((context - ROOM - max_tokens) / tokens_per_line), seed=context)
 
 
-def ask(base_url: str, model: str, sampling: dict, content: str, max_tokens: int, seed: int) -> dict:
-    payload = dict(sampling, model=model, messages=[{"role": "user", "content": content}], max_tokens=max_tokens, seed=seed)
+def ask(base_url: str, model: str, sampling: dict, content: str, max_tokens: int, seed: Optional[int]) -> dict:
+    payload = dict(sampling, model=model, messages=[{"role": "user", "content": content}], max_tokens=max_tokens)
+    if seed is not None:
+        payload["seed"] = seed
     row = {"wall_start": time.time(), "error": None}
     try:
         r = stream_chat(base_url, payload)
@@ -81,6 +84,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--contexts", type=lambda text: [int(c) for c in text.split(",")], default=[32768, 131072])
     parser.add_argument("--reps", type=int, default=2)
     parser.add_argument("--max-tokens", type=int, default=1024)
+    parser.add_argument("--no-seed", action="store_true")
     return parser
 
 
@@ -93,9 +97,9 @@ def main(argv: Optional[list] = None) -> int:
     with a.output.open("a", encoding="utf-8") as f:
         def record(kind: str, content: str, max_tokens: int, seed: int, **more) -> dict:
             nonlocal failed
-            row = ask(a.base_url, a.model, sampling, content, max_tokens, seed)
+            row = ask(a.base_url, a.model, sampling, content, max_tokens, None if a.no_seed else seed)
             failed += bool(row["error"])
-            f.write(json.dumps({"record_type": kind, "arm": a.arm, "sampling": sampling, **more, **row}) + "\n")
+            f.write(json.dumps({"record_type": kind, "arm": a.arm, "sampling": sampling, "seeded": not a.no_seed, **more, **row}) + "\n")
             f.flush()
             return row
 

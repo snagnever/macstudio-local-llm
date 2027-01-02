@@ -1,0 +1,539 @@
+diff --git a/src/block_verify.zig b/src/block_verify.zig
+new file mode 100644
+index 00000000..0c8da4cf
+--- /dev/null
++++ b/src/block_verify.zig
+@@ -0,0 +1,187 @@
++//! Block verification of a sampled draft (Sun et al. 2024, "Block Verification Accelerates Speculative Decoding",
++//! arXiv 2403.10444, Algorithm 2). An arch turns it on with the hook `blockVerify`.
++//!
++//! `w_0 = 1` and `w_{i+1} = min(w_i * P_i(d_{i+1}) / Q_i(d_{i+1}), 1)`. With `S_i = sum_x max(w_i P_i(x) - Q_i(x), 0)`, the
++//! prefix of `i` drafts passes with probability `S_i / (S_i + 1 - w_i)`, the whole draft of `n` with `w_n`. The longest
++//! prefix that passes is kept, and the next token comes from `max(w_i P_i - Q_i, 0)`, or from `P_n` after a whole draft.
++//! Only for plain sampling (no top_k, top_p or min_p) and for drafts that all have their own row of draft logits.
++const std = @import("std");
++const mlx = @import("tensor.zig");
++const sampler = @import("sampler.zig");
++const sampler_draw = @import("sampler_draw.zig");
++const spec_commit = @import("spec/commit.zig");
++
++pub const max_drafts = sampler_draw.max_rows - 1;
++
++pub fn fits(sampling: sampler.SamplingParams, rows: usize, draft_logits: mlx.mlx_array) bool {
++    if (rows < 2 or rows - 1 > max_drafts) return false;
++    if (sampling.top_k != 0 or sampling.top_p < 1.0 or sampling.min_p > 0.0 or !(sampling.temperature > 0.0)) return false;
++    const sh = mlx.getShape(draft_logits);
++    return sh.len == 2 and sh[0] >= @as(c_int, @intCast(rows - 1));
++}
++
++pub const Out = struct { accepted: u32, pending: u32 };
++
++/// The weights `w_0..w_n` of the drafts from their probabilities under the target and the draft.
++pub fn weights(p: []const f32, q: []const f32, w: []f64) void {
++    w[0] = 1.0;
++    for (p, q, 0..) |pk, qk, k| w[k + 1] = if (qk > 0) @min(w[k] * (@as(f64, pk) / @as(f64, qk)), 1.0) else 0.0;
++}
++
++/// How many drafts are kept: `mass[i]` is `S_i`, `u[i]` the uniform draw that tests the prefix of `i + 1` drafts.
++pub fn keep(w: []const f64, mass: []const f32, u: []const f32) u32 {
++    const n = w.len - 1;
++    var i = n;
++    while (i > 0) : (i -= 1) {
++        const h: f64 = if (i == n) w[n] else blk: {
++            const below = @as(f64, mass[i]) + 1.0 - w[i];
++            break :blk if (below > 0) @as(f64, mass[i]) / below else 1.0;
++        };
++        if (@as(f64, u[i - 1]) < h) return @intCast(i);
++    }
++    return 0;
++}
++
++const Tmp = struct {
++    list: [40]mlx.mlx_array = undefined,
++    n: usize = 0,
++
++    fn new(t: *Tmp) *mlx.mlx_array {
++        t.list[t.n] = mlx.mlx_array_new();
++        t.n += 1;
++        return &t.list[t.n - 1];
++    }
++
++    fn deinit(t: *Tmp) void {
++        for (t.list[0..t.n]) |a| _ = mlx.mlx_array_free(a);
++    }
++};
++
++/// `target` is `[n + 1, vocab]` and `draft` `[>= n, vocab]` logits. Reads the GPU two times: the probabilities of the
++/// drafts, then the masses `S_i` and the next token of each row.
++pub fn verdict(target: mlx.mlx_array, draft: mlx.mlx_array, drafts: []const u32, temperature: f32, root: u64, base: u64, s: mlx.mlx_stream) !Out {
++    const n = drafts.len;
++    const nc: c_int = @intCast(n);
++    const vocab = mlx.getShape(target)[1];
++    if (n == 0 or n > max_drafts or mlx.getShape(target)[0] < nc + 1 or mlx.getShape(draft)[0] < nc or mlx.getShape(draft)[1] != vocab) return error.SpecDecodeUnsupported;
++    var t: Tmp = .{};
++    defer t.deinit();
++    const P = try probs(&t, target, nc + 1, vocab, temperature, s);
++    const Q = try probs(&t, draft, nc, vocab, temperature, s);
++    const p_head = t.new();
++    try mlx.check(mlx.mlx_slice(p_head, P, &[_]c_int{ 0, 0 }, 2, &[_]c_int{ nc, vocab }, 2, &[_]c_int{ 1, 1 }, 2, s));
++    const ids = t.new();
++    ids.* = try mlx.newData(drafts.ptr, &[_]c_int{ nc, 1 }, .uint32);
++    const pd = t.new();
++    try mlx.check(mlx.mlx_take_along_axis(pd, p_head.*, ids.*, 1, s));
++    const qd = t.new();
++    try mlx.check(mlx.mlx_take_along_axis(qd, Q, ids.*, 1, s));
++    try evalAll(&.{ P, Q, pd.*, qd.* });
++
++    var w: [max_drafts + 1]f64 = undefined;
++    weights((try mlx.hostResult(f32, pd.*, null))[0..n], (try mlx.hostResult(f32, qd.*, null))[0..n], w[0 .. n + 1]);
++
++    var w32: [max_drafts]f32 = undefined;
++    for (w32[0..n], w[0..n]) |*d, v| d.* = @floatCast(v);
++    const wa = t.new();
++    wa.* = try mlx.newData(&w32, &[_]c_int{ nc, 1 }, .float32);
++    const wp = t.new();
++    try mlx.check(mlx.mlx_multiply(wp, wa.*, p_head.*, s));
++    const diff = t.new();
++    try mlx.check(mlx.mlx_subtract(diff, wp.*, Q, s));
++    const zero = t.new();
++    zero.* = try mlx.newFloat(0.0);
++    const res = t.new();
++    try mlx.check(mlx.mlx_maximum(res, diff.*, zero.*, s));
++    const mass = t.new();
++    try mlx.check(mlx.mlx_sum_axis(mass, res.*, 1, true, s));
++    // A row with no mass is never kept, but its draw needs a token that is not -inf.
++    const has = t.new();
++    try mlx.check(mlx.mlx_greater(has, mass.*, zero.*, s));
++    const safe = t.new();
++    try mlx.check(mlx.mlx_where(safe, has.*, res.*, p_head.*, s));
++    const last = t.new();
++    try mlx.check(mlx.mlx_slice(last, P, &[_]c_int{ nc, 0 }, 2, &[_]c_int{ nc + 1, vocab }, 2, &[_]c_int{ 1, 1 }, 2, s));
++    const pair = mlx.mlx_vector_array_new_data(&[_]mlx.mlx_array{ safe.*, last.* }, 2);
++    defer _ = mlx.mlx_vector_array_free(pair);
++    const all = t.new();
++    try mlx.check(mlx.mlx_concatenate_axis(all, pair, 0, s));
++    const logp = t.new();
++    try mlx.check(mlx.mlx_log(logp, all.*, s));
++    const picks = try sampler.drawRowsLogProbs(logp.*, .{ .temperature = 1.0, .draw_root = root ^ spec_commit.RESIDUAL_DRAW_SALT, .draw = base }, s);
++    defer _ = mlx.mlx_array_free(picks);
++    const picks_u = t.new();
++    try mlx.check(mlx.mlx_astype(picks_u, picks, .uint32, s));
++    try evalAll(&.{ mass.*, picks_u.* });
++
++    var u: [max_drafts]f32 = undefined;
++    for (u[0..n], 0..) |*v, k| v.* = spec_commit.drawUniform(root, base +% k, spec_commit.ACCEPT_DRAW_SALT);
++    const kept = keep(w[0 .. n + 1], (try mlx.hostResult(f32, mass.*, null))[0..n], u[0..n]);
++    return .{ .accepted = kept, .pending = (try mlx.hostResult(u32, picks_u.*, null))[kept] };
++}
++
++fn probs(t: *Tmp, logits: mlx.mlx_array, rows: c_int, vocab: c_int, temperature: f32, s: mlx.mlx_stream) !mlx.mlx_array {
++    const cut = t.new();
++    try mlx.check(mlx.mlx_slice(cut, logits, &[_]c_int{ 0, 0 }, 2, &[_]c_int{ rows, vocab }, 2, &[_]c_int{ 1, 1 }, 2, s));
++    const f = t.new();
++    try mlx.check(mlx.mlx_astype(f, cut.*, .float32, s));
++    const inv = t.new();
++    inv.* = try mlx.newFloat(1.0 / temperature);
++    const scaled = t.new();
++    try mlx.check(mlx.mlx_multiply(scaled, f.*, inv.*, s));
++    const out = t.new();
++    try mlx.check(mlx.mlx_softmax_axis(out, scaled.*, 1, true, s));
++    return out.*;
++}
++
++fn evalAll(arrays: []const mlx.mlx_array) !void {
++    const vec = mlx.mlx_vector_array_new_data(arrays.ptr, arrays.len);
++    defer _ = mlx.mlx_vector_array_free(vec);
++    try mlx.check(mlx.mlx_eval(vec));
++}
++
++test "block_verify: the tokens have the target's distribution, and more drafts are kept than one by one" {
++    try mlx.requireGpu();
++    const s = mlx.engine.stream();
++    defer _ = mlx.mlx_stream_free(s);
++    const V = 4;
++    // Rows do not depend on the earlier token, so the law of each output position is the target's row.
++    const P = [3][V]f32{ .{ 0.5, 0.2, 0.2, 0.1 }, .{ 0.1, 0.6, 0.1, 0.2 }, .{ 0.25, 0.25, 0.4, 0.1 } };
++    const Q = [2][V]f32{ .{ 0.2, 0.5, 0.1, 0.2 }, .{ 0.4, 0.3, 0.2, 0.1 } };
++    var lp: [3 * V]f32 = undefined;
++    var lq: [2 * V]f32 = undefined;
++    for (0..3) |r| for (0..V) |x| {
++        lp[r * V + x] = @log(P[r][x]);
++    };
++    for (0..2) |r| for (0..V) |x| {
++        lq[r * V + x] = @log(Q[r][x]);
++    };
++    const target = try mlx.newData(&lp, &[_]c_int{ 3, V }, .float32);
++    defer _ = mlx.mlx_array_free(target);
++    const draft = try mlx.newData(&lq, &[_]c_int{ 2, V }, .float32);
++    defer _ = mlx.mlx_array_free(draft);
++    var prng = std.Random.DefaultPrng.init(7);
++    const rnd = prng.random();
++    const N = 12000;
++    var first: [V]u32 = @splat(0);
++    var second: [V]u32 = @splat(0);
++    var n_second: u32 = 0;
++    var kept: u64 = 0;
++    for (0..N) |i| {
++        var d: [2]u32 = undefined;
++        for (&d, 0..) |*x, r| x.* = @intCast(rnd.weightedIndex(f32, &Q[r]));
++        const v = try verdict(target, draft, &d, 1.0, 0xABCD, i *% 8, s);
++        kept += v.accepted;
++        first[if (v.accepted > 0) d[0] else v.pending] += 1;
++        if (v.accepted > 0) {
++            second[if (v.accepted > 1) d[1] else v.pending] += 1;
++            n_second += 1;
++        }
++    }
++    for (0..V) |x| {
++        try std.testing.expectApproxEqAbs(P[0][x], @as(f32, @floatFromInt(first[x])) / N, 0.02);
++    }
++    // One by one keeps 0.6 + 0.6 * 0.6 = 0.96 drafts a round on these rows.
++    try std.testing.expect(@as(f64, @floatFromInt(kept)) / N > 0.97);
++    try std.testing.expect(n_second > 0);
++}
+diff --git a/src/drafter_round.zig b/src/drafter_round.zig
+index 9f0e2ba3..236a9ec8 100644
+--- a/src/drafter_round.zig
++++ b/src/drafter_round.zig
+@@ -8,7 +8,7 @@
+ //!   `copyArm(xfm)` (null: no copy rounds), `copy_narrow`, `max_verify_rows`, `diag_env`, `row_grammar`.
+ //! - optional: `draftMeasured(xfm, ctx, t1, limit, meter)`, a draft cut to the policy's `limit` drafts and marked on the
+ //!   round's meter; `drafterWindow(xfm)`, the drafter's sliding attention window (opt-in `?usize`, defaults to `null` —
+-//!   blind-zone PLD disabled).
++//!   blind-zone PLD disabled); `blockVerify()`, whether a sampled draft is verified as a block (`block_verify.zig`).
+ const std = @import("std");
+ const drafter_rows = @import("drafter_rows.zig");
+ const decode_constraints = @import("text_chat.zig").decode_constraints;
+@@ -25,6 +25,7 @@ const mtp_plan = @import("mtp_plan.zig");
+ const random = @import("tensor/random.zig");
+ const sampler = @import("sampler.zig");
+ const sampler_draw = @import("sampler_draw.zig");
++const block_verify = @import("block_verify.zig");
+ const Trunk = @import("trunk.zig").Trunk;
+ const Constraint = decode_constraints.Constraint;
+ const DrafterStepResult = Generator.DrafterStepResult;
+@@ -1100,7 +1101,11 @@ pub fn Rounds(comptime A: type) type {
+                     .grammar = false,
+                 };
+                 const run = try arch_cooler.beginSample(self.xfm, mix);
+-                const v = sampleRejectionGpu(self, logits, ids, draft_logits_gpu, draw_root, base_draw, draws_stream) catch |e| {
++                const block = blockVerifyOn() and block_verify.fits(self.sampling, rows, draft_logits_gpu);
++                const v = (if (block)
++                    sampleBlockGpu(self, logits, ids, draft_logits_gpu, draw_root, base_draw, draws_stream)
++                else
++                    sampleRejectionGpu(self, logits, ids, draft_logits_gpu, draw_root, base_draw, draws_stream)) catch |e| {
+                     run.fail();
+                     return e;
+                 };
+@@ -1135,6 +1140,33 @@ pub fn Rounds(comptime A: type) type {
+             return .{ .accepted = rv.accepted, .pending = rv.pending };
+         }
+ 
++        fn blockVerifyOn() bool {
++            return if (@hasDecl(A, "blockVerify")) A.blockVerify() else false;
++        }
++
++        /// Block verification (Sun et al. 2024, arXiv 2403.10444, Algorithm 2) over the same rows: the longest prefix
++        /// whose own test passes is kept, so a draft that fails one token can still keep the tokens after it. The output
++        /// has the target's distribution, as with `sampleRejectionGpu`.
++        fn sampleBlockGpu(
++            self: *const Generator,
++            logits: mlx.mlx_array,
++            ids: []const u32,
++            draft_logits_gpu: mlx.mlx_array,
++            draw_root: u64,
++            base_draw: u64,
++            s: mlx.mlx_stream,
++        ) !Verdict {
++            const host = mlx.engine.enter(s);
++            defer host.end();
++            var masked = mlx.mlx_array_new();
++            defer _ = mlx.mlx_array_free(masked);
++            if (self.sampling.suppress_mask) |sm| try sampler.applySuppressMask(&masked, logits, sm, s);
++            const rows2d = try spec_types.verifyRows2d(if (self.sampling.suppress_mask != null) masked else logits, @intCast(ids.len - 1), s);
++            defer _ = mlx.mlx_array_free(rows2d);
++            const v = try block_verify.verdict(rows2d, draft_logits_gpu, ids[1..], self.sampling.temperature, draw_root, base_draw, s);
++            return .{ .accepted = v.accepted, .pending = v.pending };
++        }
++
+         fn sampleRejectionGpu(
+             self: *const Generator,
+             logits: mlx.mlx_array,
+diff --git a/src/dsv41/dsv41_dspark.zig b/src/dsv41/dsv41_dspark.zig
+index 51df5aa3..e22e2482 100644
+--- a/src/dsv41/dsv41_dspark.zig
++++ b/src/dsv41/dsv41_dspark.zig
+@@ -1,5 +1,6 @@
+ //! DeepSeek-V4.1's DSpark rounds: the shared round body (`drafter_round`) over DeepSeek's model, its stages drafting a
+ //! block and its trunk verifying and cutting back (`dsv41_serving`).
++const std = @import("std");
+ const drafter_round = @import("../drafter_round.zig");
+ const dsv41_config = @import("dsv41_config.zig");
+ const dsv41_drafter = @import("dsv41_drafter.zig");
+@@ -49,6 +50,19 @@ pub const Hooks = struct {
+         return m.lookup_spec and m.dspark == null;
+     }
+ 
++    var block_verify: std.atomic.Value(u8) = .init(0);
++
++    /// `SUSHI_DSV41_BLOCK_VERIFY=1`: a sampled draft is verified as a block (`block_verify.zig`).
++    pub fn blockVerify() bool {
++        if (block_verify.load(.monotonic) == 0) {
++            const raw = std.c.getenv("SUSHI_DSV41_BLOCK_VERIFY");
++            const on = if (raw) |r| std.mem.eql(u8, std.mem.span(r), "1") else false;
++            block_verify.store(if (on) 2 else 1, .monotonic);
++            if (on) @import("../log.zig").info("[dsv41] block verification of sampled drafts on\n", .{});
++        }
++        return block_verify.load(.monotonic) == 2;
++    }
++
+     pub fn copyArm(xfm: *Trunk) ?drafter_round.CopyArm {
+         const m = dsv41_state.modelOf(xfm) orelse return null;
+         if (!m.widthExact()) return null;
+@@ -170,7 +184,6 @@ pub fn groupEligible(gen: *const @import("../generate.zig").Generator) bool {
+ }
+ 
+ test "dsv41 widthExact and copyArm gate early_exit_cos and pick_tolerance while keeping cache_bias enabled" {
+-    const std = @import("std");
+     const t = std.testing;
+     const mlx = @import("../tensor.zig");
+     const tp = @import("../tp_types.zig");
+diff --git a/src/dsv41/dsv41_moe.zig b/src/dsv41/dsv41_moe.zig
+index 0f1d66a7..e63963cc 100644
+--- a/src/dsv41/dsv41_moe.zig
++++ b/src/dsv41/dsv41_moe.zig
+@@ -1175,7 +1175,11 @@ pub fn moe(sc: *Scope, ctx: MoeCtx, li: usize, h: A, sh: *Shared, r_in: kernels.
+             if (pf) |p| try p.mark(.shared, &.{sa});
+         }
+         const host0 = if (pf != null and hk.host_ns != null) hk.host_ns.?(hk.ctx) else 0;
++        // Encoded ahead of this layer's picks, so the wait for them covers it.
++        const ahead = if (wideAheadOn(ctx, sh, li, rows)) try predictPicks(sc, ctx, sh, li + 1, h) else none;
+         const out = try sc.astype(try hk.apply(hk.ctx, sc, li, h, r.idx, r.wts, r.logits, r.local, sy), ctx.act);
++        // This layer's experts are read: the disk is free until the next layer's picks are known.
++        if (ahead.ctx != null) try issueWideAhead(ctx, li + 1, ahead);
+         if (pf) |p| {
+             try p.mark(.routed, &.{out});
+             if (hk.host_ns) |f| p.hostShare(f(hk.ctx) - host0);
+@@ -1317,6 +1321,66 @@ fn predictLogits(sc: *Scope, ctx: MoeCtx, h: A, j: usize) !A {
+     return sc.matmul(try sc.astype(h, .float32), try sc.t2(try sc.astype(w, .float32)));
+ }
+ 
++/// Most rows of a prompt chunk that is read ahead: a longer one picks nearly every expert of a layer, and the cache does
++/// not hold them all.
++pub const wide_ahead_rows_max: usize = 2048;
++
++/// `SUSHI_DSV41_WIDE_PREFETCH=1`: a prompt chunk wider than a decode pass reads the next layer's experts ahead, while the
++/// GPU computes this layer.
++pub fn widePrefetchOn() bool {
++    return envBoolDefault("SUSHI_DSV41_WIDE_PREFETCH", false);
++}
++
++fn wideAheadOn(ctx: MoeCtx, sh: *const Shared, li: usize, rows: usize) bool {
++    if (rows <= exl3.kernels.DECODE_ROWS_MAX or rows > wide_ahead_rows_max or li + 1 >= ctx.cfg.layers) return false;
++    if (ctx.loop_depth > 1 or ctx.tap != null or needsRowBias(&ctx.layers[li + 1], sh.bos.kind)) return false;
++    if (ctx.experts.hook.prefetch == null or residentLayer(ctx, li + 1)) return false;
++    return widePrefetchOn();
++}
++
++/// The picks that layer `j`'s router makes of `h`, the input of the layer before it.
++fn predictPicks(sc: *Scope, ctx: MoeCtx, sh: *const Shared, j: usize, h: A) !A {
++    const r = try router(sc, ctx, j, h, none, sh.bos, null, false);
++    return sc.astype(r.idx, .int32);
++}
++
++/// Queues the predicted picks `idx` of layer `j`, the experts that the most rows want first.
++fn issueWideAhead(ctx: MoeCtx, j: usize, idx: A) !void {
++    if (plan_api.current().mode == .dry) return;
++    const hk = ctx.experts.hook;
++    if (hk.can_prefetch) |can| if (!can(hk.ctx, j)) return;
++    const picks = try sc_mod.hostResultI32Async(idx, @intCast(ctx.cfg.experts));
++    var cand: [wide_cands]u16 = undefined;
++    var score: [wide_cands]f32 = undefined;
++    const counts = try ctx.gpa.alloc(u32, ctx.cfg.experts);
++    defer ctx.gpa.free(counts);
++    if (rankPickCounts(picks, counts, &cand, &score) == 0) return;
++    shared().prefetch_predicted += 1;
++    hk.prefetch.?(hk.ctx, j, &cand, &score, 16, prefetch_cand_max, prefetch_cand_max);
++}
++
++const wide_cands = 16 * prefetch_cand_max;
++
++/// The most picked experts of `picks`, best first, into `cand` with their counts in `score`; the rest of `cand` is out of
++/// range, which the prefetch skips. Returns how many there are.
++pub fn rankPickCounts(picks: []const i32, counts: []u32, cand: *[wide_cands]u16, score: *[wide_cands]f32) usize {
++    @memset(counts, 0);
++    @memset(cand, std.math.maxInt(u16));
++    @memset(score, 0);
++    for (picks) |e| {
++        if (e >= 0 and e < counts.len) counts[@intCast(e)] += 1;
++    }
++    var n: usize = 0;
++    while (n < cand.len) : (n += 1) {
++        const best = std.mem.indexOfMax(u32, counts);
++        if (counts[best] == 0) break;
++        cand[n] = @intCast(best);
++        score[n] = @floatFromInt(counts[best]);
++        counts[best] = 0;
++    }
++    return n;
++}
++
+ /// Hands the stream the experts the prefetch layer's router is expected to pick, ranked from `u.pred`
+ /// using the unified `expert_bias` `q05`-centered multiplicative score bias (`rankPicksBiased`).
+ fn issuePrefetch(ctx: MoeCtx, u: *const Unresolved) !void {
+diff --git a/src/dsv41/dsv41_serving.zig b/src/dsv41/dsv41_serving.zig
+index 08565633..1fb651af 100644
+--- a/src/dsv41/dsv41_serving.zig
++++ b/src/dsv41/dsv41_serving.zig
+@@ -775,6 +775,12 @@ fn startExpertPrefetch(engine: *expert_stream_mod.Engine, mdl: *dsv41_model.Mode
+         mdl.prefetch_lead_rows = prefetch_lead_rows;
+         expert_stream_mod.Engine.logPrefetchOn("[dsv41]", pct, auto, probe, null);
+     }
++    // The read-ahead of wide prompt chunks reads only between two layers, so it has no byte budget; decode passes stay
++    // without a prefetch, as `prefetch_lead_rows` is 0.
++    if (@import("dsv41_moe.zig").widePrefetchOn() and engine.prefetcher == null and !engine.plan.resident) {
++        try engine.startPrefetch(.unmetered);
++        log.info("[dsv41] read-ahead of experts on for wide prompt chunks\n", .{});
++    }
+ }
+ 
+ /// Whether the chunk's CED decoder tail is read by nothing (`dsv41_forward.extendState`): no restore point at its end,
+diff --git a/src/dsv41/dsv41_stream_test.zig b/src/dsv41/dsv41_stream_test.zig
+index 381a9091..e95dbfda 100644
+--- a/src/dsv41/dsv41_stream_test.zig
++++ b/src/dsv41/dsv41_stream_test.zig
+@@ -1023,6 +1023,21 @@ test "dsv41 stq: a settle that recomputes only the picks off the map gives the w
+     try testing.expect(redone > 0);
+ }
+ 
++test "dsv41 read-ahead: the picks of a wide chunk become one list, the most picked expert first" {
++    var counts: [300]u32 = undefined;
++    var cand: [192]u16 = undefined;
++    var score: [192]f32 = undefined;
++    const n = moe_mod.rankPickCounts(&.{ 7, 299, 3, 7, 3, 7, -1, 300 }, &counts, &cand, &score);
++    try testing.expectEqual(@as(usize, 3), n);
++    try testing.expectEqualSlices(u16, &.{ 7, 3, 299, std.math.maxInt(u16) }, cand[0..4]);
++    try testing.expectEqualSlices(f32, &.{ 3, 2, 1, 0 }, score[0..4]);
++    // More experts than the list holds: the list is full and has each one once.
++    var all: [300]i32 = undefined;
++    for (&all, 0..) |*e, i| e.* = @intCast(i);
++    try testing.expectEqual(cand.len, moe_mod.rankPickCounts(&all, &counts, &cand, &score));
++    for (cand, 0..) |e, i| try testing.expectEqual(@as(u16, @intCast(i)), e);
++}
++
+ test "dsv41 stq: a queued decode layer is one command buffer, two where a prefetch prediction rides its picks (DSV41_STQ_TINY)" {
+     try mlx.requireGpu();
+     const dir = try stqDir();
+diff --git a/src/expert_stream/prefetch.zig b/src/expert_stream/prefetch.zig
+index f7f5eb1b..f7f507a2 100644
+--- a/src/expert_stream/prefetch.zig
++++ b/src/expert_stream/prefetch.zig
+@@ -319,6 +319,14 @@ pub const Prefetcher = struct {
+     /// Per-job staging cap for Phase 1 reads (always admits at least 1 expert; widens to `bounce_cap` for wide BF16).
+     pub const staging_job_cap: usize = 24 * 1024 * 1024;
+ 
++    /// A job of `rows_max` rows of `cand_max` candidates is one ranked list for a wide prompt pass: it may read this much,
++    /// its candidates are not evicted for one another, and its buffer stays for the next layer.
++    pub const staging_wide_cap: usize = 192 * 1024 * 1024;
++
++    fn isWide(job: *const Job) bool {
++        return job.rows == rows_max and job.n == cand_max and job.m == cand_max;
++    }
++
+     const ParkedSlot = struct {
+         valid: bool = false,
+         layer: u16 = 0,
+@@ -471,6 +479,8 @@ pub const Prefetcher = struct {
+     /// enqueue time. Worker Phase-2 landings whose `job.epoch != forward_epoch` are discarded under `mu`
+     /// so an in-flight commit across a forward boundary never resurrects stale ids into the next forward.
+     forward_epoch: u64 = 0,
++    /// A wide job ran; only the worker and a quiesced host read it.
++    wide_seen: bool = false,
+     /// Per-layer experts an on-time Phase-2 commit actually admitted this forward: count, ids, and any
+     /// Phase-1-read experts that Phase 2 did not admit (all guarded by `mu`, cleared by `resetClaimed`).
+     layer_landed_len: []u16 = &.{},
+@@ -685,7 +695,7 @@ pub const Prefetcher = struct {
+ 
+     fn trimIdleBuf(self: *Prefetcher, buf: *[]align(io_mod.align_bytes) u8) void {
+         if (buf.*.len == 0) return;
+-        const cap = @max(self.pool.opts.bounce_cap, staging_retain_cap);
++        const cap = @max(self.pool.opts.bounce_cap, if (self.wide_seen) staging_wide_cap else staging_retain_cap);
+         if (buf.*.len > cap) {
+             self.host.allocator.free(buf.*);
+             buf.* = &.{};
+@@ -1303,7 +1313,9 @@ pub const Prefetcher = struct {
+                 self.mu.unlock(io);
+                 continue;
+             }
+-            const stage_cap: usize = @max(self.pool.opts.bounce_cap, staging_job_cap);
++            const wide = isWide(&job);
++            if (wide) self.wide_seen = true;
++            const stage_cap: usize = @max(self.pool.opts.bounce_cap, if (wide) staging_wide_cap else staging_job_cap);
+             var offsets: [prefetch_plan.candidates_max][quant.component_count]u32 = undefined;
+             var lens: [prefetch_plan.candidates_max][quant.component_count]u32 = undefined;
+             var stage_ends: [prefetch_plan.candidates_max]usize = undefined;
+@@ -1450,7 +1462,8 @@ pub const Prefetcher = struct {
+         // Phase 2: microsecond RAM->slab commit of staged experts. Publish only the actually-admitted ids
+         // in `workerMain` under `self.mu` (checked against `forward_epoch`), and count unadmitted reads as waste.
+         defer self.trimIdleBuf(&self.staging);
+-        const admitted_n = self.commitStaged(job.layer, active_want, offsets, lens, stage, &.{}, &landed.admitted) catch |err| {
++        const pinned: []const u16 = if (isWide(job)) &job.cand else &.{};
++        const admitted_n = self.commitStaged(job.layer, active_want, offsets, lens, stage, pinned, &landed.admitted) catch |err| {
+             landed.committed = true;
+             landed.admitted_len = 0;
+             landed.unadmitted = @intCast(@min(active_want.len, std.math.maxInt(u16)));
+diff --git a/src/expert_stream_test.zig b/src/expert_stream_test.zig
+index d798c3e7..c48cf8db 100644
+--- a/src/expert_stream_test.zig
++++ b/src/expert_stream_test.zig
+@@ -3720,6 +3720,38 @@ const Phase1Gate = struct {
+     }
+ };
+ 
++test "expert stream prefetch: a wide list fills empty slots and does not evict an expert that it names" {
++    const t = std.testing;
++    var fx: OneSlotPools = undefined;
++    try fx.open(t.allocator);
++    defer fx.close();
++    const eng = &fx.eng;
++    try eng.startPrefetch(PrefetchCredit.unmetered);
++    const layer: u16 = 1;
++    const gl = eng.layers[layer].grouped.?;
++    const P = @import("expert_stream/prefetch.zig").Prefetcher;
++    const total = P.rows_max * P.cand_max;
++    var score: [total]f32 = @splat(0);
++    score[0] = 3;
++    score[1] = 2;
++    var cand: [total]u16 = @splat(std.math.maxInt(u16));
++    cand[0] = 0;
++    eng.prefetch(layer, &cand, &score, P.rows_max, P.cand_max, P.cand_max);
++    eng.prefetchWait(layer);
++    try t.expect(gl.caches[0].expert_to_slot[0] >= 0);
++    // Expert 0 has the only slot of its group: a wide list that names it too leaves it there.
++    cand[1] = 1;
++    eng.prefetch(layer, &cand, &score, P.rows_max, P.cand_max, P.cand_max);
++    eng.prefetchWait(layer);
++    try t.expect(gl.caches[0].expert_to_slot[0] >= 0);
++    try t.expectEqual(@as(i32, -1), gl.caches[0].expert_to_slot[1]);
++    try expectReadySlotsHoldTheirExperts(eng, fx.source_file);
++    // The route that follows is served, and has both experts.
++    var prep = try eng.prepareHostWide(layer, &.{ 0, 1 });
++    defer prep.deinit();
++    try t.expectEqual(@as(usize, 2), prep.remapped.len);
++}
++
+ test "expert stream prefetch: specGrouped holds Phase-1 without waiting and Spec HIT drops stale commit" {
+     const t = std.testing;
+     var fx: OneSlotPools = undefined;
+diff --git a/src/tests_generate.zig b/src/tests_generate.zig
+index c8866967..1fa403ee 100644
+--- a/src/tests_generate.zig
++++ b/src/tests_generate.zig
+@@ -41,6 +41,7 @@ test {
+     _ = @import("arm_trial.zig");
+     _ = @import("degenerate.zig");
+     _ = @import("drafter_round.zig");
++    _ = @import("block_verify.zig");
+     _ = @import("forward_diag.zig");
+     _ = @import("generate.zig");
+     _ = @import("group_sched.zig");

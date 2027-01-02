@@ -1,0 +1,14 @@
+# Stage 2 of plan-ane.md. results/ane-alone.jsonl has the Neural Engine alone. The reads of 32K show how much each side slows the other
+#: ane | Neural Engine: speed and error of the fixed projections
+#: ane weights | decode the projections of 3 layers
+#: ane alone | each projection on the Neural Engine, with no other work
+#: ane plain-2 | our build: read of a 32K prompt, start 2
+#: ane beside-1 | the same read, with the Neural Engine at work all the time, start 1
+#: ane beside-2 | the same read, with the Neural Engine at work all the time, start 2
+#: ane plain-3 | our build: read of a 32K prompt, start 3
+ane weights bash scripts/ane.sh weights
+ane alone bash scripts/ane.sh alone
+ane plain-2 bash scripts/run-arm.sh plain read 2
+ane beside-1 bash scripts/run-arm.sh plain beside 1
+ane beside-2 bash scripts/run-arm.sh plain beside 2
+ane plain-3 bash scripts/run-arm.sh plain read 3
