@@ -83,7 +83,8 @@ links:
   summary: results/summary.md
   reports: []
   demos: []
-  prs: []
+  prs:
+  - 322
   branch: bench/deepseek-1214-sushi-speed-2027-01
   references:
   - https://github.com/beamivalice/sushi/pull/1370
