@@ -141,6 +141,7 @@ O usuário aprovou o cartão de desenho e a execução com estas palavras: "Apro
 | 3 | tool-eval-bench (112 cenários) e 20 sessões, no braço escolhido | `queue-3-tools-<braço>.txt` | 1 a 2 h |
 | 4 | os 5 primeiros problemas de `lcb-hard-extra-25` | `queue-4-first5-<braço>.txt` | etapas 4 e 5: 9 a 26 h |
 | 5 | os outros 20 problemas | `queue-5-rest-<braço>.txt` | |
+| 6 | `lcb-hard-100`, acrescentado em 2027-01-01 ([mudança](#mudança-depois-da-aprovação)) | `queue-6-lcb100-bias.txt` | 12 a 21 h |
 
 Depois de cada fila, `python3 scripts/decide.py <smoke\|speed\|tools\|first5\|final> --write` aplica a regra. Saída 0 segue, 1 para, 3 pede a rodada 2 de tool calls (`queue-3b-tools-<braço>.txt`).
 
@@ -162,6 +163,16 @@ Os limites de velocidade são uma escolha para uso sob demanda. Eles não vêm d
 - **Ruído:** um modelo com a taxa do driver (80%) faz 19 ou menos em 38% das vezes, e 22 ou mais em 23%. Os 25 sozinhos não dão um veredito entre modelos próximos.
 
 `T_turno` é a mediana do TTFT do `tool_turn` mais 512 tokens divididos pela mediana do decode quente. **Referência de velocidade:** o driver no Splash 1.9.2 a 128K faz `T_turno` de 5,5 s, 122 tok/s e cold TTFT de 133 s ([registros](../splash192-quick-2026-12/results/), 3 partidas).
+
+## Mudança depois da aprovação
+
+**2027-01-01, antes da primeira resposta de código difícil:** o usuário pediu o `lcb-hard-100` no fim da fila.
+
+- Ele roda depois da etapa 5, com qualquer resultado dos 25. A regra dos 25 não muda e continua no resumo com o seu veredito.
+- As regras da etapa 4 não mudam: com um loop ou uma previsão acima de 24 h, a campanha para e pergunta ao usuário.
+- **Leitura:** acertos de 100 contra os registros do driver (88 e 92), do NemoChonk-Nano (96) e do Qwen4 (67), com o teste de McNemar exato de
+  `tools/bench/stats.py answers`. A comparação principal é com a rodada 1 do driver, e a rodada 2 fica ao lado. Não há limite novo: o usuário decide o papel do modelo.
+- **Tempo:** os três modelos do registro escreveram de 2,4 a 4,1 milhões de tokens nos 100 problemas. A 55 tok/s, isso dá de 12 a 21 h. O rig fica sem o driver por mais tempo que as 33 h do desenho.
 
 ## Execução
 

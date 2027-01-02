@@ -1,0 +1,4 @@
+# The user added this queue on 2027-01-01, before the first answer of hard code. It runs after queue 5, with any score of the 25.
+#: lcb100 | Hard code, the standard 100 problems
+#: lcb100 bias | DeepSeek, cache bias 0.35
+lcb100 bias bash scripts/run-arm.sh bias lcb-100

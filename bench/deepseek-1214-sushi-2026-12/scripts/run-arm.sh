@@ -9,10 +9,11 @@
 #   tool-loop          20 sessions of 4 tool calls
 #   lcb-first5         the first block of lcb-hard-extra-25
 #   lcb-25             the whole list. It goes on in the folder of lcb-first5, so it asks only the other 20
+#   lcb-100            the standard list lcb-hard-100, in a folder of its own
 # The settings and the source of each one are in plan.md. Text only, one request at a time, port 8591 on 127.0.0.1.
 # bash 3.2 (the rig's).
 set -euo pipefail
-usage() { sed -n '3,11p' "$0" >&2; exit 64; }
+usage() { sed -n '3,12p' "$0" >&2; exit 64; }
 [[ $# -ge 2 ]] || usage
 CAMPAIGN="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO="$(cd "$CAMPAIGN/../.." && pwd)"
@@ -44,9 +45,9 @@ sessions() {
     ' --max-tokens 131072 || { e=$?; [ $e = 2 ] || rc=$e; }; done; '
 }
 # bench2.py chooses the name of its file, so it writes to a folder, and the answers go to OUT also when it stops before the end.
-lcb() {
-  printf '%s' 'D="$LOGS/$ARM-lcb-answers"; mkdir -p "$D"; rc=0; LMSTUDIO_URL="$BASE_URL" "$BENCH_PYTHON" "$RUNNER" livecodebench' \
-    ' --lcb-list lcb-hard-extra-25 '"$1"' --model "$MODEL_ID" --out-dir "$D" --resume --max-tokens 131072 --reasoning-effort "$EFFORT"' \
+lcb() {  # lcb <list> <folder of the answers> [options]
+  printf '%s' 'D="$LOGS/$ARM-'"$2"'"; mkdir -p "$D"; rc=0; LMSTUDIO_URL="$BASE_URL" "$BENCH_PYTHON" "$RUNNER" livecodebench' \
+    ' --lcb-list '"$1 ${3:-}"' --model "$MODEL_ID" --out-dir "$D" --resume --max-tokens 131072 --reasoning-effort "$EFFORT"' \
     ' --temperature 1.0 '"$SAMPLING"' --presence-penalty 0 --repetition-penalty 1.0 || rc=$?; cat "$D"/*.jsonl > "$OUT" || rc=1; exit $rc'
 }
 MORE=()
@@ -59,8 +60,9 @@ case "$TEST" in
     RUN='python3 "$TOOLS/tool_eval.py" --base-url "$BASE_URL" --model "$MODEL_ID" --effort "$EFFORT" --seed "$SEED" '"$SAMPLING"
     RUN+=' --timeout 7200 --dir "$LOGS/$NAME" --out "$OUT" -- --hardmode' ;;
   tool-loop) MORE=(--parts 20); RUN='rc=0; '"$(sessions 20)"'exit $rc' ;;
-  lcb-first5) MORE=(--live-text); RUN="$(lcb '--only 1,2,3,4,5')" ;;
-  lcb-25)     MORE=(--live-text); RUN="$(lcb '')" ;;
+  lcb-first5) MORE=(--live-text); RUN="$(lcb lcb-hard-extra-25 lcb-answers '--only 1,2,3,4,5')" ;;
+  lcb-25)     MORE=(--live-text); RUN="$(lcb lcb-hard-extra-25 lcb-answers)" ;;
+  lcb-100)    MORE=(--live-text); RUN="$(lcb lcb-hard-100 lcb100-answers)" ;;
   *) usage ;;
 esac
 export RUNNER="$REPO/tools/local-llm-bench-m4-32gb/scripts/bench2.py"
