@@ -13,7 +13,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`recordings.py`](recordings.py) | keep a copy of the files that the live page plays, outside of the worktree ([use](#the-recordings)). `run_queue.py`, `with_server.py` and `rig` use it |
 | [`index_past.py`](index_past.py) | write the run index of a campaign that ran before the index existed ([use](#the-index-of-an-old-campaign)) |
 | [`probe/cache_probe.py`](probe/cache_probe.py) | turn time, prefix cache and decode speed, at a context size |
-| [`probe/decode_probe.py`](probe/decode_probe.py) | decode speed for 8 types of text, at two context sizes. For a new engine or draft: a draft guesses some texts better than others |
+| [`probe/decode_probe.py`](probe/decode_probe.py) | decode speed for 8 types of text, at two context sizes. For a new engine or draft: a draft guesses some texts better than others. For Sushi, use `--no-seed` |
 | [`probe/tool_loop.py`](probe/tool_loop.py) | one session of tool calls, with a verdict. For a new engine; the standard test of tool calls is `tool_eval.py` |
 | [`probe/vision_probe.py`](probe/vision_probe.py) | does the server read images? Receipts, sketches, a tool call and the Anthropic format, graded |
 | [`probe/longctx_probe.py`](probe/longctx_probe.py) | does the model find facts in a full context? 8 questions per size, with exact answers |
@@ -24,6 +24,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`energy.py`](energy.py) | the energy of an answer, from the rows of the sensors ([use](#the-energy-of-each-answer)). `with_server.py` uses it |
 | [`stats.py`](stats.py) | compare two arms: McNemar test, ratio with its 95% interval, turn time (`T_turno`) |
 | [`speed.py`](speed.py) | functions for the rule of a speed campaign: is a start valid, the speed ratio over the 8 types of text, and the tokens and the time of each draft cycle on Splash |
+| [`sushi_ready.py`](sushi_ready.py) | the `--ready-check` of a Sushi server: it lists the model while it still loads. Checks the context and the memory budget too |
 | [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp or oMLX beside the others |
 | `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py`, `probe/chat_client.py` | parts of the probes; do not run them |
 | `probe/live_text.py` | ask for a streamed answer and write its text to a file while it comes, and then the steps of its check ([use](#the-live-text-of-the-answers)) |

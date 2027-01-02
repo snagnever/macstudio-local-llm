@@ -1,0 +1,128 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
+# DeepSeek-V4.1-Flash-1214 no Sushi 2.0.0: seis mudanças para responder mais rápido — runbook (2027-01-02)
+
+**Pergunta:** quais de seis mudanças deixam o DeepSeek-V4.1-Flash-1214 mais rápido no rig, na escrita ou no turno de agente?
+
+**Origem:** pedido do usuário de 2027-01-02: "Vamos colocar o 6 testes em uma campanha, para rodar logo depois do teste atual de 5 perguntas dificeis."
+A campanha roda entre a fila 4 e a fila 5 da [deepseek-1214-sushi-2026-12](https://github.com/snagnever/macstudio-local-llm/tree/bench/deepseek-1214-sushi-2026-12/bench/deepseek-1214-sushi-2026-12).
+
+**De onde vem cada mudança:** os registros de velocidade daquela campanha, com viés 0,35.
+
+| Fase | Medida | Limite |
+|---|---|---|
+| Prompt de 126 mil tokens | 186 s | GPU: 45% atenção, 52% experts |
+| Turno de agente, 1.081 tokens novos | 4,1 s | SSD: cerca de 2,3 s |
+| Escrita a 128K | 60 tok/s | GPU: o SSD ocupa 8% do tempo |
+
+## Arms
+
+Todos usam DeepSeek-V4.1-Flash-1214 base, `beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-1.75bpw` @ `46af6eb`, viés de cache 0,35 e effort `high`.
+
+| Fila | Nome (código) | O que muda | Mede |
+|---|---|---|---|
+| 1 | Referência (`base`) | nada: Sushi 2.0.0 oficial, 96 GiB, draft DSpark de 5 tokens | escrita e turno |
+| 1 | Kernel do índice (`index`) | `SUSHI_DSV41_INDEX_SMAT=1`. O código diz que o resultado é igual bit a bit | escrita |
+| 1 | Kernels a partir de 2 linhas (`rows`) | `SUSHI_TRELLIS_SMAT_MIN_ROWS=2` e `SUSHI_TRELLIS_SHARED_SMAT_MIN_ROWS=2` (padrão 9). Pode mudar o arredondamento | escrita |
+| 1 | Mais memória (`mem100`) | orçamento de 100 GiB | escrita e turno |
+| 1 | Retomada a cada 16384 (`cp16`) e a cada 8192 (`cp8`) | `SUSHI_DSV41_CED_CP_STRIDE` (padrão 32768) | turno |
+| 2 | Referência compilada (`built`) | 2.0.0 compilado no MacBook, com os dois patches desligados | escrita e turno |
+| 2 | Leitura antecipada (`ahead`) | patch: lê do SSD os experts previstos para a próxima camada, também em prompts curtos | turno |
+| 2 | Aceite em bloco (`block`) | patch: [block verification](https://arxiv.org/abs/2403.10444), como no [oMLX 7347](https://github.com/jundot/omlx/pull/7347) | escrita |
+| 2 | Draft de 8 tokens (`draft8`) | os arquivos `model-mtp-*` do pack 2.7bpw (`18a9075`) e `dspark_block_size` 8 | escrita |
+| 3 | Combinação (`combo`) | tudo o que passou, contra a referência | escrita e turno |
+
+- **Only this differs between the arms:** a coluna "O que muda". Os quatro braços da fila 2 usam o mesmo binário.
+- **Por que 100 GiB, e não 104:** com 96 GiB a memória livre já caiu a 8,3 GB. O Docker usa cerca de 24 GB e não muda nesta campanha.
+- **Not in the test, and why:** `--ssd-prefetch` e viés acima de 0,35 só reduzem os 8% de SSD da escrita, e a leitura antecipada piorou a velocidade em um
+  M5 Max ([#1092](https://github.com/beamivalice/sushi/issues/1092)). O corte do draft deu 0,999x no Splash deste rig. O [PR 1680](https://github.com/incoai/splash/pull/1680) do Splash vale só para M5 e M6.
+
+## Recommended settings
+
+Lidos de novo em 2027-01-02.
+
+| Setting | Value | Source |
+|---|---|---|
+| temperature, top_p | 1.0, 1.0. top_k e min_p desligados | [card da DeepSeek](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) |
+| Thinking effort | `high` | igual à campanha de origem; é o padrão do Sushi 2.0.0 |
+| `--memory-budget-gb` | 96 | padrão do Sushi em um Mac de 128 GB. `mem100` é o braço que muda |
+| `--expert-cache-bias` | 0,35. **Não é o padrão** (`off`) | é o braço que venceu na campanha de origem |
+| Contexto | 262.144 | igual à campanha de origem |
+| `seed` | não enviada | com `seed`, o Sushi 2.0.0 não sorteia o draft (`stochasticSpecEligible`), e o uso normal não manda `seed` |
+
+## Measures
+
+| Step | Test | What differs from the standard, and why | Queue | Rig time |
+|---|---|---|---|---|
+| Smoke | `cache_probe.py`, 32K, `cold` e `append` | um start por braço | `queue-0-smoke.txt`, com `--gap-s 30` | 20 min |
+| Turno, ajustes | [`cache_probe.py`](../../tools/bench/probe/cache_probe.py) a 128K | 2 starts por braço | `queue-1-settings.txt` | 1 h |
+| Escrita, ajustes | [`decode_probe.py`](../../tools/bench/probe/decode_probe.py), 8 tipos de texto a 32K, 2 respostas por texto | 4 starts; sem `seed`; retomada a cada 8192 em todos os braços | `queue-1-settings.txt` | 2 h 30 |
+| Mudanças no código | os mesmos dois testes | turno com 3 starts, escrita com 4 | `queue-2-code.txt` | 3 h |
+| Combinação | os mesmos dois testes, referência e combinação | turno com 2 starts, escrita com 4 | `queue-3-combo.txt`, escrita depois da fila 2 | 2 h |
+
+**Rig time in total:** cerca de 9 h, com teto de 10 h. A conta usa os starts gravados: 5 min a 128K e 2,3 min a 32K, mais 2 min de pausa.
+
+**Por que a retomada a cada 8192 na escrita:** as 16 respostas têm o mesmo prompt de cerca de 30 mil tokens, com outro final. Com a distância padrão, o
+Sushi lê o prompt inteiro de novo em cada uma (41 s no registro).
+
+## Reading and rule (fixed before the run)
+
+`python3 scripts/decide.py <smoke|settings|code>` aplica a regra.
+
+- **Statistic:** razão com IC de 95%, de `tools/bench/stats.py`. A escrita tem dois intervalos: entre os 8 textos e entre os starts.
+- **Noise:** a espera pelo primeiro token variou cerca de 1% entre dois starts iguais. O ruído da escrita no Sushi não foi medido com este teste. No
+  Splash deste rig, ele dá cerca de ±2% com 4 starts, e um ganho de 3% a 4% pode ficar sem veredito.
+- **A run is valid when:** zero erro, 16 respostas com pelo menos 256 tokens na escrita, e as chaves certas no turno.
+
+| Test | Passes when | Next step |
+|---|---|---|
+| Escrita: `index`, `rows`, `mem100`, `block`, `draft8` | razão ≥ 1,03, com os dois intervalos acima de 1 | entra na combinação |
+| Turno: `mem100`, `ahead` | espera do `tool_turn` ≤ 0,95x | entra na combinação |
+| Retomada: `cp16`, `cp8` | espera do `append` ≤ 0,5x, e `cold` ≤ 1,03x | entra a de menor espera |
+| Todos | swap Δ ≤ 0,5 GB e wired ≤ 118 GB em cada start | sem isso, o braço sai |
+| Outro resultado válido | | o padrão do Sushi fica |
+| `incomplete` | dado ausente ou inválido | repetir a linha uma vez |
+
+- **Combinação:** ela é proposta ao usuário se passar na mesma regra, contra `base`. Com um só braço aprovado, a fila 3 não roda.
+- **Um patch só roda** depois de passar nos testes do Sushi no MacBook.
+- **Se os patches não estiverem prontos** no fim da fila 1, o rig volta para a fila 5 da campanha de origem, e as filas 2 e 3 esperam.
+
+## Limits of the test
+
+- São 9 comparações. Um resultado perto do limite pode ser acaso.
+- A qualidade não é medida. `rows`, `mem100` e `draft8` podem mudar o texto. `mem100` guarda mais experts e, com o viés, muda as escolhas.
+- As filas 5 a 7 da campanha de origem ficam com a configuração atual, com qualquer resultado.
+- O turno tem 1.081 tokens novos. No uso com agentes, a mediana foi de 188, e o ganho lá não é medido.
+- Não medidos: pedidos paralelos, 256K, imagens.
+
+## Approvals
+
+| What the user approved | Date | Words of the user |
+|---|---|---|
+| The order: after queue 4 and before queue 5 of the other campaign | 2027-01-02 | "Velocidade antes" |
+| The design and the execution: the arms, the rule, up to 10 h of the rig with no driver and no embeddings, 4.8 GB of the draft on the rig, 54 MB of Zig 0.17.1 on the MacBook, the build, its install in a new folder on the rig, commit, push and pull request | 2027-01-02 | "Aprovo, pode começar" |
+| The run by a linked session on the rig | 2027-01-02 | "faça isso com um subagente claude no rig, opus 5.6 high" |
+
+**Not approved:** `sudo`, a change in Docker, a change of slot, a pull request or a comment in the repository of Sushi.
+
+## Execution
+
+- **Tests compared with the standards again, just before the first run:** 2027-01-02. `cache_probe.py` and `decode_probe.py` are the speed tests of
+  [Tests of the rig](../../docs/rig-tests.md); the differences are in "Measures".
+- **Who runs it:** a linked session on the rig. The MacBook writes the patches and the build, because the rig must not compile during a measurement.
+- **Before the first queue:** the session of deepseek-1214-sushi-2026-12 releases its hold, then `rig hold deepseek-1214-sushi-speed-2027-01`. Stop the
+  embedding service: the campaign measures speed.
+- **The draft files** (4.8 GB) are downloaded only when no test runs.
+- **After `rig pause`:** a speed test cannot go on, so the command waits for the end of the line.
+- **`--live-text`:** no, because the campaign measures speed.
+- **Stop before the end when:** the same line fails twice, swap grows by more than 2 GB, wired memory goes over 118 GB, or the 10 h end.
+- **After the last queue, with any result:** tell the session of deepseek-1214-sushi-2026-12, `rig release deepseek-1214-sushi-speed-2027-01`, and let it
+  hold the rig again. Do not load the driver between the two, and do not start the embedding service: that session decides.
+
+## Tasks
+
+- [x] **1. Scripts and queues**, tested without the rig
+- [ ] **2. Smoke** and queue 1
+- [ ] **3. Patches** and the build, then queue 2
+- [ ] **4. Combination**, queue 3
+- [ ] **5. Close:** `results/summary.md`, the weights and `campaign.py close`

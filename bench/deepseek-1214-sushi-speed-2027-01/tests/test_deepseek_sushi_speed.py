@@ -1,0 +1,114 @@
+"""The rules of decide.py at their limits, and the commands of run-arm.sh."""
+import importlib.util
+import json
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+
+CAMPAIGN = Path(__file__).resolve().parents[1]
+SCRIPTS = CAMPAIGN / "scripts"
+spec = importlib.util.spec_from_file_location("deepseek_speed_decide", SCRIPTS / "decide.py")
+decide = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(decide)
+TEXTS = [f"t{n}" for n in range(8)]
+WOBBLE = (1.0, 1.004, 0.996, 1.002)
+
+
+def save(folder, name, rows, swap=0.0):
+    (folder / f"{name}.jsonl").write_text("\n".join(map(json.dumps, rows)))
+    with (folder / "runs.jsonl").open("a") as f:
+        f.write(json.dumps({"name": name, "swap_delta_gb": swap, "ram_peak_gb": 105}) + "\n")
+
+
+def writing(folder, arm, factor, swap=0.0):
+    for n, wobble in enumerate(WOBBLE, 1):
+        save(folder, f"{arm}-write-{n}", [{"record_type": "decode", "context": 32768, "task": t, "error": None, "completion_tokens": 1001,
+                                           "decode_s": 1000 / (60 * factor * wobble)} for t in TEXTS for _ in range(2)], swap)
+
+
+def turns(folder, arm, starts, cold=186.0, append=44.0, tool=4.06):
+    for n in range(1, starts + 1):
+        k = WOBBLE[n - 1]
+        save(folder, f"{arm}-turn-{n}", [{"scenario": s, "finish_reason": "stop", "error": None, "correct": True, "ttft_ms": v * k * 1000}
+                                         for s, v in (("cold", cold), ("identical", 0.1), ("append", append), ("tool_turn", tool))])
+
+
+def settings(folder, index=1.0, rows=1.0, mem=1.0, mem_tool=4.06, swap=0.0, **cp8):
+    for arm, factor in (("base", 1.0), ("index", index), ("rows", rows)):
+        writing(folder, arm, factor)
+    writing(folder, "mem100", mem, swap)
+    turns(folder, "base", 2)
+    turns(folder, "mem100", 2, tool=mem_tool)
+    turns(folder, "cp16", 2, append=19)
+    turns(folder, "cp8", 2, **{"append": 7, **cp8})
+    return decide.stage("settings", folder)
+
+
+def test_writing_passes_from_3_percent(tmp_path):
+    result = settings(tmp_path, index=1.04, rows=1.02)
+    assert result["passed"] == ["index", "cp8"]
+
+
+def test_the_near_points_must_not_make_the_cold_prompt_slow(tmp_path):
+    assert settings(tmp_path, cold=195)["passed"] == ["cp16"]
+
+
+def test_swap_takes_an_arm_out(tmp_path):
+    assert "mem100" in settings(tmp_path, mem_tool=3.6)["passed"]
+    (tmp_path / "b").mkdir()
+    assert "mem100" not in settings(tmp_path / "b", mem_tool=3.6, swap=0.6)["passed"]
+
+
+def test_code_stage(tmp_path):
+    for arm, factor in (("built", 1.0), ("block", 1.05), ("draft8", 0.9)):
+        writing(tmp_path, arm, factor)
+    turns(tmp_path, "built", 3)
+    turns(tmp_path, "ahead", 3, tool=3.2)
+    assert decide.stage("code", tmp_path)["passed"] == ["block", "ahead"]
+
+
+def test_a_missing_start_gives_no_verdict(tmp_path):
+    writing(tmp_path, "base", 1.0)
+    with pytest.raises(decide.Missing):
+        decide.stage("settings", tmp_path)
+
+
+@pytest.mark.parametrize("cached,problems", [(24576, 0), (0, 1)])
+def test_smoke_needs_a_restore_point(tmp_path, cached, problems):
+    for arm in decide.SMOKE:
+        save(tmp_path, f"{arm}-smoke-1", [{"scenario": s, "finish_reason": "stop", "error": None, "correct": True, "cached_tokens": cached}
+                                          for s in ("cold", "append")])
+    assert len(decide.smoke(tmp_path)["failed"]) == problems
+
+
+def plan(arm, test):
+    done = subprocess.run(["bash", str(SCRIPTS / "run-arm.sh"), arm, test, "1", "--print"], capture_output=True, text=True,
+                          env={**os.environ, "SUSHI_DSV41_INDEX_SMAT": "1"})
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+@pytest.mark.parametrize("arm,setting", [("index", "SUSHI_DSV41_INDEX_SMAT=1"), ("block", "SUSHI_DSV41_BLOCK_VERIFY=1"), ("cp16", "SUSHI_DSV41_CED_CP_STRIDE=16384")])
+def test_the_command_says_the_variables_of_the_arm(arm, setting):
+    assert setting in plan(arm, "turn") and "SMAT=1" not in plan("base", "turn")
+
+
+def test_every_writing_arm_has_the_same_restore_points_and_no_seed():
+    for arm in ("base", "index", "rows", "mem100", "built", "block", "draft8"):
+        text = plan(arm, "write")
+        assert "SUSHI_DSV41_CED_CP_STRIDE=8192" in text and "--no-seed" in text and "0.35" in text
+
+
+@pytest.mark.parametrize("args", [("base",), ("other", "turn", "1"), ("base", "other", "1"), ("base", "turn", "0")])
+def test_usage(args):
+    assert subprocess.run(["bash", str(SCRIPTS / "run-arm.sh"), *args], capture_output=True).returncode == 64
+
+
+def test_the_queues_have_the_starts_that_the_rules_read():
+    lines = [line.split() for path in SCRIPTS.glob("queue-*.txt") for line in path.read_text().splitlines() if line and not line.startswith("#")]
+    have = {f"{arm}-{test}-{n}" for _, _, _, _, arm, test, n in lines}
+    want = {f"{arm}-{test}-{n}" for base, tests in decide.STAGES.values() for test, (starts, arms) in tests.items()
+            for arm in (base, *arms) for n in range(1, starts + 1)} | {f"{arm}-smoke-1" for arm in decide.SMOKE}
+    assert want <= have

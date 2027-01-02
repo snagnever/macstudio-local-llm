@@ -1,0 +1,45 @@
+id: deepseek-1214-sushi-speed-2027-01
+short_title: DeepSeek-V4.1-Flash-1214 speed on Sushi
+title: 'DeepSeek-V4.1-Flash-1214 on Sushi 2.0.0: six changes for a faster answer'
+status: approved
+track: runtime
+topics:
+- speed
+- engine
+- memory
+created: '2027-01-02'
+started: null
+finished: null
+plain_question: Which settings make DeepSeek-V4.1-Flash-1214 answer faster on a Mac that reads part of the model from its disk?
+about: 'DeepSeek-V4.1-Flash-1214 runs on Sushi 2.0.0 with the same 1.75-bit quantization in every test. Six changes, one at a time, are compared with the standard configuration: GPU settings, more memory, closer saved points of the prompt, a longer draft and two changes in the code.'
+question: 'Which of six changes makes DeepSeek-V4.1-Flash-1214 (STQ 1.75bpw, cache bias 0.35, effort high) on Sushi 2.0.0 faster on the M4 Max, in writing or in the agent turn: two kernel settings, a 100 GiB memory budget, closer restore points, the 8-token DSpark draft, a read-ahead of experts for short prompts, and block verification of the draft?'
+verdict: ''
+waiting_for: []
+next_step: Start the smoke test when queue 4 of deepseek-1214-sushi-2026-12 ends
+models:
+- deepseek-v4.1-flash-1214
+runtimes:
+- sushi-2.0.0
+compares:
+- deepseek-1214 on sushi-2.0.0
+- deepseek-1214 on sushi-2.0.0-speed
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: bench/deepseek-1214-sushi-speed-2027-01
+  references:
+  - https://github.com/beamivalice/sushi/pull/1370
+  - https://github.com/jundot/omlx/pull/7347
+  - https://arxiv.org/abs/2403.10444
+  - https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-1.75bpw
+  - https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'The user approved the design and the execution on 2027-01-02: up to 10 hours of the rig, between queue 4 and queue 5 of deepseek-1214-sushi-2026-12, whose settings do not change with any result.'

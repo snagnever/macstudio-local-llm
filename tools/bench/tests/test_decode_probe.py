@@ -47,6 +47,12 @@ def test_the_prompt_and_the_reply_fit_in_the_context_and_the_contexts_share_no_p
     assert first[0] != first[1]
 
 
+@pytest.mark.parametrize("more, seeded", [((), True), (("--no-seed",), False)])
+def test_the_seed_can_be_left_out(tmp_path, monkeypatch, more, seeded):
+    _, sent, rows = run(tmp_path, monkeypatch, good, "--contexts", "8192", *more)
+    assert all(("seed" in p) is seeded for p in sent) and all(r["seeded"] is seeded for r in rows)
+
+
 def test_a_failed_request_keeps_its_error_and_fails_the_run(tmp_path, monkeypatch):
     def broken(payload):
         if "railway" in payload["messages"][0]["content"] or "ferrovias" in payload["messages"][0]["content"]:

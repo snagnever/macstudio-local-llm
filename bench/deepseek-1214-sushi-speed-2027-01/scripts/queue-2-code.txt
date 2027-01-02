@@ -1,0 +1,48 @@
+# The build with the two patches, and the longer draft. Only after the tests of Sushi pass on the MacBook. Then: decide.py code
+#: smoke2 | Do the changes load and answer?
+#: smoke2 built-1 | own build, changes off: short check at 32K, start 1
+#: smoke2 ahead-1 | experts read ahead: short check at 32K, start 1
+#: smoke2 block-1 | draft verified as a block: short check at 32K, start 1
+#: smoke2 draft8-1 | 8-token draft: short check at 32K, start 1
+smoke2 built-1 bash scripts/run-arm.sh built smoke 1
+smoke2 ahead-1 bash scripts/run-arm.sh ahead smoke 1
+smoke2 block-1 bash scripts/run-arm.sh block smoke 1
+smoke2 draft8-1 bash scripts/run-arm.sh draft8 smoke 1
+#: turn2 | Agent turn at 128K, experts read ahead
+#: turn2 built-1 | own build, changes off: agent turn at 128K, start 1
+#: turn2 ahead-1 | experts read ahead: agent turn at 128K, start 1
+#: turn2 ahead-2 | experts read ahead: agent turn at 128K, start 2
+#: turn2 built-2 | own build, changes off: agent turn at 128K, start 2
+#: turn2 built-3 | own build, changes off: agent turn at 128K, start 3
+#: turn2 ahead-3 | experts read ahead: agent turn at 128K, start 3
+turn2 built-1 bash scripts/run-arm.sh built turn 1
+turn2 ahead-1 bash scripts/run-arm.sh ahead turn 1
+turn2 ahead-2 bash scripts/run-arm.sh ahead turn 2
+turn2 built-2 bash scripts/run-arm.sh built turn 2
+turn2 built-3 bash scripts/run-arm.sh built turn 3
+turn2 ahead-3 bash scripts/run-arm.sh ahead turn 3
+#: write2 | Writing speed in 8 types of text, 2 changes of the draft
+#: write2 built-1 | own build, changes off: 8 types of text at 32K, start 1
+#: write2 block-1 | draft verified as a block: 8 types of text at 32K, start 1
+#: write2 draft8-1 | 8-token draft: 8 types of text at 32K, start 1
+#: write2 block-2 | draft verified as a block: 8 types of text at 32K, start 2
+#: write2 draft8-2 | 8-token draft: 8 types of text at 32K, start 2
+#: write2 built-2 | own build, changes off: 8 types of text at 32K, start 2
+#: write2 draft8-3 | 8-token draft: 8 types of text at 32K, start 3
+#: write2 built-3 | own build, changes off: 8 types of text at 32K, start 3
+#: write2 block-3 | draft verified as a block: 8 types of text at 32K, start 3
+#: write2 built-4 | own build, changes off: 8 types of text at 32K, start 4
+#: write2 draft8-4 | 8-token draft: 8 types of text at 32K, start 4
+#: write2 block-4 | draft verified as a block: 8 types of text at 32K, start 4
+write2 built-1 bash scripts/run-arm.sh built write 1
+write2 block-1 bash scripts/run-arm.sh block write 1
+write2 draft8-1 bash scripts/run-arm.sh draft8 write 1
+write2 block-2 bash scripts/run-arm.sh block write 2
+write2 draft8-2 bash scripts/run-arm.sh draft8 write 2
+write2 built-2 bash scripts/run-arm.sh built write 2
+write2 draft8-3 bash scripts/run-arm.sh draft8 write 3
+write2 built-3 bash scripts/run-arm.sh built write 3
+write2 block-3 bash scripts/run-arm.sh block write 3
+write2 built-4 bash scripts/run-arm.sh built write 4
+write2 draft8-4 bash scripts/run-arm.sh draft8 write 4
+write2 block-4 bash scripts/run-arm.sh block write 4
