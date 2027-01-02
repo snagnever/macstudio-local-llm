@@ -1,0 +1,102 @@
+{
+ "right": 24,
+ "next step": "propose lcb-hard-100",
+ "loops": [],
+ "against": {
+  "nemochonk": {
+   "questions": 25,
+   "left_out": 0,
+   "right_base": 22,
+   "right_cand": 24,
+   "lost": 0,
+   "won": 2,
+   "p": 0.5,
+   "answers": "not enough data",
+   "reasoning_tokens": {
+    "base": 1355513,
+    "cand": 871531,
+    "ratio": [
+     0.6429528894226761,
+     0.5032521228092818,
+     0.7998225079670597
+    ],
+    "word": "likely real"
+   },
+   "completion_tokens": {
+    "base": 1372489,
+    "cand": 889304,
+    "ratio": [
+     0.6479498196342557,
+     0.50834950033284,
+     0.8043807295487743
+    ],
+    "word": "likely real"
+   }
+  },
+  "flashnext": {
+   "questions": 25,
+   "left_out": 0,
+   "right_base": 20,
+   "right_cand": 24,
+   "lost": 0,
+   "won": 4,
+   "p": 0.125,
+   "answers": "not enough data",
+   "reasoning_tokens": {
+    "base": 1444081,
+    "cand": 871531,
+    "ratio": [
+     0.6035194701682246,
+     0.49584620353477976,
+     0.7156669170589439
+    ],
+    "word": "likely real"
+   },
+   "completion_tokens": {
+    "base": 1468856,
+    "cand": 889304,
+    "ratio": [
+     0.6054398797431471,
+     0.4991635189711283,
+     0.7158006949413874
+    ],
+    "word": "likely real"
+   }
+  },
+  "qwen4": {
+   "questions": 25,
+   "left_out": 0,
+   "right_base": 11,
+   "right_cand": 24,
+   "lost": 0,
+   "won": 13,
+   "p": 0.000244140625,
+   "answers": "likely real",
+   "reasoning_tokens": {
+    "base": 2319950,
+    "cand": 871531,
+    "ratio": [
+     0.37566801008642425,
+     0.2886583488597452,
+     0.48050763693647747
+    ],
+    "word": "likely real"
+   },
+   "completion_tokens": {
+    "base": 2339983,
+    "cand": 889304,
+    "ratio": [
+     0.38004720547115084,
+     0.29320136811317693,
+     0.48369315249478745
+    ],
+    "word": "likely real"
+   }
+  }
+ },
+ "exit": 0,
+ "read by hand, cut by Sushi": {
+  "lcb-first5": [],
+  "lcb-last20": []
+ }
+}
