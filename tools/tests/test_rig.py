@@ -818,8 +818,11 @@ def test_from_another_machine_the_note_keeps_its_agent(rig, noted, tmp_path, mon
     monkeypatch.setenv("RIG_REPO", "main")
     assert rig.main(["note", "It's ready."]) == 0
     assert rig.shlex.split(sent[0]) == ["python3", "main/tools/scripts/rig.py", "note", "--agent=claude", "It's ready."]
+    assert rig.main(["note", "--at", "question:12", "Ready."]) == 0
+    assert rig.shlex.split(sent[1])[2:] == ["note", "--agent=claude", "--at", "question:12", "Ready."]
+    assert rig.main(["note", "--at", "word:x", "Ready."]) == 64 and len(sent) == 2
     monkeypatch.delenv("CLAUDECODE")
-    assert rig.main(["note", "No agent."]) == 64 and len(sent) == 1
+    assert rig.main(["note", "No agent."]) == 64 and len(sent) == 2
 
 
 def test_a_note_has_the_phase_of_the_test_that_runs_or_of_the_last_one(rig, noted):
@@ -830,3 +833,67 @@ def test_a_note_has_the_phase_of_the_test_that_runs_or_of_the_last_one(rig, note
         assert rig.main(["note", "--agent", "claude", "A note."]) == 0
         return noted.rows()[-1]["phase"]
     assert [steps("again"), steps(None)] == ["p1", "p1"]
+
+
+def aimed(noted, **fields):
+    """The campaign runs one test, s1 of the phase p1, since ten minutes ago. No step uses the phase p2."""
+    noted.index.apply(lambda d: d.update(current="s1", phases=[{"id": "p1", "title": "Speed"}, {"id": "p2", "title": "Quality"}],
+                                         steps=[{**d["steps"][0], "id": "s1", "phase": "p1", "started": time.time() - 600, "ended": None, **fields}]))
+
+
+@pytest.mark.parametrize("target, at", [("question:12", {"kind": "question", "id": 12}), ("phase:p1", {"kind": "phase", "id": "p1"}),
+                                        ("part:test", {"kind": "part", "id": "test"})])
+def test_a_note_points_at_a_place(rig, noted, target, at):
+    aimed(noted)
+    assert rig.main(["note", "--agent", "claude", "--at", target, "Look."]) == 0
+    found = noted.rows()[0]["at"]
+    if at["kind"] == "question":
+        assert found.pop("step") == "s1" and abs(found.pop("started") - (time.time() - 600)) < 5
+    assert found == at
+
+
+@pytest.mark.parametrize("target, ago", [("chart:writing", 0), ("chart:writing@4", 360), ("chart:memory@9.5", 30)])
+def test_a_chart_target_has_a_time(rig, noted, target, ago):
+    aimed(noted)
+    assert rig.main(["note", "--agent", "claude", "--at", target, "Look."]) == 0
+    at = noted.rows()[0]["at"]
+    assert set(at) == {"kind", "id", "t", "step", "started"}
+    assert at["step"] == "s1" and abs(time.time() - ago - at["t"]) < 5
+
+
+def test_a_chart_target_with_no_minute_in_a_test_that_ended_is_its_end(rig, noted):
+    aimed(noted, ended=(end := time.time() - 60))
+    noted.index.apply(lambda d: d.update(current=None))
+    assert rig.main(["note", "--agent", "claude", "--at", "chart:reading", "Look."]) == 0
+    assert noted.rows()[0]["at"]["t"] == end
+    assert rig.main(["note", "--agent", "claude", "--at", "chart:reading@9.5", "Look."]) == 64  # the test ran for 9 minutes
+
+
+@pytest.mark.parametrize("target", ["", "question", "question:0", "question:x", "question:12@3", "chart:power", "chart:writing@", "chart:writing@-1",
+                                    "chart:writing@nan", "chart:writing@11", "phase:gone", "phase:p2", "phase:", "part:charts", "part:engine", "word:x"])
+def test_a_target_that_the_page_cannot_find_is_refused(rig, noted, capsys, target):
+    aimed(noted)
+    assert rig.main(["note", "--agent", "claude", "--at", target, "Look."]) == 64
+    assert not noted.file.exists() and capsys.readouterr().err
+
+
+def test_a_wrong_target_says_the_right_ones(rig, noted, capsys):
+    aimed(noted)
+    assert rig.main(["note", "--agent", "claude", "--at", "word:x", "Look."]) == 64
+    said = capsys.readouterr().err
+    for form in ("question:<number>", "chart:<reading|writing|memory>[@<minute>]", "phase:<id>", "part:<mac|track|test|measured>"):
+        assert form in said
+    assert rig.main(["note", "--agent", "claude", "--at", "phase:gone", "Look."]) == 64
+    assert "p1" in (said := capsys.readouterr().err) and "p2" not in said
+    assert rig.main(["note", "--agent", "claude", "--at", "chart:writing@11", "Look."]) == 64
+    assert "10.0 minutes" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("target", ["question:1", "chart:writing"])
+def test_a_target_in_a_test_needs_a_test_that_started(rig, noted, target):
+    aimed(noted, started=None)
+    assert rig.main(["note", "--agent", "claude", "--at", target, "Look."]) == 64 and not noted.file.exists()
+
+
+def test_a_note_with_no_target_has_no_field_for_it(rig, noted):
+    assert rig.main(["note", "--agent", "claude", "Look."]) == 0 and "at" not in noted.rows()[0]

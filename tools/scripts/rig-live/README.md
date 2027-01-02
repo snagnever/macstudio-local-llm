@@ -47,6 +47,15 @@ opened there shows a warning and does not animate, but the browser still draws i
   corner, because the button "Contents" is at the right.
   - **A new note** opens a balloon beside the face: three dots, and then the words one by one. It closes after 20 s, and it stays open while the pointer or the
     keyboard is on it. When two notes come together, it shows only the last one. A note older than 10 minutes opens no balloon.
+  - **A note with a place** (`rig note --at`) points at it. The face calls, and the cursor of the agent leaves it and goes to the question, the point of a chart, the
+    phase or the part. There it draws a line by hand around the place, and the balloon opens beside it. After 20 s, with the cross or with Escape, the cursor goes back.
+    - **The page does not scroll by itself.** When the place is outside of the screen, the cursor waits at the edge on its side, and the balloon has the button
+      "Show me". It waits at the title of the part when a filter, a closed list or the view of the phases hides the place. "Show me" opens only what hides it.
+    - **When the page does not have the place,** the note opens beside the face. This happens with a test that ended or started again, with a point of a chart that
+      has no value, and in the pause between two tests. A new note with another place moves the cursor from place to place.
+    - **"Show on the page"** in the conversation points again at the place of the last note, when the page still has it.
+    - **With less motion,** and on the Mac Studio itself, the mark, the cursor and the balloon are there at once.
+    - A recording does not point.
   - **A number on the face** counts the notes that came since the page opened and that the person did not open.
   - **A click on the face** opens all the notes: the last one in large letters, and the older ones in balloons below it. The same button, the cross and Escape
     close them. On a phone they are a sheet over the page. "Notes from Claude", a closed part of the page, has the same notes with the phase of each one.
@@ -665,6 +674,7 @@ speed.
 | `profile.js` | shows the runs of `decode-profile`: what a writing step is, a dot for each one, and what the numbers do not say |
 | `predictions.js` | shows how far each change of an engine moves the predictions: a bar for each run against the noise, the limit, and what the numbers do not say |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
+| `guide.js` | finds the place on the page that a note of the agent points at (`rig note --at`), and moves the cursor, its mark and the balloon there |
 | `agent.js` | shows the agent that runs the campaign: the face, the note that comes in and all its notes |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
@@ -703,7 +713,7 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/motion.js`, `/enter.js`, `/talk.js`, `/replay.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/profile.js`, `/predictions.js`, `/result.js`, `/agent.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/enter.js`, `/talk.js`, `/replay.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/profile.js`, `/predictions.js`, `/result.js`, `/guide.js`, `/agent.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
@@ -723,7 +733,10 @@ snapshot  = {now, local, campaigns, next, campaign, notes, situation, mac, step}
 campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
 next      = null | [{id, title, name, place, waiting_for, after: [names], next_step, readiness: null | "approval" | "preparing" | "ready"}]   null: the list was never read
 campaign  = {id, title, name, live, running, closed, regraded, energy_price: null | {usd_per_kwh, without_taxes}, pauses, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
-notes     = [{t, agent: null | name, text, phase: null | id}]   what the agent wrote with `rig note`, the oldest first. The last 200, at most 280 characters each
+notes     = [{t, agent: null | name, text, phase: null | id, at: null | target}]   what the agent wrote with `rig note`, the oldest first. The last 200, at most 280 characters each
+  target  = {kind: question, id: number, step, started} | {kind: chart, id: reading | writing | memory, t, step, started} | {kind: phase, id}
+          | {kind: part, id: mac | track | test | measured}   the place that the note points at. `step` and `started` are one try of a test.
+            A target with another form becomes null, and the note stays
 usage     = [{test, unit: "question"|"task", common, all, models: [{model, step, effort, answers, cut, total_written, total_read, written, thinking, time_s,
              tps, right, of, rounds: [{right, of}], again: null | {only: [first, second], of, p, reads}, points: [[tokens, seconds, right, Wh, US$]],
              api, total_api, price: null | {provider, as_of, name, mark: null|"similar"|"base", at_most}, split: {api, energy: null | [right, wrong]},

@@ -1887,3 +1887,168 @@ def test_the_page_has_a_logo_for_each_agent_that_the_command_knows():
     source = (TOOLS / "scripts/rig-live/agent.js").read_text()
     for name in re.findall(r'"(\w+)":', known):
         assert len(re.findall(rf"^    {name}: ", source, re.M)) == 1
+
+
+# The place that a note points at
+
+def test_the_guide_finds_a_question(page):
+    found = page("the_guide_finds_a_question")
+    assert not found["errors"]
+    assert found["states"] == {"newest": "shown", "eleventh": "hidden", "waits": "hidden", "no_such": "absent", "other_step": "absent", "other_try": "absent"}
+    assert found["reveal"] == ["shown", "shown"] and found["closed"]  # to show an answer does not open the list of the ones that wait
+    assert found["filter"] == ["hidden", "shown"] and found["pressed"] is False
+    assert found["moves"] == ["shown", "shown"]  # its answer comes while it is the target
+    assert found["scrolled"] == [0, 3]  # only reveal() scrolls
+
+
+def test_the_guide_finds_a_point_of_a_chart(page):
+    found = page("the_guide_finds_a_point_of_a_chart")
+    assert not found["errors"] and found["box"] == [34, 34] and found["tip"] == [9, 9]
+    assert found["right"] and found["scale"] and found["scrolled"] == 1  # the chart has a new scale, and the place goes with it
+    assert found["states"] == dict.fromkeys(["gap", "before", "other_step", "no_engine", "in_a_pause"], "absent")
+
+
+def test_the_guide_finds_a_phase_in_each_view(page):
+    found = page("the_guide_finds_a_phase_in_each_view")
+    assert not found["errors"]
+    for view in ("scroll", "groups", "small", "cards", "row", "list"):
+        one = found[view]
+        assert (one["now"], one["no_such"]) == ("shown", "absent"), view
+        assert set(one["all"]) == ({"shown"} if view == "row" else {"shown", "hidden"}), view
+        assert set(one["after"]) == {"shown"}, view
+    assert found["groups"]["all"][0] == found["groups"]["all"][-1] == "hidden" == found["list"]["all"][0] == found["list"]["all"][-1]  # both folds
+
+
+def test_the_guide_finds_the_title_of_a_part(page):
+    found = page("the_guide_finds_the_title_of_a_part")
+    assert not found["errors"] and found["states"] == {"test": "shown", "track": "shown", "measured": "absent"}  # a quality test has no measurements
+    assert found["box"] == {"x": 9, "y": 97, "w": 226, "h": 36} and found["tip"] == [223, 136] and found["scrolled"] == 1
+
+
+def test_a_question_has_its_words_marked_and_not_its_row(page):
+    found = page("a_question_has_its_words_marked")
+    assert not found["errors"] and found["wide"] == 415 < found["cost"] and found["phone"] == 1000 - 11  # the line stays on the screen
+
+
+# The cursor that goes to the place
+
+def test_the_places_of_the_cursor_and_of_the_balloon(page):
+    found = page("the_places_of_the_guide")  # a window of 1000 x 800, a balloon of 370 x 150
+    assert found["spot"] == {"middle": ["here", [500, 400]], "below": ["down", [500, 786]], "above": ["up", [500, 14]], "left": ["down", [30, 786]],
+                             "right": ["up", [940, 14]], "foot": ["down", [500, 606]]}  # foot: 800 - 150 - 30 - 14
+    assert found["beside"] == {"room": [520, 426, "tl"], "right_edge": [524, 426, "tr"], "low": [520, 530, "bl"], "down": [520, 602, "bl"],
+                               "up": [520, 48, "tl"], "phone": [315, 636, ""]}
+
+
+def test_the_cursor_goes_to_its_target(page):
+    found = page("the_cursor_goes_to_its_target")
+    assert not found["errors"] and found["start"] == found["from"] and found["arrived_after"] <= 1.1
+    assert found["half"] not in (found["from"], found["tip"]) and found["end"] == found["tip"] == [503, 436]
+    assert found["before"] == [False, 0] and found["after"] == [True, 1]  # the mark and the balloon come when it is there
+    assert found["balloon"] == 1 and found["said"] and found["left"] == [False, 0]
+    assert (found["home"], found["on"], found["gone"]) == (1, False, 0)  # it goes back, and nothing stays
+
+
+def test_the_cursor_stays_on_the_screen(page):
+    found = page("the_cursor_stays_on_the_screen")  # the curve goes to the middle of the screen, and not out of it
+    assert not found["errors"]
+    for side in ("left_up", "left_down", "right_up", "right_down"):
+        assert 14 <= found[side][0] and found[side][1] <= 986, (side, found[side])
+
+
+def test_the_cursor_follows_a_scroll_at_once_and_waits_at_the_edge(page):
+    found = page("the_cursor_follows_a_scroll")
+    assert not found["errors"] and found["moved"] == 100 and found["edge"] == ["far", False] and found["back"] == ["", True]
+    assert found["low"] == [503, 786] and not found["up"] and found["high"] == [[503, 14], True]
+    assert found["arrives"] == 1  # the balloon is the same one
+
+
+def test_the_cursor_waits_for_a_hidden_target(page):
+    found = page("the_cursor_waits_for_a_hidden_target")
+    assert not found["errors"] and found["waits"] == [1, True, False] and found["shows"] == [1, True] and found["lost"] == 0
+
+
+def test_a_target_that_goes_away_says_so_one_time(page):
+    found = page("a_target_goes_away")
+    assert not found["errors"] and found["lost"] == 1 and found["on"] is False and found["nodes"] == 0 and found["absent"] is False
+
+
+def test_the_guide_with_no_motion(page):
+    found = page("the_guide_with_no_motion")  # all in the same call, with no frame
+    assert not found["errors"] and found["at_once"] == [True, 1, found["tip"]] and found["moved"] == 50 and found["home"] == [False, 1]
+
+
+def test_a_note_with_a_target_points_at_it(page):
+    found = page("a_note_points")
+    said = "In question 2, no answer."
+    assert not found["errors"] and found["calls"] == [["face", False, None], True]  # the face calls first
+    assert found["leaves"][0] == ["points", True, None] and abs(found["leaves"][1][0] - 930) < 30  # the cursor comes from the face
+    assert found["points"] == ["points", True, said] and found["tip"] == [503, 436] and found["label"] == "Claude"
+    assert found["heard"] == f"Note from Claude, an AI agent: {said}" and found["buttons"] == ["Show me", "All 3 notes", "Close"]
+    assert found["words"] == [5, 5] and found["held"] == "points"  # the pointer on the balloon stops the time
+    assert found["closes"] == ["face", False, None, "1"]
+    assert found["offers"] and found["again"] == ["points", True, said]  # the conversation can point again
+    assert found["escape"] == found["shut"] == ["face", False, None] and found["chat"] == ["chat", False]
+    assert found["scrolled"] == 0  # the page does not scroll without "Show me"
+
+
+def test_a_note_opens_beside_the_face_when_it_cannot_point(page):
+    found = page("a_note_cannot_point")
+    assert not found["errors"]
+    for why in ("absent", "other_try", "no_target", "in_a_pause"):
+        assert found[why] == ["note", False, why]
+
+
+def test_a_target_that_goes_away_opens_the_note(page):
+    found = page("the_target_of_a_note_goes_away")
+    assert not found["errors"] and found["before"] == ["points", True, "It is here."]
+    assert found["gone"] == ["note", False, "It is here."] and found["after"] == ["chat", False, None]
+    assert found["hidden"]  # the conversation does not offer to show it
+
+
+def test_two_notes_with_targets(page):
+    found = page("two_notes")
+    assert not found["errors"] and found["together"] == ["points", True, "The second."]  # both in one second: only the last one points
+    assert found["near"] < 30 and found["next"] == ["points", True, "The third."] and found["to"] == [503, 236]  # from target to target, not by the face
+    assert found["no_target"] == ["note", False, "The fourth."] and found["in_chat"] == ["chat", False, True]
+
+
+def test_a_note_that_points_and_the_page_around_it(page):
+    found = page("a_note_points_and_the_page_changes")
+    assert not found["errors"] and found["new_connection"] == found["before"]  # the same notes again: nothing starts again
+    assert found["resized"] == ["points", True, "It is here."]
+    assert found["first_view"] == found["old"] == ["face", False, None]  # there when the page opened, or older than 10 min
+    assert found["points"] == ["points", True, "New."]
+    for gone in ("replay", "index", "closed"):
+        assert found[gone] == [None, False, None], gone
+
+
+def test_a_note_points_with_no_motion(page):
+    found = page("a_note_points_with_no_motion")
+    assert not found["errors"] and found["open"] == ["points", True, "It is here."] and found["words"] == [3, 3] and not found["calls"]
+    assert found["closes"] == ["face", False, None]
+
+
+def test_a_note_of_a_test_that_ended_opens_beside_the_face(page):
+    found = page("a_note_of_a_test_that_ended")  # in the pause between two tests, the data still has the test
+    assert not found["errors"] and found["before"] == ["shown", "shown"] and found["same"]
+    assert found["question"] == ["note", False, "A question."] and found["chart"] == ["note", False, "A chart."]
+
+
+def test_the_cursor_on_a_phone_stays_above_the_balloon(page):
+    found = page("the_cursor_on_a_phone")  # a window of 800 px, and a balloon of 265 px at its foot
+    assert not found["errors"] and found["low"] == [True, False, [503, 491]] and found["tell"][1] == 800 - 265 - 14
+    assert found["scrolled"] == 1 and found["margin"] == "309px"  # "Show me" puts the place in the middle of the free part
+    assert found["free"] == [False, True] and found["wide"] == ""
+
+
+def test_the_mark_leaves_out_words_that_are_empty(page):
+    found = page("a_question_with_no_name")
+    assert not found["errors"] and found["box"]["y"] == 407 and found["box"]["h"] == 26  # an empty node is at 0, 0
+
+
+def test_the_keyboard_stays_in_the_notes(page):
+    found = page("the_keyboard_and_the_cursor")
+    assert not found["errors"] and found["show_me"] == ["agent-shut", True]  # the button "Show me" goes away
+    assert found["second"] == [["agent-open", True], ["points", True, "The second."]]
+    assert found["closes"] == "face" and found["stays"] == "points" and found["shut"] == ["agent-open", True]

@@ -51,6 +51,7 @@ NAMES_MAX = 24  # the runs of a step that compares predictions: the page has a r
 PLAN_MAX = 6  # the page draws each part of a step, so a longer plan is only counted
 MIN_TOKENS = 32  # fewer tokens in an interval give no speed
 NOTE_MAX, NOTES_KEEP = 280, 200  # characters of a note of the agent (rig note refuses a longer one), and the notes that the page gets
+NOTE_CHARTS, NOTE_PARTS = ("reading", "writing", "memory"), ("mac", "track", "test", "measured")  # rig.py has the same names
 REASON_MAX = 300  # characters of each text in the reason of a wrong answer
 WRONG = {"output": ("test", "input", "expected", "got", "many"), "error": ("test", "input", "expected", "error"), "timeout": ("test", "input", "expected"),
          "choice": ("expected", "got"), "value": ("expected", "got"), "missing": ("what",), "cut": ()}  # the fields of each kind
@@ -1763,6 +1764,23 @@ def opened(folder: Path, step: dict, look: Callable[[], object] = lambda: None) 
     return one
 
 
+def aim(value: object) -> Optional[dict]:
+    """The place of the page that a note points at, or None when it is not one that the page can look for. `rig note --at` writes it."""
+    if not isinstance(value, dict):
+        return None
+    kind, name = value.get("kind"), value.get("id")
+    place = {"kind": kind, "id": name}
+    if kind in ("question", "chart"):  # they belong to one try of a test
+        place.update(step=value.get("step"), started=number(value.get("started")))
+        if kind == "chart":
+            place["t"] = number(value.get("t"))
+        known = name in NOTE_CHARTS if kind == "chart" else isinstance(name, int) and not isinstance(name, bool) and name > 0
+        return place if known and isinstance(place["step"], str) and cut(place["step"]) == place["step"] and None not in place.values() else None
+    if kind == "phase":
+        return place if isinstance(name, str) and name and cut(name) == name else None
+    return place if kind == "part" and name in NOTE_PARTS else None
+
+
 class Notes:
     """What the agent of a campaign wrote for the page, the oldest first. `rig note` adds the lines."""
 
@@ -1774,7 +1792,7 @@ class Notes:
         text = cut(no_paths(row["text"]), NOTE_MAX) if isinstance(row.get("text"), str) else None
         if number(row.get("t")) is None or not text or not text.strip():
             return None
-        return {"t": row["t"], "agent": cut(row.get("agent"), 24), "text": text, "phase": cut(row.get("phase"))}
+        return {"t": row["t"], "agent": cut(row.get("agent"), 24), "text": text, "phase": cut(row.get("phase")), "at": aim(row.get("at"))}
 
     def read(self) -> list[dict]:
         again, new = self.tail.read()

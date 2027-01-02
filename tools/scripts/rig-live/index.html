@@ -20,7 +20,7 @@
   --read:#257de0; --think:#0f9d8a; --hot-think:#0a5f54; --write:#f47230; --hot:#c2410c; --fail:#dc3c3d; --right:#275f98; --wrong:#2b2b29;
   --key:#7c3aad; --string:#0f766e; --number:#b45309; --done:#a09e94; --ok:#15803d;
   --side-1:#275f98; --side-2:#d9609f; --side-3:#6f8f12; --side-4:#7450d8; --side-5:#b07d00;  /* the models, in the order of the queue */
-  --agent:#3a3fae;  /* the agent that runs the campaign: no other part has this color */
+  --agent:#3a3fae; --agent-line:#3a3fae;  /* the agent that runs the campaign: no other part has this color */
   --watts:#85837b; --chip-cool:#c97a98; --chip-hot:#97204f;  /* the energy in a pause: the power, and the chip from cool to hot */
 }
 @media (prefers-color-scheme:dark){
@@ -31,7 +31,7 @@
     --read:#338ced; --think:#16a394; --hot-think:#a5f3e6; --write:#e76624; --hot:#ffd08a; --fail:#ec5a5b; --right:#7fadd9; --wrong:#e6e5df;
     --key:#c69af0; --string:#6cc7b9; --number:#e5a663; --done:#7d7b74; --ok:#4cae6b;
     --side-1:#4f8fcb; --side-2:#e0609f; --side-3:#6f9c2a; --side-4:#9887ef; --side-5:#c98a0a;
-    --agent:#464cc4;
+    --agent:#464cc4; --agent-line:#8f95e8;
     --watts:#6d6a64; --chip-cool:#94506a; --chip-hot:#f08fb2;
   }
 }
@@ -164,6 +164,20 @@ body.replay #toc-open{bottom:84px} body.replay #toc.shown{bottom:138px}
 .agent-say{width:fit-content; margin:0; padding:11px 15px 12px; border-radius:5px 18px 18px; background:var(--tint); font-size:.92rem; line-height:1.43; text-wrap:pretty; overflow-wrap:anywhere} .agent-old .agent-tag{margin:5px 0 4px 4px} .agent-chat>footer{flex:none; padding:11px 18px 12px; border-top:1px solid var(--line); background:var(--surface); font-size:.83rem; line-height:1.4; color:var(--muted)}
 .toc-button .agent-balloon{left:0; right:auto; bottom:80px; width:min(360px,calc(100vw - 36px)); transform-origin:28px calc(100% + 12px)} .toc-button .agent-balloon::after{left:18px; right:auto; transform:scaleX(-1)} .toc-button .agent-chat{left:18px; right:auto; bottom:92px; transform-origin:28px 100%} .agent-shade{display:none}
 @media (max-width:760px){.agent-shade{display:block; position:fixed; inset:0; background:rgba(0,0,0,.45)} .toc-button .agent-chat{left:0; right:0; bottom:0; width:auto; height:88dvh; border-radius:22px 22px 0 0; animation-name:agent-sheet} [data-view=chat] .agent-open{visibility:hidden}} @keyframes agent-sheet{from{transform:translateY(100%)}}
+/* The cursor of the agent, in #dock: the mark on the target, the balloon and the arrow. Only the balloon takes the pointer. guide.js gives the places. */
+.guide{position:fixed; inset:0; overflow:hidden; pointer-events:none} .guide>*{position:absolute; left:0; top:0}
+[data-view=points] .agent-open:not(:focus-visible){opacity:0; pointer-events:none}
+.guide-mark{width:0; height:0; opacity:0; transition:opacity .2s} .marks .guide-mark{opacity:1} .guide-mark svg{position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible}
+.guide-mark path{fill:none; stroke:var(--agent-line); stroke-width:3; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1} .marks .guide-mark path{stroke-dashoffset:0; transition:stroke-dashoffset .6s ease-in-out}
+.guide-cursor{width:0; height:0} .guide-cursor svg{position:absolute; left:-2px; top:-2px; width:27px; height:27px; overflow:visible; transform-origin:2px 2px; transition:transform .45s var(--ease)} .guide-cursor path{fill:var(--agent); stroke:#fff; stroke-width:1.8; stroke-linejoin:round}
+[data-side=up] .guide-cursor svg{transform:rotate(45deg)} [data-side=down] .guide-cursor svg{transform:rotate(-135deg)}
+.guide-label{position:absolute; left:17px; top:19px; padding:4px 12px; border-radius:99px; background:var(--agent); color:#fff; font-size:.84rem; font-weight:600; white-space:nowrap; box-shadow:var(--lift); transition:opacity .16s} .says .guide-label{opacity:0}
+.guide-tap{position:absolute; left:-22px; top:-22px; width:44px; height:44px; border:3px solid var(--agent-line); border-radius:50%; opacity:0} .marks .guide-tap{animation:guide-tap .6s ease-out 2} @keyframes guide-tap{from{opacity:.9; transform:scale(.2)} to{opacity:0; transform:scale(1.25)}}
+.guide-tell{width:min(370px,calc(100vw - 24px)); pointer-events:auto} #dock .guide-tell .agent-balloon{position:relative; left:0; right:auto; bottom:0; width:auto; transform-origin:50% 100%} .guide-tell .agent-balloon::after{display:none}
+#dock [data-corner=tl] .agent-balloon{border-top-left-radius:5px; transform-origin:0 0} #dock [data-corner=tr] .agent-balloon{border-top-right-radius:5px; transform-origin:100% 0} #dock [data-corner=bl] .agent-balloon{border-bottom-left-radius:5px; transform-origin:0 100%} #dock [data-corner=br] .agent-balloon{border-bottom-right-radius:5px; transform-origin:100% 100%}
+#dock .guide-show{display:none; align-items:center; gap:7px; min-height:36px; margin:10px 8px 0 0; padding:4px 15px; border:0; border-radius:99px; background:var(--agent); color:#fff; font-size:.9rem; font-weight:650} #dock.fresh .guide-show{background:#fff; color:#3a3fae} #dock .far .guide-show{display:inline-flex}
+.guide-show svg{width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round} .up .guide-show svg{transform:rotate(180deg)}
+#dock .agent-show{min-height:36px; margin:12px 0 0; padding:4px 15px; border:0; border-radius:99px; background:#fff; color:#3a3fae; font-size:.9rem; font-weight:650} #dock .agent-show[hidden]{display:none}
 /* The same notes in a part of the page. */
 .agent-rows h3{margin:16px 0 4px; font-size:.86rem; font-weight:650; color:var(--ink-2)} .agent-rows ol{list-style:none; margin:0; padding:0} .agent-rows li{display:grid; grid-template-columns:3.3rem minmax(0,1fr); padding:10px 0; border-top:1px solid var(--line); font-size:.95rem} .agent-rows time{color:var(--muted)}
 .agent-rows p{margin:0; max-width:84ch; text-wrap:pretty; overflow-wrap:anywhere} .agent-rows small{display:block; margin-top:2px; font-size:.84rem; color:var(--muted)} .agent-rows .agent-logo{width:18px; height:18px; margin-right:6px; padding:3px; border-radius:5px; background:#fff; vertical-align:-4px; box-shadow:0 0 0 1px var(--line)}
@@ -944,6 +958,7 @@ body.local *,body.local *::before,body.local *::after{transition:none!important;
 <script src="/profile.js"></script>
 <script src="/predictions.js"></script>
 <script src="/result.js"></script>
+<script src="/guide.js"></script>
 <script src="/agent.js"></script>
 <script>
 'use strict';
@@ -1169,7 +1184,7 @@ function drawHead() {
 const withData = new Map();  // the campaign and the ids of its steps that have a recording
 const FEW = 6;  // recordings in the list before "Show all"
 const VIEWS = {scroll: 'Scroll', groups: 'Groups', small: 'Small groups', cards: 'Cards', row: 'One row', list: 'List'};  // the page starts with the first one
-const route = {key: null, ready: false, every: false, view: Object.keys(VIEWS)[0], past: null, rest: null, width: 0, center: null};  // past, rest: the campaign whose earlier or later phases are all on the page
+const route = {key: null, ready: false, every: false, view: Object.keys(VIEWS)[0], past: null, rest: null, width: 0, center: null, nodes: new Map()};  // past, rest: the campaign whose earlier or later phases are all on the page. nodes: the phases that the view shows now
 try { if (VIEWS[localStorage.getItem('phases')]) route.view = localStorage.getItem('phases'); } catch { /* this browser keeps nothing: the view holds until the page closes */ }
 const linkTo = (campaign, step) => `#replay=${encodeURIComponent(campaign.id)}/${encodeURIComponent(step.id)}`;
 /* The names in the index are for the people who run the campaign: a visitor does not know the slots and the arms. */
@@ -1319,7 +1334,11 @@ function phasesNow(campaign, all) {
   });
 }
 /* The parts of a phase, and its shapes: with everything, narrow, a line of the list, an entry of a group, a card, and only a name. */
-const base = (p, shape, attributes, ...children) => el(p.link ? 'a' : 'div', {class: `phase ${shape}${p.kind}${p.here ? ' open' : ''}`, href: p.link, ...attributes}, ...children);
+function base(p, shape, attributes, ...children) {
+  const node = el(p.link ? 'a' : 'div', {class: `phase ${shape}${p.kind}${p.here ? ' open' : ''}`, href: p.link, ...attributes}, ...children);
+  if (p.id != null) route.nodes.set(p.id, node);  // the phase in the middle of the groups can have two nodes: the larger one comes last
+  return node;
+}
 const trackOf = (p, ...over) => el('span', {class: 'track', 'aria-hidden': 'true'}, barOf(p.tally, p.part), ...over);
 const goOf = p => p.link ? el('span', {class: 'go', 'aria-hidden': 'true'}, icon('play'), el('span', {class: 'time'}, p.go)) : null;
 const farIn = p => farOf(p.steps, p.part);
@@ -1457,6 +1476,7 @@ function drawPhases(campaign, all) {
   for (const name of Object.keys(VIEWS)) box.classList.toggle(`as-${name}`, name === route.view);
   box.classList.toggle('with-speeds', phases.some(p => p.speeds));
   box.style.removeProperty('--slim');
+  route.nodes = new Map();
   box.replaceChildren(...(phases.length ? addResult(campaign, DRAW[route.view](phases, keep, campaign), keep) : []));
   const center = phases.length && route.view === 'scroll' ? `${campaign.id}/${outcome.on() ? 'result' : (phases.find(p => p.watch) ?? phases[currentOf(phases)]).id}` : null;
   const place = center && `${center} ${route.width}`;  // the row stays where a person moved it, until the phase or the width changes
@@ -2212,8 +2232,8 @@ function draw(force) {
   $('mode').classList.toggle('quiet', !clock.replay && ['no_data', 'paused'].includes(data.situation?.key));
   if (!document.body.classList.contains('lost')) { text($('say'), title); drawSub(where, sub); drawModel(named); document.title = `${over ? RESULT : title} | Benchmark Campaign`; }
   text($('when'), engineTitle(t)); $('when').hidden = !$('talk').hidden;
-  rest.draw(force); agent.draw(force);
-  if (same) { drawn.second = second; return; }
+  rest.draw(force);
+  if (same) { drawn.second = second; agent.draw(force); return; }
   const count = step ? step.speed.findLastIndex(p => p[0] <= t) + step.memory.findLastIndex(p => p[0] <= t) : 0;
   const seen = step ? step.records.filter(r => r.t == null || r.t <= t).length : 0;
   const slow = force || drawn.revision !== revision || drawn.count !== count || drawn.seen !== seen || innerWidth !== drawn.width;
@@ -2233,8 +2253,9 @@ function draw(force) {
       for (const c of charts) if (c.svg.clientWidth) drawChart(c, t);
       profile.draw(step, t); predictions.draw(step, t); drawTables(t); drawQuestions(t);
     } else $('test').hidden = $('steps').hidden = true;
-    drawContents(t);
   }
+  agent.draw(force);  // after the parts that a note can point at
+  if (slow) drawContents(t);
   if (clock.replay) {
     $('seek').value = t;
     text($('clock'), `${clockText(parts.before + t - clock.start)} of ${clockText(parts.before + clock.end - clock.start + parts.after)}`);
@@ -2251,7 +2272,7 @@ let before = performance.now();
 function frame(now) {
   const seconds = Math.min(1, (now - before) / 1000);
   before = now;
-  try { clock.tick(seconds); drawTalk(seconds); verdict.draw(seconds); draw(); enter.draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
+  try { clock.tick(seconds); drawTalk(seconds); verdict.draw(seconds); draw(); guide.draw(); enter.draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
 }
 function schedule() {  // without motion, one look in a second is enough
   if (still() && !(clock.replay && clock.playing)) setTimeout(() => requestAnimationFrame(frame), 1000);
@@ -2491,6 +2512,7 @@ async function look() {
 addEventListener('hashchange', go);
 addEventListener('online', () => { if (!clock.replay && failures) connect(wanted); });
 addEventListener('resize', () => draw(true));
+document.addEventListener('scroll', () => { if (still()) guide.draw(); }, {passive: true, capture: true});  // without motion, the next picture comes only after a second
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { listen(); look(); } });
 setInterval(listen, 5000);
 setInterval(count, 500);

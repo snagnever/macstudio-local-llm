@@ -1,6 +1,6 @@
 /* The agent that runs the campaign and its notes: the face in the corner of the screen (#dock) and the list of all the notes (#agent-notes).
    The data is `notes` of reader.py, [{t, agent, text, phase}] with the oldest first. `rig note` writes them. The page knows the agent only by
-   its notes: it never says that the agent does something now.
+   its notes: it never says that the agent does something now. A note with a place (`at`) points there with the cursor of guide.js.
    It uses the small functions of index.html when it draws, so index.html can come after it. All the text goes in as text. innerHTML gets only the
    drawings of this file. */
 'use strict';
@@ -18,12 +18,14 @@ const agent = (() => {
      that the agent works now. */
   const FACE = '<svg viewBox="0 0 64 64" aria-hidden="true"><g class="agent-head"><g stroke-width="4" stroke-linejoin="round"><path class="agent-top" d="M11.5 22.5L28 16.5 52.5 21 38 27.5Z"/><path class="agent-side" d="M38 29L52.5 22.5V40.5L38 48.5Z"/><path class="agent-front" d="M11.5 24.5L37 29V48.5L11.5 43.5Z"/></g><g transform="matrix(1 .18 0 1 0 -2)"><g class="agent-eyes"><rect x="16.6" y="26.5" width="4.4" height="8" rx="2.2"/><rect x="27" y="26.5" width="4.4" height="8" rx="2.2"/></g><path class="agent-mouth" stroke-width="2.7" d="M18 38q5.5 5 11 0"/><circle class="agent-glow" cx="34.4" cy="41.3" r="3"/><circle class="agent-light" cx="34.4" cy="41.3" r="1.5"/></g></g></svg>';
   const CROSS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+  const DOWN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg>';
   const CALL_MS = 1300, WORD_MS = 55;  // three dots, and then the words come in
+  const THERE_MS = 500;  // the dots of a balloon beside the cursor: the face has called before
   const OPEN_MS = 20000, LOOK_MS = 250, LEAVES_MS = 200;  // the balloon closes after this time
   const LIVE_S = 60, RECENT_S = 600;  // the sign "Live", and the age of a note that still opens its balloon
 
-  let view = null, panel = null, face = null, button = null;  // what the dock shows: 'face', 'note' (the balloon) or 'chat' (all the notes)
-  let ages = [], words = [], parts = null;  // the nodes that change. parts: the three parts of the open conversation
+  let view = null, panel = null, face = null, button = null;  // what the dock shows: 'face', 'note' (the balloon), 'points' (the balloon is beside the cursor) or 'chat' (all the notes)
+  let ages = [], words = [], parts = null;  // the nodes that change. parts: the nodes of the open conversation that change
   let seen = null, drawn = null, rows = null, worn = null, unread = 0;  // seen: the campaign and the time of its last note
   let timers = [], over = false;
   const later = (ms, go) => timers.push(setTimeout(go, ms));
@@ -42,7 +44,8 @@ const agent = (() => {
   const recent = () => clock.now() - last().t < RECENT_S;
   const ageNodes = () => { const one = make('span', 'agent-age', ageOf(last().t)); ages = [one]; return [make('span', 'agent-live', 'Live'), one]; };
   const phaseOf = (note, phases) => { const phase = phases.find(p => p.id === note.phase); return phase ? `Phase ${phase.number}: ${phase.name}` : null; };
-  const inUse = () => over || ($('dock').contains(document.activeElement) && document.activeElement.matches(':focus-visible'));
+  const held = (box = $('dock')) => !!box?.contains(document.activeElement);  // the keyboard is in it
+  const inUse = () => over || held(view === 'points' ? $('dock').querySelector('.guide-tell') : $('dock')) && document.activeElement.matches(':focus-visible');
 
   /* These notes, the newest first, below the day of each one. */
   function listOf(these, row) {
@@ -85,21 +88,22 @@ const agent = (() => {
     face.replaceChildren(...[drawing('span', 'agent-face', FACE), logo && make('span', 'agent-chip', logo), count ? make('span', 'agent-unread', fmt(count)) : null].filter(Boolean));
   }
   function show(name, next = null) {
-    const dock = $('dock'), old = panel, held = dock.contains(document.activeElement);
+    const dock = $('dock'), old = panel, was = held();
     if (!face) { face = el('button', {class: 'agent-open', type: 'button'}); face.onclick = () => view === 'chat' ? rest() : chat(); dock.append(face); }
     dock.hidden = false;
     if (next) dock.append(next);
     dock.dataset.view = view = name; panel = next;
     dress();
-    if (held) (name === 'chat' ? button : face).focus({preventScroll: true});  // the button with the focus can go away
+    if (was) (name === 'chat' ? button : face).focus({preventScroll: true});  // the button with the focus can go away
+    if (name !== 'points') guide.drop();
     if (old) { old.inert = true; old.classList.add('goes'); if (still()) old.remove(); else setTimeout(() => old.remove(), LEAVES_MS); }
     tick();
   }
   function rest() { stop(); ages = []; parts = null; show('face'); }
-  function shut() {
+  function shut(go = rest) {
     const one = drawing('button', 'agent-shut', CROSS);
     one.setAttribute('type', 'button'); one.setAttribute('aria-label', 'Close');
-    one.onclick = rest;
+    one.onclick = () => go();
     return one;
   }
   function wordsOf(note) {
@@ -108,34 +112,60 @@ const agent = (() => {
     return make('p', 'agent-words', make('span', 'agent-dots', make('b'), make('b'), make('b')), ...words.flatMap(word => [word, ' ']));
   }
   /* The last note comes in: the dots, and then its words one by one. Its text has its place from the start, so nothing around it moves. */
-  function talk(told = () => {}) {
+  function talk(told = () => {}, dots = CALL_MS) {
     const all = words, {classList} = $('dock');
     if (still()) return told();
     for (const word of all) word.classList.remove('in');
     classList.add('calls');
-    later(CALL_MS, () => { classList.remove('calls'); classList.add('talks'); });
-    all.forEach((word, i) => later(CALL_MS + i * WORD_MS, () => word.classList.add('in')));
-    later(CALL_MS + all.length * WORD_MS + 600, () => { classList.remove('talks'); told(); });
+    later(dots, () => { classList.remove('calls'); classList.add('talks'); });
+    all.forEach((word, i) => later(dots + i * WORD_MS, () => word.classList.add('in')));
+    later(dots + all.length * WORD_MS + 600, () => { classList.remove('talks'); told(); });
   }
-  function note() {
-    stop();
+  /* The balloon of the last note. It closes with go() after some time. */
+  function balloon(go, show = null) {
     const one = last(), more = el('button', {class: 'agent-more', type: 'button'}, `All ${fmt(notes().length)} notes`);
     more.onclick = chat;
-    show('note', make('div', 'agent-balloon', make('header', '', make('b', '', 'AI Agent'), tagOf(one.agent), ...ageNodes()), wordsOf(one), notes().length > 1 ? more : null, shut()));
+    return make('div', 'agent-balloon', make('header', '', make('b', '', 'AI Agent'), tagOf(one.agent), ...ageNodes()), wordsOf(one), show, notes().length > 1 ? more : null, shut(go));
+  }
+  function says(go, dots) {
     let left = OPEN_MS;
-    const wait = () => { if (!inUse()) left -= LOOK_MS; left > 0 ? later(LOOK_MS, wait) : rest(); };  // a note that a person reads stays
-    talk(() => later(LOOK_MS, wait));
+    const wait = () => { if (!inUse()) left -= LOOK_MS; left > 0 ? later(LOOK_MS, wait) : go(); };  // a note that a person reads stays
+    talk(() => later(LOOK_MS, wait), dots);
+  }
+  function note() { stop(); show('note', balloon(rest)); says(rest); }
+
+  /* The cursor leaves the face, goes to the place of the last note, and the balloon comes there. False: the page does not have the place. */
+  const points = () => { const {at} = last(); return !!at && !!guide.find(at); };
+  const corner = () => { const {left, right, top, bottom} = face.getBoundingClientRect(); return [(left + right) / 2, (top + bottom) / 2]; };
+  function point() {
+    if (!points()) return false;
+    const {at, agent: id} = last();
+    stop(); ages = []; parts = null;
+    if (view !== 'points') show('points'); else if (held()) face.focus({preventScroll: true});  // the balloon of before goes away
+    return guide.point(at, {from: corner(), label: make('span', '', nameOf(id)), lost: note, arrives() {
+      const one = el('button', {class: 'guide-show', type: 'button'}, 'Show me'), box = balloon(back, one);
+      one.append(drawing('span', '', DOWN)); one.onclick = () => { box.querySelector('.agent-shut').focus({preventScroll: true}); guide.reveal(); };  // this button goes away
+      says(back, THERE_MS);
+      return box;
+    }});
+  }
+  /* The balloon closes and the cursor goes back to the face. Then the face has go(). */
+  function back(go = rest) {
+    stop(); ages = [];
+    if (held()) face.focus({preventScroll: true});
+    guide.leave(corner(), go);
   }
   /* All the notes: the last one in large letters, and the older ones in balloons. */
   function fill() {
     const one = last(), many = writers().length > 1, phase = phaseOf(one, phasesOf(store.data.campaign));
     parts.head.replaceChildren(...[make('h2', '', 'AI Agent', tagOf(one.agent)), make('p', '', ...ageNodes())]);
-    parts.top.replaceChildren(...[wordsOf(one), phase && make('small', '', phase)].filter(Boolean));
+    parts.top.replaceChildren(...[wordsOf(one), phase && make('small', '', phase), parts.show].filter(Boolean));
     parts.old.replaceChildren(...listOf(notes().slice(0, -1), older => make('div', '', make('p', 'agent-say', older.text), many ? tagOf(older.agent) : null)));
   }
   function chat() {
     stop(); unread = 0;
-    parts = {head: make('div'), top: make('div', 'agent-top-note'), old: make('div', 'agent-old')};
+    parts = {head: make('div'), top: make('div', 'agent-top-note'), old: make('div', 'agent-old'), show: el('button', {class: 'agent-show', type: 'button'}, 'Show on the page')};
+    parts.show.onclick = point;
     fill();
     const shade = make('div', 'agent-shade');  // behind the sheet of a phone
     shade.onclick = rest;
@@ -146,15 +176,21 @@ const agent = (() => {
   function comes() {
     const {agent: id, text: said} = last();
     text($('heard'), `Note from ${whoOf(id)}: ${said}`);
-    if (view !== 'chat') return note();
+    if (view === 'points') return points() ? point() : back(note);  // from place to place
+    if (view !== 'chat') {
+      if (!points() || still()) return point() || note();
+      rest(); $('dock').classList.add('calls');
+      return later(CALL_MS, () => point() || note());
+    }
     stop(); dress(); talk();  // drawList() has put it in the conversation
   }
 
   function tick() {
     for (const one of ages) text(one, ageOf(last().t));
+    if (parts) parts.show.hidden = !points();
     $('dock').classList.toggle('fresh', clock.now() - last().t < LIVE_S);
   }
-  function hide() { stop(); panel?.remove(); $('dock').hidden = true; view = panel = parts = null; }
+  function hide() { stop(); guide.drop(); panel?.remove(); $('dock').hidden = true; view = panel = parts = null; }
   function draw(force) {
     const {campaign} = store.data, second = Math.floor(clock.now());
     if (!force && drawn?.revision === store.revision && drawn.second === second) return;
@@ -168,12 +204,12 @@ const agent = (() => {
       if (view !== 'chat') unread += notes().filter(n => n.t > before).length;
       if (recent()) return comes();
     }
-    if (!view || (!same && view === 'note')) return rest();
+    if (!view || (!same && ['note', 'points'].includes(view))) return rest();
     dress(); tick();
   }
   /* Another campaign or a recording comes: nothing of this one stays. */
   function reset() { hide(); seen = drawn = rows = null; unread = 0; $('agent-notes').hidden = true; text($('heard'), ''); }
-  function close() { if (view === 'note' || view === 'chat') rest(); }
+  function close() { if (view === 'points') back(); else if (view === 'note' || view === 'chat') rest(); }
   function listen() {
     $('dock').onpointerenter = e => { if (e.pointerType === 'mouse') over = true; };
     $('dock').onpointerleave = () => { over = false; };
