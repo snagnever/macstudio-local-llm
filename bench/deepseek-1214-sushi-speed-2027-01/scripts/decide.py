@@ -2,7 +2,8 @@
 """The rules of plan.md. Python 3.9 (the rig's) and no dependency.
 
 usage: decide.py <smoke|settings|code>    writes results/decision-<stage>.json and prints it
-Exit 0 the stage has its result, 1 the smoke failed, 66 a result is missing or not valid.
+Exit 0 the stage has its result, 1 the smoke failed, 66 a result is missing or not valid. An arm with such a result is in "incomplete"
+and does not pass; the other arms keep their result. Without the base there is no result at all.
 """
 from __future__ import annotations
 
@@ -97,19 +98,30 @@ def turn(base: list[dict], cand: list[dict], points: bool) -> dict:
 
 def stage(name: str, results: Path = RESULTS) -> dict:
     base, tests = STAGES[name]
-    found: dict = {"arms": {}, "memory": []}
+    found: dict = {"arms": {}, "memory": [], "incomplete": {}}
     for test, (starts, arms) in tests.items():
         get = written if test == "write" else waits
-        sides = {arm: [get(results, f"{arm}-{test}-{n}") for n in range(1, starts + 1)] for arm in (base, *arms)}
-        broken = {arm: [p for n in range(1, starts + 1) for p in memory(results, f"{arm}-{test}-{n}")] for arm in sides}
-        for arm in arms:
+        sides, broken = {}, {}
+        for arm in (base, *arms):
+            try:
+                names = [f"{arm}-{test}-{n}" for n in range(1, starts + 1)]
+                side, problems = [get(results, name) for name in names], [p for name in names for p in memory(results, name)]
+            except Missing as missing:
+                if arm == base:
+                    raise
+                found["incomplete"].setdefault(arm, []).append(str(missing))
+                continue
+            sides[arm], broken[arm] = side, problems
+        for arm in sides.keys() - {base}:
             result = write(sides[base], sides[arm]) if test == "write" else turn(sides[base], sides[arm], arm.startswith("cp"))
             found["arms"].setdefault(arm, {})[test] = result
             if broken[arm]:
                 result["passes"] = False
         found["memory"] += [p for problems in broken.values() for p in problems]
     # A memory problem in one test takes the arm out of both.
-    out = {p.split("-")[0] for p in found["memory"]}
+    out = {p.split("-")[0] for p in found["memory"]} | found["incomplete"].keys()
+    order = [arm for _, arms in tests.values() for arm in arms]
+    found["arms"] = {arm: found["arms"][arm] for arm in dict.fromkeys(order) if arm in found["arms"]}
     passed = [arm for arm, by_test in found["arms"].items() if arm not in out and any(r["passes"] for r in by_test.values())]
     if {"cp16", "cp8"} <= set(passed):  # one distance only: the one with the shorter wait
         wait = {arm: found["arms"][arm]["turn"]["append"]["ratio"] for arm in ("cp16", "cp8")}
@@ -142,7 +154,7 @@ def main(argv: list[str]) -> int:
     text = json.dumps(result, indent=2)
     (RESULTS / f"decision-{argv[0]}.json").write_text(text + "\n", encoding="utf-8")
     print(text)
-    return STOP if result.get("failed") else GO
+    return STOP if result.get("failed") else MISSING if result.get("incomplete") else GO
 
 
 if __name__ == "__main__":

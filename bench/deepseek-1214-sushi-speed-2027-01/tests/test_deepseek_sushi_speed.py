@@ -69,8 +69,15 @@ def test_code_stage(tmp_path):
     assert decide.stage("code", tmp_path)["passed"] == ["block", "ahead"]
 
 
-def test_a_missing_start_gives_no_verdict(tmp_path):
-    writing(tmp_path, "base", 1.0)
+def test_an_arm_with_a_missing_start_is_incomplete_and_the_others_keep_their_result(tmp_path):
+    settings(tmp_path, index=1.04, mem_tool=3.6)
+    (tmp_path / "mem100-turn-2.jsonl").unlink()
+    result = decide.stage("settings", tmp_path)
+    assert list(result["incomplete"]) == ["mem100"] and result["passed"] == ["index", "cp8"]
+
+
+def test_no_verdict_without_the_base(tmp_path):
+    writing(tmp_path, "index", 1.0)
     with pytest.raises(decide.Missing):
         decide.stage("settings", tmp_path)
 

@@ -93,7 +93,20 @@ Sushi lê o prompt inteiro de novo em cada uma (41 s no registro).
 - A qualidade não é medida. `rows`, `mem100` e `draft8` podem mudar o texto. `mem100` guarda mais experts e, com o viés, muda as escolhas.
 - As filas 5 a 7 da campanha de origem ficam com a configuração atual, com qualquer resultado.
 - O turno tem 1.081 tokens novos. No uso com agentes, a mediana foi de 188, e o ganho lá não é medido.
-- Não medidos: pedidos paralelos, 256K, imagens.
+- Não medidos: pedidos paralelos, 256K, imagens. A escrita roda só a 32K, e não também a 128K como no padrão, por causa do teto de 10 h.
+- `index` e `rows`: o smoke mostra que o servidor responde, não que a variável teve efeito. Sem um sinal nos logs, "igual à referência" não prova que
+  o kernel não ajuda.
+- `ahead`: o teste do Sushi que compara os textos com e sem leitura antecipada precisa de um modelo pequeno que não vem no repositório dele, e não rodou.
+  O patch muda só quais experts estão na memória. As chaves do prompt verificam a resposta em cada start.
+
+## The two patches
+
+[patches/sushi-2.0.0-speed.patch](patches/sushi-2.0.0-speed.patch), sobre o commit `c9c2d70d` (v2.0.0). Para compilar: `git apply`, depois `./compile.sh`.
+
+| Braço | Variável | O que muda |
+|---|---|---|
+| `block` | `SUSHI_DSV41_BLOCK_VERIFY=1` | Verifica o draft sorteado como um bloco ([arXiv 2403.10444](https://arxiv.org/abs/2403.10444), algoritmo 2). A distribuição do texto continua igual à do modelo. A exceção já existe no Sushi, nos dois métodos: o número de tokens verificados pode depender de tokens posteriores do draft |
+| `ahead` | `SUSHI_DSV41_WIDE_PREFETCH=1` | Em trechos de 17 a 2048 tokens do prompt, usa a entrada de uma camada para prever os experts da próxima. Lê do SSD até 192 MiB deles enquanto a GPU calcula |
 
 ## Approvals
 
