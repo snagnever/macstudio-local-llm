@@ -135,7 +135,7 @@ def plan(arm, test):
     return done.stdout
 
 
-@pytest.mark.parametrize("test", ["smoke", "speed-131072-1", "tool-eval-2", "tool-loop", "lcb-first5", "lcb-25", "lcb-100"])
+@pytest.mark.parametrize("test", ["smoke", "speed-131072-1", "tool-eval-2", "tool-loop", "lcb-first5", "lcb-25", "lcb-100", "tbench-5"])
 def test_the_arms_differ_only_in_the_bias(test):
     exact, bias = plan("exact", test), plan("bias", test)
     assert json.loads(exact) and "0.35" not in exact
@@ -149,6 +149,6 @@ def test_usage(args):
 
 def test_each_line_of_the_queues_is_a_command():
     lines = [line.split(" ", 2)[2] for path in SCRIPTS.glob("queue-*.txt") for line in path.read_text().splitlines() if not line.startswith("#")]
-    assert len(lines) == 20
+    assert len(lines) == 21
     for line in lines:
         plan(*line.split()[2:])

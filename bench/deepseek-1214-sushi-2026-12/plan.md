@@ -142,6 +142,7 @@ O usuário aprovou o cartão de desenho e a execução com estas palavras: "Apro
 | 4 | os 5 primeiros problemas de `lcb-hard-extra-25` | `queue-4-first5-<braço>.txt` | etapas 4 e 5: 9 a 26 h |
 | 5 | os outros 20 problemas | `queue-5-rest-<braço>.txt` | |
 | 6 | `lcb-hard-100`, acrescentado em 2027-01-01 ([mudança](#mudança-depois-da-aprovação)) | `queue-6-lcb100-bias.txt` | 12 a 21 h |
+| 7 | 5 tarefas do Terminal-Bench 2.1, acrescentadas em 2027-01-02 | `queue-7-tbench5-bias.txt` | até 3 h |
 
 Depois de cada fila, `python3 scripts/decide.py <smoke\|speed\|tools\|first5\|final> --write` aplica a regra. Saída 0 segue, 1 para, 3 pede a rodada 2 de tool calls (`queue-3b-tools-<braço>.txt`).
 
@@ -173,6 +174,22 @@ Os limites de velocidade são uma escolha para uso sob demanda. Eles não vêm d
 - **Leitura:** acertos de 100 contra os registros do driver (88 e 92), do NemoChonk-Nano (96) e do Qwen4 (67), com o teste de McNemar exato de
   `tools/bench/stats.py answers`. A comparação principal é com a rodada 1 do driver, e a rodada 2 fica ao lado. Não há limite novo: o usuário decide o papel do modelo.
 - **Tempo:** os três modelos do registro escreveram de 2,4 a 4,1 milhões de tokens nos 100 problemas. A 55 tok/s, isso dá de 12 a 21 h. O rig fica sem o driver por mais tempo que as 33 h do desenho.
+
+**2027-01-02, durante as 5 primeiras questões:** o usuário escolheu 5 tarefas do Terminal-Bench 2.1, antes de decidir sobre as 89.
+
+- Elas rodam depois do `lcb-hard-100`. São as 5 do smoke de [qwen4-kvark-tbench](../qwen4-kvark-tbench-2026-12/plan.md): `vulnerable-secret`, `db-wal-recovery`,
+  `git-leak-recovery`, `fix-git` e `log-summary-date-ranges`. O protocolo é o mesmo, com o effort e o sampling deste modelo.
+- **Onde:** o Harbor e os contêineres rodam no MacBook (`scripts/tbench-client.sh`), por um túnel SSH. O rig tem só cerca de 9 GB livres com este modelo.
+- **Diferença do registro do Qwen4:** o MacBook tem o Harbor 0.24.0, e o registro é do 0.8.0. Os contêineres também rodam em outro Mac. Por isso, os minutos
+  e os acertos ficam ao lado dos do Qwen4 só como referência.
+- **Se o MacBook não estiver pronto** quando o `lcb-hard-100` terminar, as 5 tarefas não rodam, e o rig é devolvido. Elas ficam como item aberto.
+- **Leitura:** quantas tarefas terminam, as que param por tempo e os minutos por tarefa. Cinco tarefas não dão um veredito de qualidade. O usuário decide sobre as 89.
+
+**2027-01-02, durante as 5 primeiras questões:** o usuário pôs uma campanha de velocidade do DeepSeek no Sushi entre as etapas 4 e 5 ("Velocidade antes").
+
+- Ela é outra campanha, com desenho, worktree e aprovação próprios. As etapas 5, 6 e 7 rodam depois, com a mesma configuração e as mesmas regras.
+- O hold passa para ela só quando o desenho estiver aprovado e a sessão dela estiver pronta. Se a regra da etapa 4 falhar, esta campanha ainda para e pergunta.
+- O Docker fica com o limite de 26 GiB até o fim da etapa 7, para que as medidas de memória se comparem.
 
 ## Execução
 

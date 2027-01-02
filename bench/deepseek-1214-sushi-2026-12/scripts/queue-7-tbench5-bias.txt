@@ -1,0 +1,4 @@
+# The user approved these 5 tasks on 2027-01-02. They run after queue 6. Harbor and its containers run on the MacBook (tbench-client.sh).
+#: tbench5 | Terminal-Bench 2.1, 5 short tasks
+#: tbench5 bias | DeepSeek, cache bias 0.35
+tbench5 bias bash scripts/run-arm.sh bias tbench-5

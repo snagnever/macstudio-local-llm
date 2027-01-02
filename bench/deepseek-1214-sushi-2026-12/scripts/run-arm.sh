@@ -10,10 +10,11 @@
 #   lcb-first5         the first block of lcb-hard-extra-25
 #   lcb-25             the whole list. It goes on in the folder of lcb-first5, so it asks only the other 20
 #   lcb-100            the standard list lcb-hard-100, in a folder of its own
+#   tbench-5           keep the server for 5 tasks of Terminal-Bench 2.1, until tbench-client.sh on the MacBook sends the records
 # The settings and the source of each one are in plan.md. Text only, one request at a time, port 8591 on 127.0.0.1.
 # bash 3.2 (the rig's).
 set -euo pipefail
-usage() { sed -n '3,12p' "$0" >&2; exit 64; }
+usage() { sed -n '3,13p' "$0" >&2; exit 64; }
 [[ $# -ge 2 ]] || usage
 CAMPAIGN="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO="$(cd "$CAMPAIGN/../.." && pwd)"
@@ -63,6 +64,7 @@ case "$TEST" in
   lcb-first5) MORE=(--live-text); RUN="$(lcb lcb-hard-extra-25 lcb-answers '--only 1,2,3,4,5')" ;;
   lcb-25)     MORE=(--live-text); RUN="$(lcb lcb-hard-extra-25 lcb-answers)" ;;
   lcb-100)    MORE=(--live-text); RUN="$(lcb lcb-hard-100 lcb100-answers)" ;;
+  tbench-5) RUN='F="$LOGS/$NAME-client.jsonl"; rm -f "$F"; for i in $(seq 360); do [ -s "$F" ] && exec cp "$F" "$OUT"; sleep 30; done; exit 75' ;;
   *) usage ;;
 esac
 export RUNNER="$REPO/tools/local-llm-bench-m4-32gb/scripts/bench2.py"
