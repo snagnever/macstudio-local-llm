@@ -63,6 +63,9 @@ As etapas 1 e 2 custam 1 hora de rig e não mudam o Sushi. Só a etapa 2 pode en
   das projeções (`double`). Os dois métodos conferem um ao outro. Filas `queue-6-profile.txt` e 7: a 7 nasce do resultado da 6, que dá o nome do kernel.
 - **Binário, mudado antes do run:** os três starts usam o nosso build com os símbolos e os patches desligados, e não o Sushi oficial. O log dá só o endereço de cada
   chamada, e sem os símbolos o endereço não diz qual projeção a fez.
+- **Fila 7, fixada em 2027-01-02 depois da fila 6 e antes do run** (`queue-7-double.txt`): duas leituras, e não uma. A primeira repete `gemm_simdmat_64`, que o perfil mede
+  em 11,0 s (projeções da atenção e do Engram). A segunda repete `gemm_simdmat_32`, que ele mede em 2,7 s (expert compartilhado). Os métodos concordam se a leitura
+  cresce perto desses valores, contra a média de `plain` 1, 2 e 3. A diferença entre os `plain` é o ruído.
 - **Sem limite para parar.** O resultado troca os tempos calculados por medidos e define a ordem das hipóteses: a de maior ganho por menos mudança vem primeiro.
 
 ### Etapa 2: o Neural Engine dá conta, ao lado da GPU

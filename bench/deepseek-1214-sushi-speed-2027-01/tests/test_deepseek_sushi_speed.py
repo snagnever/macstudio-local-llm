@@ -183,6 +183,26 @@ def test_the_reads_beside_the_neural_engine_are_the_same_reads():
     assert subprocess.run(["bash", str(SCRIPTS / "ane.sh")], capture_output=True, env={**os.environ, "HOME": "/nonexistent"}).returncode != 0
 
 
+profile_spec = importlib.util.spec_from_file_location("deepseek_speed_profile", SCRIPTS / "ane_profile.py")
+profile = importlib.util.module_from_spec(profile_spec)
+profile_spec.loader.exec_module(profile)
+
+
+def test_the_profile_takes_the_last_request_and_the_place_of_each_call():
+    macro = "dsv41.dsv41_macro.runWithAhead (in sushi) (dsv41_macro.zig:%d)"
+    names = {"0x1": "dsv41.dsv41_mla.qProj (in sushi) (dsv41_mla.zig:1994)", "0x2": macro % 1009, "0x3": "rate_groups.moePrefillSharedFusedFromWith (in sushi)",
+             "0x4": macro % 1192, "0x5": macro % 1417, "0x6": "other"}
+    rows = [("a_gemm_simdmat_64__x|i1=1280,i2=32768,", "0x1 0x2", 300), ("a_gemm_simdmat_32__x|i1=5120,", "0x3 0x4", 200),
+            ("a_gemm_simdmat_tm_32__x|i1=5120,", "0x3 0x4", 500), ("b", "0x1 0x5", 70), ("c", "0x6", 9)]
+    def block(extra):
+        return "\n".join(f"[engine-prof] {k}: 2.0 dispatches, {ms + extra:.3f} ms total, 1 us each; at {at}" for k, at, ms in rows)
+    first = "[engine-prof] a_gemm_simdmat_64__x|i1=1280,i2=32768,: 1.0 dispatches, 100.000 ms total, 1 us each; at 0x1 0x2"
+    text = f"{first}\n[dsv41-macro] final N=32768 K=8 layers=0..20+20 total=1100.0ms (attn=1ms)\n{block(0)}"
+    found = profile.summary(text, names)
+    assert found["whole read, ms"] == pytest.approx({"attention": 200, "experts": 700, "last tokens": 70, "outside": 9})
+    assert found["projections"] == pytest.approx({"wq_a": 0, "wq_b": 0.1, "wo_a": 0, "wo_b": 0, "shared": 0.1})
+
+
 GPU = {"attention": 11.0, "experts": 12.0, "projections": {"wq_a": 0.5, "wq_b": 2.0, "wo_a": 1.5, "wo_b": 2.0, "shared": 2.0}}
 
 
@@ -210,7 +230,7 @@ def test_usage(args):
 
 def test_the_queues_have_the_starts_that_the_rules_read():
     lines = [line.split() for path in SCRIPTS.glob("queue-*.txt") for line in path.read_text().splitlines() if " scripts/run-arm.sh " in line]
-    have = {f"{arm}-{test}-{n}" for _, _, _, _, arm, test, n in lines}
+    have = {f"{arm}-{test}-{n}" for *_, arm, test, n in lines}
     want = {f"{arm}-{test}-{n + (decide.FIRST_BASE.get(stage, 1) - 1 if arm == base else 0)}"
             for stage, (base, tests) in decide.STAGES.items() for test, (starts, arms) in tests.items()
             for arm in (base, *arms) if arm not in LEFT_AFTER_SMOKE for n in range(1, starts + 1)} | {f"{arm}-smoke-1" for arm in decide.SMOKE}
