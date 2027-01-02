@@ -1,21 +1,21 @@
 id: deepseek-1214-sushi-2026-12
 short_title: DeepSeek-V4.1-Flash-1214 on Sushi
 title: DeepSeek-V4.1-Flash-1214 on Sushi with experts streamed from the SSD
-status: proposed
+status: running
 track: model-eval
 topics:
 - new-model
 - engine
 - memory
 created: '2026-12-26'
-started: null
+started: '2027-01-01'
 finished: null
 plain_question: Can this Mac run a model that is larger than its memory, at a useful speed?
 about: DeepSeek-V4.1-Flash-1214 does not fit in 128 GB of memory. The program Sushi keeps a part of it in memory and reads the rest from the disk. The test measures the speed, then the right answers on hard coding problems.
 question: Does DeepSeek-V4.1-Flash-1214 on Sushi run on the rig at a speed that is useful on demand, without swap or loops, and does it come near NemoChonk-Nano and the Flash-Next driver (Swift 1.5) in very hard code?
 verdict: ''
 waiting_for: []
-next_step: Install Sushi 2.0.0, download the 1.75bpw pack and run the smoke test.
+next_step: null
 models: [deepseek-v4.1-flash-1214, nemochonk-nano-95b-a7b, swift-1.5-flash-next, qwen4-35b-a3b]
 runtimes: [sushi-2.0.0]
 compares: [deepseek-1214 on sushi-2.0.0, nemochonk-original on splash-1.9.3, flashnext-concise on splash-1.9.2, qwen4-original on splash-1.9.2]
