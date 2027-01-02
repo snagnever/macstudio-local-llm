@@ -1,4 +1,4 @@
-> Current status: see [campaign.yaml](campaign.yaml).
+> Current status: see [campaign.yaml](campaign.yaml). A second plan, for the Neural Engine, is in [plan-ane.md](plan-ane.md).
 
 # DeepSeek-V4.1-Flash-1214 no Sushi 2.0.0: seis mudanças para responder mais rápido — runbook (2027-01-02)
 

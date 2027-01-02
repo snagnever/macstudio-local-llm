@@ -1,0 +1,187 @@
+> Current status: see the part "plan-ane.md" in [campaign.yaml](campaign.yaml). The main plan is [plan.md](plan.md).
+
+# DeepSeek-V4.1-Flash-1214 no Sushi 2.0.0: ler o prompt com a GPU e o Neural Engine — runbook (2027-01-02)
+
+**Pergunta:** o Neural Engine do M4 Max reduz em pelo menos 10% o tempo de leitura de um prompt longo do DeepSeek-V4.1-Flash-1214?
+
+**Origem:** pedido do usuário de 2027-01-02: "Crie um plano para testarmos nessa campanha as hipóteses de implementação, bem como uma margem para adicionar
+variações". **Nenhuma etapa roda antes do sim do usuário a este desenho.**
+
+**A ideia:** a GPU calcula os experts de um bloco do prompt enquanto o Neural Engine calcula, de outro bloco, as projeções da atenção e o expert
+compartilhado. Essas contas têm pesos fixos, e o Neural Engine exige pesos fixos.
+
+## O que já se sabe
+
+| Fato | Valor | Origem |
+|---|---|---|
+| Leitura de 126 mil tokens | 186 s | `base-turn-1` e `base-turn-2` desta campanha |
+| 16.384 tokens, 20 camadas | 23,7 s: atenção 11,3 s, experts 12,3 s | log do Sushi, média de 10 trechos |
+| Mesma ideia no mesmo chip | 663 para 1.156 tok/s a 32K, NemoChonk-Nano. Só a parte intercalada deu +35% | [oMLX 7324](https://github.com/jundot/omlx/pull/7324), aberto, medido pelo autor |
+| Conta dividida no mesmo chip | 1,77x a 14K, Qwen3.8-27B | [Splash 260](https://github.com/incoai/splash/pull/260), medido por um usuário |
+| Estudo do Sushi | rejeitou o Neural Engine no M5 Max | `docs/ane_research.md`. A GPU do M5 Max tem unidades de matriz, e a do M4 Max não tem |
+
+**O que ninguém mostrou:** o ganho no DeepSeek, ou com experts lidos do SSD.
+
+**Estimativa do tempo de cada conta,** por 16.384 tokens. É um cálculo, não uma medida: usa as dimensões do modelo e supõe 13,2 trilhões de operações por
+segundo na GPU, que é a velocidade dos experts. A etapa 1 troca estes números por medidas.
+
+| Conta | Dimensões | Tempo |
+|---|---|---|
+| Projeção de entrada da atenção (`wq_a`, `wq_b`) | 5.120 → 1.280 → 32.768 | 2,4 s |
+| Projeção de saída da atenção (`wo_a`, `wo_b`) | 32.768 → 8.192 em 8 grupos, depois → 5.120 | 3,7 s |
+| Expert compartilhado | 5.120 → 2.304 → 5.120 | 1,8 s |
+| **Total que pode sair da GPU** | | **7,9 s de 23,7 s (33%)** |
+
+## Hipóteses
+
+"Teto" é a razão calculada do tempo de leitura, com sobreposição perfeita e o Neural Engine entre 6 e 16 trilhões de operações por segundo.
+
+| Nº | Nome (código) | O que vai para o Neural Engine | Teto | O que muda no Sushi |
+|---|---|---|---|---|
+| 1 | Expert compartilhado (`ane-shared`) | o expert compartilhado, enquanto a GPU calcula os outros experts do mesmo bloco | 0,93x | `stqRoutedEarly` sem o expert compartilhado, e uma soma no fim. A ordem não muda |
+| 2 | Mais a entrada da atenção (`ane-input`) | a hipótese 1, e a projeção de entrada do bloco `k` na camada seguinte, enquanto a GPU calcula os experts do bloco `k+1` | 0,82x | os experts rodam bloco a bloco, e a atenção recebe a projeção pronta |
+| 3 | Mais a saída da atenção (`ane-all`) | a hipótese 2, e a projeção de saída do bloco `k`, enquanto a GPU calcula a atenção do bloco `k+1` | 0,67x a 0,74x | o roteador do bloco `k` espera o resultado |
+| 4 | Conta dividida (`ane-split`) | uma parte das colunas de `wq_b`, `wo_b` e do expert compartilhado. A GPU calcula o resto ao mesmo tempo | 0,86x a 0,92x | nenhuma mudança de ordem. É a alternativa se a 2 ou a 3 falhar |
+
+- As hipóteses 1 a 3 somam. Nenhuma das primeiras chega sozinha ao ganho de 10% com folga.
+- **Por que o Sushi serve para isso:** `dsv41_macro.zig` lê 16.384 tokens por vez, em 4 blocos de 4.096, uma camada por vez.
+- **Fica na GPU:** os 384 experts roteados, a atenção, o índice, o roteador e as hyper-connections. O Sushi exige precisão de 32 bits nos quatro últimos.
+- **Fora do plano:** a escrita. O rascunho ocupa 4,4 ms de uma rodada de 45 ms, e cada chamada ao Neural Engine custa cerca de
+  [0,095 ms](https://arxiv.org/pdf/2603.06728).
+
+## Etapas e regras (fixadas antes do run)
+
+Cada etapa pode parar o plano. As etapas 1 e 2 custam 1 hora de rig e não mudam o Sushi.
+
+### Etapa 1: quanto tempo as projeções ocupam
+
+- **Teste:** leitura fria de 32K com o Sushi oficial. Um start normal, um com `SUSHI_ENGINE_KERNEL_PROF=all` e um com `SUSHI_ENGINE_KERNEL_DOUBLE` no kernel
+  das projeções. Os dois métodos conferem um ao outro.
+- **Passa se:** as projeções e o expert compartilhado ocupam pelo menos **20%** do tempo de leitura, nos dois métodos.
+- **Se não passa:** o plano termina.
+
+### Etapa 2: o Neural Engine dá conta, ao lado da GPU
+
+- **Programa:** um teste separado do Sushi, com o cliente do Neural Engine do Splash 1.9.3 (`runtime/ane/`, licença Apache 2.0). Ele é escrito e compilado no
+  MacBook.
+- **Mede:** cada conta da tabela, com 1.024, 2.048 e 4.096 tokens, em INT8 e FP16. Primeiro sozinha, depois com o Sushi lendo um prompt de 32K na GPU.
+- **Pontos de atenção:**
+  - `wq_b` tem 32.768 saídas, e alguns compiladores aceitam até 16.384. O teste usa duas metades.
+  - A entrada e a saída da atenção movem cerca de 45 GB por 16.384 tokens. A banda de dados do Neural Engine no M4 Max não tem medida publicada: há
+    [24 GB/s no M5 Pro e 10 GB/s no M4](https://arxiv.org/pdf/2611.19101).
+- **Passa se as duas condições valem:**
+  - o tempo calculado com estas medidas é ≤ **0,85x** para a hipótese 3 ou para a 4;
+  - o erro relativo de cada conta é ≤ **1%**, com pesos reais de 3 camadas, contra o cálculo em 32 bits.
+- **Cálculo:** maior valor entre o tempo que fica na GPU, com a lentidão medida, e o tempo do Neural Engine. Soma a espera de cada entrega.
+- **Se não passa:** o plano termina, e nenhum código entra no Sushi.
+
+### Etapa 3: as hipóteses no Sushi
+
+- **Binário:** um só, com uma variável de ambiente por hipótese. A referência é o mesmo binário com tudo desligado (`ane-off`).
+- **Antes do rig:** os testes do Sushi no MacBook, sem falha nova, e um teste novo que compara cada conta com a da GPU.
+- **Teste:** smoke de 32K, depois `cache_probe.py` a 128K, com 2 starts da hipótese e 2 da referência, alternados.
+- **Memória igual nos dois lados:** os pesos do Neural Engine ocupam cerca de 3,2 GB em INT8 (cálculo). A hipótese roda com 93 GiB de orçamento, e a referência
+  com 96 GiB.
+
+| Resultado da hipótese | Próximo passo |
+|---|---|
+| ganho ≥ metade do ganho calculado na etapa 2 | a próxima hipótese soma sobre ela |
+| ganho menor | uma variação da reserva, para achar a causa. Depois, a hipótese 4 |
+| `tool_turn` > 1,03x, swap Δ > 0,5 GB, wired > 118 GB ou erro do Neural Engine | a hipótese sai |
+
+### Etapa 4: confirmação da melhor
+
+Starts novos, porque escolher a melhor entre várias aumenta o resultado dela por acaso.
+
+| Medida | Teste | Limite |
+|---|---|---|
+| **Leitura fria a 128K** | `cache_probe.py`, 3 starts de cada lado | **≤ 0,90x**, com o intervalo de 95% abaixo de 1 |
+| Turno de agente | o mesmo | `tool_turn` ≤ 1,03x |
+| Escrita a 32K | `decode_probe.py`, 2 starts de cada lado | ≥ 0,98x |
+| Memória | todos os starts | swap Δ ≤ 0,5 GB e wired ≤ 118 GB |
+| Probabilidades do próximo token | 60 textos de 8 mil tokens, viés do cache desligado | divergência KL média ≤ 0,0066 |
+| Tool calls | tool-eval-bench, seed 42, contra o [registro do mesmo pack](https://github.com/snagnever/macstudio-local-llm/tree/bench/deepseek-1214-sushi-2026-12/bench/deepseek-1214-sushi-2026-12) | a [regra do padrão](../../docs/standard-benchmarks.md#tool-eval-bench-the-standard-test-of-tool-calls) |
+
+- **Por que 0,0066:** é 5% da divergência que a quantização já causa neste pack, 0,1311 no card. O viés fica desligado para que a diferença venha só do
+  Neural Engine. Uma terceira execução, na GPU com blocos de outro tamanho, mostra o ruído.
+- **Por que não HumanEval:** os prompts dele são curtos, e o Neural Engine só trabalha em prompts com pelo menos 512 a 2.048 tokens novos. O teste não veria
+  a mudança.
+- **Ruído:** a leitura fria variou cerca de 1% entre dois starts iguais nesta campanha.
+- **Se passa:** o resultado vai para o usuário. Nenhum driver muda.
+
+## Reserva para variações
+
+**3 horas de rig e no máximo 5 variações,** com cerca de 35 minutos cada uma. A reserva não usada volta para o rig.
+
+| Nº | Variação | Valores | Quando vale a pena |
+|---|---|---|---|
+| V1 | Precisão dos pesos | INT8, FP16 | erro alto, ou INT8 sem ganho de velocidade |
+| V2 | Tokens por entrega | 1.024, 2.048, 4.096 | o Neural Engine espera a GPU, ou passa dos 32 MB da memória interna |
+| V3 | Parte do Neural Engine na conta dividida | 0,35, 0,50, 0,60 | um dos dois lados espera o outro |
+| V4 | Conjunto de contas | tirar a que tem mais dados por operação (`wo_a`) | a banda de dados limita |
+| V5 | Trecho lido por vez (`SUSHI_DSV41_MACRO_MAX`) | 8.192, 32.768 | poucos blocos para intercalar, ou memória curta |
+| V6 | Memória dos pesos | todas as camadas, ou uma camada convertida por vez | swap, ou menos experts em memória |
+| V7 | Retomada a cada 16.384 tokens (`cp16`) junto | ligada | sempre, se sobrar tempo: é a mudança que já passou |
+| V8 | Serviço de embeddings ativo | indexação durante a leitura | sempre, se sobrar tempo: ele usa o mesmo Neural Engine |
+
+**Regras da reserva:**
+
+- Uma variação muda uma só coisa, a partir da melhor configuração até ali.
+- A linha dela entra no [registro](#registro-das-variações) antes do run, com o motivo e o resultado previsto.
+- Os limites não mudam. Uma variação escolhida passa pela etapa 4 com starts novos.
+- Uma variação da lista não precisa de outra aprovação. Uma ideia fora da lista precisa do sim do usuário e usa as mesmas 3 horas.
+- O resumo diz quantas comparações foram feitas.
+
+### Registro das variações
+
+| Nº | O que muda | Motivo | Previsto | Medido | Decisão |
+|---|---|---|---|---|---|
+
+## Tempo
+
+| Etapa | Rig | Base da conta |
+|---|---|---|
+| 1 | 15 min | 3 starts a 32K, 2,3 min cada um mais a pausa |
+| 2 | 45 min | estimativa |
+| 3 | 2 h 10 | 4 hipóteses, 4 starts de 4,9 min mais 2 min de pausa, e os smokes |
+| 4 | 3 h | 6 starts a 128K, 4 de escrita (8,3 min), tool-eval-bench (43 min), probabilidades (cerca de 45 min, estimativa) |
+| Correção de erros no rig | 1 h | o MacBook não tem memória para o modelo inteiro |
+| Reserva | 3 h | 5 variações |
+| **Teto** | **cerca de 10 h** | em janelas separadas. Sem driver e sem embeddings em cada uma |
+
+**Lugar proposto:** etapas 1 e 2 em uma janela curta depois da fila 4. Etapas 3 e 4 depois da campanha deepseek-1214-sushi-2026-12. O usuário decide a ordem, e a
+sessão daquela campanha confirma cada janela.
+
+## Limites do teste
+
+- O patch é só para este rig. Ele usa uma interface privada da Apple, e uma versão nova do macOS pode quebrá-lo.
+- O ganho aparece em prompts longos. No turno com 1.081 tokens novos, o SSD ocupa cerca de 2,3 s de 4,1 s.
+- Muitos testes do Sushi precisam de modelos pequenos que não vêm no repositório dele. O teste completo do patch só acontece no rig.
+- Não medidos: 256K, imagens, pedidos paralelos, energia e calor em uso longo.
+- A divergência KL usa só as probabilidades que o servidor devolve. O smoke confirma quantas são.
+
+## Configurações
+
+Iguais às de [plan.md](plan.md#recommended-settings): pack STQ 1.75bpw `46af6eb`, Sushi 2.0.0, viés 0,35, effort `high`, temperature 1.0, contexto de 262.144. As
+exceções são o orçamento de memória da etapa 3 e o viés desligado no teste de probabilidades.
+
+## Aprovações
+
+| O que precisa do sim | Estado |
+|---|---|
+| Este desenho: hipóteses, limites e reserva | espera o usuário |
+| Até 10 h de rig, e o lugar das janelas | espera o usuário |
+| Patch no Sushi e programa de teste, compilados no MacBook e instalados em uma pasta nova no rig | espera o usuário |
+
+Não há download de modelo nem `sudo`. **Não faz parte do pedido:** mudança de slot, mudança no Docker, pull request ou comentário nos repositórios do Sushi, do
+Splash e do oMLX.
+
+## Tarefas
+
+- [ ] **1. Etapa 1:** script da medição, a fila e `decide.py ane-profile`, com testes. Depois, o run
+- [ ] **2. Etapa 2:** programa de teste no MacBook, a fila e `decide.py ane-bench`. Depois, o run
+- [ ] **3. Hipótese 1:** patch, testes no MacBook, smoke e run
+- [ ] **4. Hipóteses 2 e 3,** uma por vez. A hipótese 4, se uma delas falhar
+- [ ] **5. Variações** da reserva, com o registro preenchido antes de cada run
+- [ ] **6. Etapa 4:** script das probabilidades, com testes, e a confirmação
+- [ ] **7. Fechar:** resumo, `campaign.yaml` e o patch em `patches/`
