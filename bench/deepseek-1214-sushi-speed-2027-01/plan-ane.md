@@ -2,10 +2,14 @@
 
 # DeepSeek-V4.1-Flash-1214 no Sushi 2.0.0: ler o prompt com a GPU e o Neural Engine — runbook (2027-01-02)
 
-**Pergunta:** o Neural Engine do M4 Max reduz em pelo menos 10% o tempo de leitura de um prompt longo do DeepSeek-V4.1-Flash-1214?
+**Pergunta:** o Neural Engine do M4 Max reduz o tempo de leitura de um prompt longo do DeepSeek-V4.1-Flash-1214?
 
 **Origem:** pedido do usuário de 2027-01-02: "Crie um plano para testarmos nessa campanha as hipóteses de implementação, bem como uma margem para adicionar
 variações". **Nenhuma etapa roda antes do sim do usuário a este desenho.**
+
+**O limite, mudado pelo usuário em 2027-01-02, antes de qualquer run:** "Aceitamos melhoras de tempo menor que 10% tbm, qualquer melhora de tempo é valida". A
+primeira versão pedia 10% no fim, 15% na etapa 2 e metade do ganho calculado em cada hipótese. Agora um ganho vale quando o intervalo de 95% da razão fica
+inteiro abaixo de 1.
 
 **A ideia:** a GPU calcula os experts de um bloco do prompt enquanto o Neural Engine calcula, de outro bloco, as projeções da atenção e o expert
 compartilhado. Essas contas têm pesos fixos, e o Neural Engine exige pesos fixos.
@@ -43,7 +47,7 @@ segundo na GPU, que é a velocidade dos experts. A etapa 1 troca estes números 
 | 3 | Mais a saída da atenção (`ane-all`) | a hipótese 2, e a projeção de saída do bloco `k`, enquanto a GPU calcula a atenção do bloco `k+1` | 0,67x a 0,74x | o roteador do bloco `k` espera o resultado |
 | 4 | Conta dividida (`ane-split`) | uma parte das colunas de `wq_b`, `wo_b` e do expert compartilhado. A GPU calcula o resto ao mesmo tempo | 0,86x a 0,92x | nenhuma mudança de ordem. É a alternativa se a 2 ou a 3 falhar |
 
-- As hipóteses 1 a 3 somam. Nenhuma das primeiras chega sozinha ao ganho de 10% com folga.
+- As hipóteses 1 a 3 somam. Cada uma vale sozinha, e a soma tem o maior ganho.
 - **Por que o Sushi serve para isso:** `dsv41_macro.zig` lê 16.384 tokens por vez, em 4 blocos de 4.096, uma camada por vez.
 - **Fica na GPU:** os 384 experts roteados, a atenção, o índice, o roteador e as hyper-connections. O Sushi exige precisão de 32 bits nos quatro últimos.
 - **Fora do plano:** a escrita. O rascunho ocupa 4,4 ms de uma rodada de 45 ms, e cada chamada ao Neural Engine custa cerca de
@@ -51,14 +55,13 @@ segundo na GPU, que é a velocidade dos experts. A etapa 1 troca estes números 
 
 ## Etapas e regras (fixadas antes do run)
 
-Cada etapa pode parar o plano. As etapas 1 e 2 custam 1 hora de rig e não mudam o Sushi.
+As etapas 1 e 2 custam 1 hora de rig e não mudam o Sushi. Só a etapa 2 pode encerrar o plano antes do código.
 
 ### Etapa 1: quanto tempo as projeções ocupam
 
 - **Teste:** leitura fria de 32K com o Sushi oficial. Um start normal, um com `SUSHI_ENGINE_KERNEL_PROF=all` e um com `SUSHI_ENGINE_KERNEL_DOUBLE` no kernel
   das projeções. Os dois métodos conferem um ao outro.
-- **Passa se:** as projeções e o expert compartilhado ocupam pelo menos **20%** do tempo de leitura, nos dois métodos.
-- **Se não passa:** o plano termina.
+- **Sem limite para parar.** O resultado troca os tempos calculados por medidos e define a ordem das hipóteses: a de maior ganho por menos mudança vem primeiro.
 
 ### Etapa 2: o Neural Engine dá conta, ao lado da GPU
 
@@ -70,10 +73,10 @@ Cada etapa pode parar o plano. As etapas 1 e 2 custam 1 hora de rig e não mudam
   - A entrada e a saída da atenção movem cerca de 45 GB por 16.384 tokens. A banda de dados do Neural Engine no M4 Max não tem medida publicada: há
     [24 GB/s no M5 Pro e 10 GB/s no M4](https://arxiv.org/pdf/2611.19101).
 - **Passa se as duas condições valem:**
-  - o tempo calculado com estas medidas é ≤ **0,85x** para a hipótese 3 ou para a 4;
+  - o tempo calculado com estas medidas é **menor que 1x** em pelo menos uma hipótese, já com a espera de cada entrega;
   - o erro relativo de cada conta é ≤ **1%**, com pesos reais de 3 camadas, contra o cálculo em 32 bits.
 - **Cálculo:** maior valor entre o tempo que fica na GPU, com a lentidão medida, e o tempo do Neural Engine. Soma a espera de cada entrega.
-- **Se não passa:** o plano termina, e nenhum código entra no Sushi.
+- **Uma hipótese com tempo calculado de 1x ou mais não roda.** Se todas ficam assim, o plano termina, e nenhum código entra no Sushi.
 
 ### Etapa 3: as hipóteses no Sushi
 
@@ -85,8 +88,9 @@ Cada etapa pode parar o plano. As etapas 1 e 2 custam 1 hora de rig e não mudam
 
 | Resultado da hipótese | Próximo passo |
 |---|---|
-| ganho ≥ metade do ganho calculado na etapa 2 | a próxima hipótese soma sobre ela |
-| ganho menor | uma variação da reserva, para achar a causa. Depois, a hipótese 4 |
+| leitura fria mais rápida que a melhor configuração até ali, com o intervalo de 95% abaixo de 1 | ela fica, e a próxima hipótese soma sobre ela |
+| ela fica, mas rende menos da metade do calculado | uma variação da reserva pode procurar a causa |
+| sem ganho | a hipótese sai. A seguinte soma sobre a melhor configuração, ou a hipótese 4 entra no lugar |
 | `tool_turn` > 1,03x, swap Δ > 0,5 GB, wired > 118 GB ou erro do Neural Engine | a hipótese sai |
 
 ### Etapa 4: confirmação da melhor
@@ -95,7 +99,7 @@ Starts novos, porque escolher a melhor entre várias aumenta o resultado dela po
 
 | Medida | Teste | Limite |
 |---|---|---|
-| **Leitura fria a 128K** | `cache_probe.py`, 3 starts de cada lado | **≤ 0,90x**, com o intervalo de 95% abaixo de 1 |
+| **Leitura fria a 128K** | `cache_probe.py`, 3 starts de cada lado | **< 1x, com o intervalo de 95% inteiro abaixo de 1** |
 | Turno de agente | o mesmo | `tool_turn` ≤ 1,03x |
 | Escrita a 32K | `decode_probe.py`, 2 starts de cada lado | ≥ 0,98x |
 | Memória | todos os starts | swap Δ ≤ 0,5 GB e wired ≤ 118 GB |
@@ -106,7 +110,9 @@ Starts novos, porque escolher a melhor entre várias aumenta o resultado dela po
   Neural Engine. Uma terceira execução, na GPU com blocos de outro tamanho, mostra o ruído.
 - **Por que não HumanEval:** os prompts dele são curtos, e o Neural Engine só trabalha em prompts com pelo menos 512 a 2.048 tokens novos. O teste não veria
   a mudança.
-- **Ruído:** a leitura fria variou cerca de 1% entre dois starts iguais nesta campanha.
+- **Ruído, medido nos 12 starts a 128K desta campanha:** o desvio entre starts iguais é 0,02% na leitura fria e 0,5% no `tool_turn`. Com 3 starts de cada lado, o
+  intervalo fica em ±0,05% e ±1,1%. Um ganho de 1% na leitura aparece com folga. Os starts iguais rodaram no mesmo dia, e a variação entre dias não foi medida.
+- **Os limites de piora continuam:** o ganho na leitura não pode vir de uma perda no turno, na escrita, na memória ou no texto.
 - **Se passa:** o resultado vai para o usuário. Nenhum driver muda.
 
 ## Reserva para variações
@@ -121,14 +127,14 @@ Starts novos, porque escolher a melhor entre várias aumenta o resultado dela po
 | V4 | Conjunto de contas | tirar a que tem mais dados por operação (`wo_a`) | a banda de dados limita |
 | V5 | Trecho lido por vez (`SUSHI_DSV41_MACRO_MAX`) | 8.192, 32.768 | poucos blocos para intercalar, ou memória curta |
 | V6 | Memória dos pesos | todas as camadas, ou uma camada convertida por vez | swap, ou menos experts em memória |
-| V7 | Retomada a cada 16.384 tokens (`cp16`) junto | ligada | sempre, se sobrar tempo: é a mudança que já passou |
+| V7 | Retomada a cada 16.384 tokens (`cp16`) e leitura antecipada (`ahead`) junto | ligadas | sempre, se sobrar tempo: são as mudanças que já têm ganho |
 | V8 | Serviço de embeddings ativo | indexação durante a leitura | sempre, se sobrar tempo: ele usa o mesmo Neural Engine |
 
 **Regras da reserva:**
 
 - Uma variação muda uma só coisa, a partir da melhor configuração até ali.
 - A linha dela entra no [registro](#registro-das-variações) antes do run, com o motivo e o resultado previsto.
-- Os limites não mudam. Uma variação escolhida passa pela etapa 4 com starts novos.
+- Os limites não mudam durante os runs. Uma variação escolhida passa pela etapa 4 com starts novos.
 - Uma variação da lista não precisa de outra aprovação. Uma ideia fora da lista precisa do sim do usuário e usa as mesmas 3 horas.
 - O resumo diz quantas comparações foram feitas.
 

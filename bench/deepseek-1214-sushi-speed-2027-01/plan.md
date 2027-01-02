@@ -96,9 +96,20 @@ Added on 2027-01-02, after the results of queues 1 and 2. The two settings chang
 - **Test:** `cache_probe.py` at 128K, as in queue 1. `queue-4-kernels-turn.txt`, about 45 minutes.
 - **Rule, fixed before the run:** the rule of the turn in the table above. An arm passes with a wait of `tool_turn` ≤ 0.95x, swap Δ ≤ 0.5 GB and wired ≤ 118 GB.
   `python3 scripts/decide.py kernels` applies it. `cold` and `append` are reported with their intervals, with no limit.
+- **Second limit, asked by the user on 2027-01-02, before the run:** any faster time counts ("qualquer melhora de tempo é valida"). An arm also passes when the 95% interval of
+  `tool_turn` is below 1. The summary gives the verdict with each limit.
 - **After the run:** an arm that passes is reported to the user. No combination runs.
 - **Also reported:** the calculated turn, with the writing speed that queue 1 measured for each arm.
 - **Place:** between queue 5 and queue 6 of deepseek-1214-sushi-2026-12, agreed with its session.
+
+## Change of the limit on 2027-01-02
+
+The user wrote: "Aceitamos melhoras de tempo menor que 10% tbm, qualquer melhora de tempo é valida". The message answers [plan-ane.md](plan-ane.md), and it came after queues 1
+and 2. With it, a gain counts when its 95% interval is on the faster side of 1. The limits against a loss (`cold` ≤ 1.03x, swap, wired memory) stay.
+
+- **`ahead` changes:** 0.958x in `tool_turn`, 95% 0.948 to 0.969. It fails the first limit (0.95x) and passes the new one.
+- **No other arm changes.** `cp16` passes both. `index`, `rows`, `block` and `draft8` have no gain in writing. `cp8` still fails: its first read takes 1.05x.
+- **Two arms now pass, `cp16` and `ahead`.** Their combination was not measured. It waits for the decision of the user: turn at 128K, 2 starts of each side, about 30 minutes.
 
 ## Limits of the test
 

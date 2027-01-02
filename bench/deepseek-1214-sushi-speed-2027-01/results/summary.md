@@ -29,6 +29,18 @@ Every number below is from the same model, DeepSeek-V4.1-Flash-1214 base, STQ 1.
 - For the four changes of the writing speed, the top of both intervals is below 1.03. So the test had enough precision to exclude the gain of 3% that the rule asks for.
 - Only one change passes, so the combination (queue 3) did not run. This is the rule of the plan.
 
+**A second limit, asked by the user on 2027-01-02, after these results:** any faster time counts. A gain then needs only a 95% interval on the faster side of 1. The
+limits against a loss stay.
+
+| Change (code) | First limit | New limit |
+|---|---|---|
+| Restore point every 16K (`cp16`) | passes | passes |
+| Experts read ahead (`ahead`) | fails, 0.958x against ≤ 0.95x | **passes**, 95% 0.948 to 0.969 |
+| Restore point every 8K (`cp8`) | fails | fails: the first read takes 5% more time, and the limit against a loss is 3% |
+| The four changes of the writing speed | fail | fail: none is faster with an interval above 1 |
+
+`cp16` and `ahead` together were not measured.
+
 ## Writing speed
 
 Tokens per second, the geometric mean of 16 replies of 1,024 tokens in 8 types of text, at 32K tokens of context. Each configuration has 4 starts of the server.
