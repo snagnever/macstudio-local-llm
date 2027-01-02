@@ -3,10 +3,10 @@
 #: ane-smoke | One short read with the real model, 32K
 #: ane-shared | Agent turn at 128K, the Neural Engine calculates the shared expert
 #: ane-code convert | the conversion between the number formats, on the CPU
+#: ane-code mode | the switch, no device
 #: ane-code client | the Neural Engine against the CPU, small random weights
 #: ane-code release-size | the same at the size of the model
 #: ane-code pack | the same with the real weights of 3 layers
-#: ane-code mode | the switch, no device
 #: ane-code routed | the GPU alone: the two parts add up to the result of today
 #: ane-code small | the Neural Engine against the GPU, small blocks
 #: ane-code release | the Neural Engine against the GPU at the size of the model
@@ -18,10 +18,10 @@
 #: ane-shared ane-shared-2 | the Neural Engine on: agent turn at 128K, start 2
 #: ane-shared ane-off-2 | the Neural Engine off: agent turn at 128K, start 2
 ane-code convert python3 scripts/ane_code_test.py convert
+ane-code mode python3 scripts/ane_code_test.py mode
 ane-code client python3 scripts/ane_code_test.py client
 ane-code release-size python3 scripts/ane_code_test.py release-size
 ane-code pack python3 scripts/ane_code_test.py pack
-ane-code mode python3 scripts/ane_code_test.py mode
 ane-code routed python3 scripts/ane_code_test.py routed
 ane-code small python3 scripts/ane_code_test.py small
 ane-code release python3 scripts/ane_code_test.py release
