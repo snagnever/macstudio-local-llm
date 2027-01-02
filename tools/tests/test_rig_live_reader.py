@@ -322,6 +322,37 @@ def test_a_request_that_sushi_cancelled_is_no_new_server():
     assert e.requests[0]["points"][-1] == [107.5, 16384, 0]  # its prompt is not full
 
 
+def test_a_request_that_ended_between_two_samples_has_all_its_tokens():
+    """The last sample has it at 0 tokens, and the counter of the engine has the other ones. The page showed "Finished" with no answer."""
+    e = engine(sushi(write=(6288, 9), completed=47), sushi(reads(48, 2253, 2097, 1, cached=2097), write=(6288, 9), completed=47),
+               sushi(reads(49, 2600, 0, 0), write=(6438, 12), completed=48))
+    assert e.requests[0]["points"][-1] == [107.5, 2253, 150] and e.requests[0]["at_least"] is False
+
+
+@pytest.mark.parametrize("page", [status, sushi])
+def test_the_tokens_of_the_other_requests_do_not_go_to_the_one_that_ended(page):
+    def writing(key, tokens):
+        return writes(key, 9000, tokens, 9) if page is sushi else (key, "decode", 9000, 9000, tokens)
+    active = (lambda *r: {"active": r}) if page is status else None
+    pages = [([writing(1, 40), writing(2, 70)], (110, 1), 0), ([writing(2, 100), writing(3, 20)], (220, 2), 1)]  # 110 new ones: 30, 20 and 60
+    e = engine(*(page(**active(*r), write=w, completed=c) if active else page(*r, write=w, completed=c) for r, w, c in pages))
+    assert (e.requests[0]["points"][-1][2], e.requests[0]["at_least"]) == (100, False)
+
+
+def test_two_requests_that_ended_between_two_samples_share_an_unknown_total():
+    e = engine(sushi(writes(1, 9000, 40, 9), write=(40, 1)), sushi(write=(300, 5), completed=2))  # a short one lived between the samples
+    assert (e.requests[0]["points"][-1][2], e.requests[0]["at_least"]) == (40, True)
+    e.record(reader.record_of({"scenario": "append", "prompt_tokens": 9000, "cached_tokens": 0, "completion_tokens": 90, "wall_end": 103}))
+    assert (e.requests[0]["points"][-1][2], e.requests[0]["at_least"]) == (90, False)
+
+
+def test_a_request_with_no_later_sample_or_that_was_cancelled_has_the_tokens_of_its_last_sample():
+    cancelled = engine(sushi(writes(1, 9000, 40, 9), write=(40, 1)), sushi(write=(60, 2)))
+    last = engine(sushi(writes(1, 9000, 40, 9), write=(40, 1)))
+    last.finish(104)
+    assert [(e.requests[0]["points"][-1][2], e.requests[0]["at_least"]) for e in (cancelled, last)] == [(40, True)] * 2
+
+
 SUSHI = [("sessions",), ("counters", "prefill_tokens_total"), ("counters", "requests_success_total"), ("counters", "decode_step_ns_total"),
          ("gauges", "generation_tokens_live"), ("histograms", "prefill_time_seconds"), ("gauges",), ("histograms",)]
 
@@ -371,6 +402,19 @@ def test_the_real_step_of_sushi():
 
 
 # record_of
+
+@pytest.mark.parametrize("name", ["", "sushi-"])
+def test_the_counters_give_the_same_tokens_as_the_records(name):
+    e = reader.Engine()
+    for row in lines(FIXTURE / f"{name}status.jsonl"):
+        e.add(reader.sample_of(row))
+    before = [(r["points"][-1][2], r["at_least"]) for r in e.requests]
+    for row in lines(FIXTURE / f"{name}records.jsonl"):
+        e.record(reader.record_of(row))
+    after = [r["points"][-1][2] for r in e.requests]
+    assert all(tokens <= exact if at_least else tokens == exact for (tokens, at_least), exact in zip(before, after))
+    assert name or sum(not at_least for _, at_least in before) >= 2
+
 
 def test_the_record_of_a_probe():
     row = {**lines(FIXTURE / "records.jsonl")[0], "content_head": "secret", "reasoning_tail": "secret", "error": None}
