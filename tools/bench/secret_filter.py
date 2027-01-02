@@ -32,6 +32,8 @@ VALUE_MIN = 16  # a shorter value in a key file can be a usual word
 DIGIT = r"(?=[\w-]*\d)"  # a key has one, and a name such as sk-loading-spinner-container has none
 # The lines of a private key. In JSON, a new line is \n, and JSON inside JSON has more backslashes. The last one: a part of a text can end there.
 BODY = r"(?:[A-Za-z0-9+/=\s]|\\+[nrt]|\\+\Z)*"
+# The lines before them, such as "DEK-Info: ...", of a key with a password and of a PGP key. A part of a text can end in a name.
+HEADERS = r"(?:(?:\s|\\+[nrt])*[A-Za-z][A-Za-z0-9-]{0,40}(?::(?:[^\n\\\"]|\\+u|\\+\Z)*|\Z))*"
 END = r"(?:-----END[ A-Z0-9_]{0,100}-{0,5}|-----EN?|-{0,5})"  # also a part of it, for a Stream
 # (name, its fixed starts, all of the key). `in` finds the start, which is much faster than one expression for all of them.
 RULES = [(name, starts.split(), re.compile(pattern, re.A)) for name, starts, pattern in (
@@ -57,7 +59,7 @@ RULES = [(name, starts.split(), re.compile(pattern, re.A)) for name, starts, pat
     ("a Vault token", "hvs. hvb.", r"hv[sb]\.[\w-]{40,}"),
     ("a signed token (JWT)", "eyJ", r"eyJ[\w-]{10,}\.eyJ[\w-]{10,}(?:\.[\w-]*)?"),
     ("a token after Bearer", "Bearer bearer", r"[Bb]earer\s+(?=[\w.~+/-]*\d)[\w.~+/=-]{20,}"),
-    ("a private key", "-----BEGIN", rf"-----BEGIN[ A-Z0-9_-]{{0,100}}PRIVATE KEY(?: BLOCK)?-----{BODY}{END}"),
+    ("a private key", "-----BEGIN", rf"-----BEGIN[ A-Z0-9_-]{{0,100}}PRIVATE KEY(?: BLOCK)?-----{HEADERS}{BODY}{END}"),
 )]
 START = re.compile(r"(?:^|[^A-Za-z0-9]|\\[bfnrt]|\\u[0-9a-f]{4})\Z")  # what can be before a key. The last two: an escape of JSON
 LONGER = re.compile(r"[.-]?[A-Za-z0-9_]")  # after a private value, it makes another one: 192.168.0.1 is not in 192.168.0.12

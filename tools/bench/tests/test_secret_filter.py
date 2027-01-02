@@ -154,6 +154,24 @@ def test_a_private_key_in_json_in_json_is_hidden(level):
         assert "".join(streamed(text, size)) == json.loads(out)[0]
 
 
+@pytest.mark.parametrize("kind, headers", [
+    ("RSA PRIVATE KEY", "Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0A1B2C3D4E5F60718293A4B5C6D7E8F9"),
+    ("PGP PRIVATE KEY BLOCK", "Version: GnuPG v2\nComment: The key of José, https://example.com")])
+@pytest.mark.parametrize("level", [0, 1, 2])
+def test_a_private_key_with_headers_is_hidden(kind, headers, level):
+    """A key with a password and a PGP key have lines before the base64."""
+    dashes, body = "-" * 5, "\n".join(["a1B2c3D4" * 8] * 3)
+    text = f"Look: {dashes}BEGIN {kind}{dashes}\n{headers}\n\n{body}\n{dashes}END {kind}{dashes} and go on: yes."
+    for _ in range(level):
+        text = json.dumps(text)
+    clean = json.loads(secret_filter.hide(json.dumps(text)))
+    for size in (1, 2, 7, 50):
+        assert "".join(streamed(text, size)) == clean
+    for _ in range(level):
+        clean = json.loads(clean)
+    assert clean == "Look: [hidden] and go on: yes."
+
+
 def test_a_key_in_a_long_word_is_hidden():
     path = "a/" * 600
     assert "".join(streamed(f"{path}{KEYS['github']}/{path}", 13)) == f"{path}[hidden]/{path}"
