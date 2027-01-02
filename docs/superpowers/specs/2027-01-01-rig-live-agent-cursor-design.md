@@ -48,7 +48,7 @@ rig note --at <alvo> "<texto>"
 | `chart:<gráfico>` | o valor de agora em `reading`, `writing` ou `memory` | `chart:writing` |
 | `chart:<gráfico>@<minuto>` | o valor nesse minuto do teste, como no eixo. Aceita decimal | `chart:writing@23` |
 | `phase:<id>` | uma fase da campanha, com o id do índice da campanha | `phase:speed-b` |
-| `part:<id>` | o título de uma parte: `mac`, `track`, `result`, `test` ou `measured` | `part:result` |
+| `part:<id>` | o título de uma parte: `mac`, `track`, `test` ou `measured` | `part:test` |
 
 - `engine` e `charts` não são alvos de `part`: a primeira esconde o título com o texto ao vivo, e a segunda não tem título. Para os gráficos,
   use `chart:<gráfico>` **[proposta]**.

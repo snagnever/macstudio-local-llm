@@ -1931,7 +1931,7 @@ def test_a_note_shows_no_folder_and_a_broken_one_is_left_out(campaign):
 
 
 TARGETS = [{"kind": "question", "id": 12, "step": "b1", "started": 5.0}, {"kind": "chart", "id": "writing", "t": 9.0, "step": "b1", "started": 5.0},
-           {"kind": "phase", "id": "a"}, {"kind": "part", "id": "result"}]
+           {"kind": "phase", "id": "a"}, {"kind": "part", "id": "test"}]
 
 
 @pytest.mark.parametrize("at", TARGETS)
@@ -1942,9 +1942,9 @@ def test_a_note_keeps_its_target(campaign, at):
 
 
 @pytest.mark.parametrize("at", [
-    7, [], {}, {"kind": "word", "id": "x"}, {"kind": ["part"], "id": "result"}, {**TARGETS[0], "id": "12"}, {**TARGETS[0], "id": True}, {**TARGETS[0], "id": 0},
+    7, [], {}, {"kind": "word", "id": "x"}, {"kind": ["part"], "id": "test"}, {**TARGETS[0], "id": "12"}, {**TARGETS[0], "id": True}, {**TARGETS[0], "id": 0},
     {**TARGETS[0], "started": None}, {**TARGETS[0], "step": 3}, {**TARGETS[1], "id": "power"}, {**TARGETS[1], "t": "9"}, {"kind": "phase", "id": 7},
-    {"kind": "phase", "id": "x" * 400}, {"kind": "part", "id": "charts"}, {"kind": "part", "id": ["result"]}])
+    {"kind": "phase", "id": "x" * 400}, {"kind": "part", "id": "charts"}, {"kind": "part", "id": "result"}, {"kind": "part", "id": ["test"]}])
 def test_a_wrong_target_does_not_lose_the_note(campaign, at):
     campaign.step()
     note(campaign, "Look.", at=at)

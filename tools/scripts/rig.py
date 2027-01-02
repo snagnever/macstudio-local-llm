@@ -82,7 +82,7 @@ POLL_S = 2                      # how often pause looks at the run index
 AGENTS = {"claude": "CLAUDECODE", "codex": "CODEX_THREAD_ID", "qwen": "QWEN_CODE", "opencode": "OPENCODE"}  # the variable that each one sets
 NOTE_MAX, AGENT_MAX = 280, 24   # characters. The live page cuts a longer text
 CHARTS = ("reading", "writing", "memory")                   # the places of the live page that a note can point at.
-PARTS = ("mac", "track", "result", "test", "measured")      # rig-live/reader.py has the same names
+PARTS = ("mac", "track", "test", "measured")  # rig-live/reader.py has the same names. The result comes when the notes have ended
 TARGETS = f"question:<number>, chart:<{'|'.join(CHARTS)}>[@<minute>], phase:<id> or part:<{'|'.join(PARTS)}>"
 EXIT_USAGE, EXIT_UNAVAILABLE, EXIT_NOT_NOW = 64, 69, 75
 

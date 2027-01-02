@@ -6,7 +6,7 @@
 'use strict';
 const guide = (() => {
   const CHARTS = ['reading', 'writing', 'memory'];  // in the order of `charts`
-  const PARTS = ['mac', 'track', 'result', 'test', 'measured'];
+  const PARTS = ['mac', 'track', 'test', 'measured'];
   const RING = 34, LEFT = 9, RIGHT = 11;  // px: the circle on a chart, and what stays free at the two sides of the screen
   const FREE = 14, CHIP = 30;  // px: the free space at the sides of the screen, and the height that the arrow needs
   const phoneQuery = matchMedia('(max-width:759px)');

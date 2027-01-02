@@ -51,7 +51,7 @@ NAMES_MAX = 24  # the runs of a step that compares predictions: the page has a r
 PLAN_MAX = 6  # the page draws each part of a step, so a longer plan is only counted
 MIN_TOKENS = 32  # fewer tokens in an interval give no speed
 NOTE_MAX, NOTES_KEEP = 280, 200  # characters of a note of the agent (rig note refuses a longer one), and the notes that the page gets
-NOTE_CHARTS, NOTE_PARTS = ("reading", "writing", "memory"), ("mac", "track", "result", "test", "measured")  # rig.py has the same names
+NOTE_CHARTS, NOTE_PARTS = ("reading", "writing", "memory"), ("mac", "track", "test", "measured")  # rig.py has the same names
 REASON_MAX = 300  # characters of each text in the reason of a wrong answer
 WRONG = {"output": ("test", "input", "expected", "got", "many"), "error": ("test", "input", "expected", "error"), "timeout": ("test", "input", "expected"),
          "choice": ("expected", "got"), "value": ("expected", "got"), "missing": ("what",), "cut": ()}  # the fields of each kind

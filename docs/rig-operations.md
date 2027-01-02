@@ -87,19 +87,21 @@ rig note "The model does not fit in memory with a context of 128k. The test runs
 ```
 
 - **When:** the page already shows the tests and their progress, so a note says what the page cannot know: why something happened and what comes next.
+  The last column is the place to point at, with [`--at`](#point-at-a-place-of-the-page).
 
-  | Moment | The note says |
-  |---|---|
-  | The campaign starts, after its first queue starts | what it compares and why |
-  | A failure or a decision | what happened, and what the agent does now |
-  | A person pauses the campaign (`rig pause`) | the results so far, with the number of answers or tests behind them. They are partial, so the note names no winner |
-  | A queue ends | what it measured, and what comes next |
-  | The verdict, before `campaign.py close` | the conclusion with its main number. The face of the agent goes away when the campaign closes |
+  | Moment | The note says | Point at |
+  |---|---|---|
+  | The campaign starts, after its first queue starts | what it compares and why | `part:track`, the phases |
+  | A test shows something: a speed or the memory changes, an answer is empty or cut, several answers in a row are wrong | what a person sees there, and the cause if the files show it | `chart:writing@23`, `question:12` |
+  | A failure or a decision | what happened, and what the agent does now | `phase:<id>` of the test that failed or changes |
+  | A person pauses the campaign (`rig pause`) | the results so far, with the number of answers or tests behind them. They are partial, so the note names no winner | `part:test` for a quality test, or `phase:<id>` |
+  | A queue ends | what it measured, and what comes next | `phase:<id>` of the phase that it measured |
+  | The verdict, before `campaign.py close` | the conclusion with its main number. The face of the agent goes away when the campaign closes | `phase:<id>` of the phase that decided |
 
   For the results in a pause, read only the files that exist: the person uses the Mac, so run no model and no test.
 - **The text** is in English, at most 280 characters, for a person who does not know the project. Name the model or the engine, and do not write "I". Write no
   path, no key and no name of a person: a visitor with a link reads it, and no command removes a note.
-- **A place of the page:** with `--at <target>`, a cursor of the agent goes to that place, marks it, and the note opens beside it.
+- <a id="point-at-a-place-of-the-page"></a>**A place of the page:** with `--at <target>`, a cursor of the agent goes to that place, marks it, and the note opens beside it.
 
   ```bash
   rig note --at chart:writing@23 "At 23 minutes, the writing speed drops. From then on, the context has 100k tokens."
@@ -111,9 +113,14 @@ rig note "The model does not fit in memory with a context of 128k. The test runs
   | `chart:<chart>` | the value now in `reading`, `writing` or `memory` | `chart:writing` |
   | `chart:<chart>@<minute>` | the value at that minute of the test, as on the axis. A decimal is possible | `chart:writing@23` |
   | `phase:<id>` | a phase of the campaign that has a test, with its id in the queue file | `phase:speed-b` |
-  | `part:<id>` | the title of a part: `mac`, `track`, `result`, `test` or `measured` | `part:result` |
+  | `part:<id>` | the title of a part: `mac` (the sensors), `track` (the phases), `test` (the questions) or `measured` | `part:test` |
 
-  - Point only when the note is about a place that the person can see. Most notes need no target.
+  - **How often:** point each time that a moment of the table has a place. During a test, look for something to show each time that you check the queue, and send
+    1 to 3 notes for each test of more than 30 minutes, with at least 10 minutes between two. A failure does not wait. When nothing is worth a look, send nothing.
+  - **Where the numbers are:** the number of a question is `question` in its record. The minute of a chart counts from `started` of the step in `logs/state.json`.
+    Only read files: a note is not a reason to send a request to the model or to run a test.
+  - Say a cause only when a file shows it. If not, write what the page shows and "The cause is not known."
+  - Leave out the target when the note is about the campaign as a whole, or about something that is not on the page.
   - The text must make sense without the cursor: write "In question 12", not "here". The list of the notes and the recordings show only the text.
   - The limits of the text are the same. When the place is not on the page, the note opens with no cursor.
 - **The agent** is found by itself for Claude Code, Codex, Qwen Code and OpenCode, from the variable that each one sets for its commands. In another program, or when one

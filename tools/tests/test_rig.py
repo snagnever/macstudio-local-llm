@@ -842,7 +842,7 @@ def aimed(noted, **fields):
 
 
 @pytest.mark.parametrize("target, at", [("question:12", {"kind": "question", "id": 12}), ("phase:p1", {"kind": "phase", "id": "p1"}),
-                                        ("part:result", {"kind": "part", "id": "result"})])
+                                        ("part:test", {"kind": "part", "id": "test"})])
 def test_a_note_points_at_a_place(rig, noted, target, at):
     aimed(noted)
     assert rig.main(["note", "--agent", "claude", "--at", target, "Look."]) == 0
@@ -881,7 +881,7 @@ def test_a_wrong_target_says_the_right_ones(rig, noted, capsys):
     aimed(noted)
     assert rig.main(["note", "--agent", "claude", "--at", "word:x", "Look."]) == 64
     said = capsys.readouterr().err
-    for form in ("question:<number>", "chart:<reading|writing|memory>[@<minute>]", "phase:<id>", "part:<mac|track|result|test|measured>"):
+    for form in ("question:<number>", "chart:<reading|writing|memory>[@<minute>]", "phase:<id>", "part:<mac|track|test|measured>"):
         assert form in said
     assert rig.main(["note", "--agent", "claude", "--at", "phase:gone", "Look."]) == 64
     assert "p1" in (said := capsys.readouterr().err) and "p2" not in said
