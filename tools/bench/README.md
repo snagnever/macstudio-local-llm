@@ -266,7 +266,7 @@ from them. The tools therefore keep a copy on the rig, in `~/.local/share/rig-re
 - **When:** after each line of the queue, at the end of the queue, and after a `with_server.py` with no queue. `rig release` does it too.
   A worktree with tools from before 2026-12-29 makes no copy itself: run `rig save <campaign>`.
 - **What:** `campaign.yaml`, the run index, and each file that the index names for a step that ended. A step that runs waits for its end.
-  A file that a script adds with `state.py file` goes too. So do the [runs of `decode-profile`](../scripts/rig-live/README.md#what-it-shows) and the corrected grades in `results/regraded/`
+  A file that a script adds with `state.py file` goes too. So do the [runs of `decode-profile` and the predictions](../scripts/rig-live/README.md#what-it-shows) and the corrected grades in `results/regraded/`
   ([use](../scripts/rig-live/README.md#the-corrected-grades)). They come later: run `rig save <campaign>` after a correction.
 - **The sensors:** the queue has one file for all its steps, so the copy has the rows of each step in `logs/sensors/<step>.jsonl`. The live page shows them in
   the recording. A new queue does not change the ones that were kept.
