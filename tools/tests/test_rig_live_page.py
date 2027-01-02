@@ -1735,6 +1735,13 @@ def test_a_note_comes_in(page):
     assert old["view"] == "note" and not old["fresh"]
 
 
+def test_a_deleted_note_goes_away(page):
+    """Also the words for a screen reader."""
+    found = page("a_deleted_note_goes_away")
+    assert found["before"][0] == "note" and "A wrong note." in found["before"][1]
+    assert found["after"] == ["pill", "", "2 notes", False] and found["none"] == [True, True, ""]
+
+
 def test_a_note_that_a_person_reads_stays_open(page):
     found = page("a_note_that_a_person_reads_stays_open")
     assert not found["errors"] and found["held"]["view"] == "note" and found["left"] == "pill"

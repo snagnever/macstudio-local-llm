@@ -14,6 +14,8 @@ usage: rig.py status                  the model that runs, who started it, campa
                                       nothing: a test that cannot go on runs again from its start later
        rig.py resume [<campaign>] [--yes]  give the rig back: stop the model of the panel, lock it, and the queue goes on
        rig.py note [--agent <name>] [--campaign <campaign>] "<text>"   show a note of the agent that runs the campaign on the live page
+       rig.py notes [--campaign <campaign>]   list the notes of a campaign, each with its id
+       rig.py notes --delete <id>... [--campaign <campaign>]   delete notes, from the campaign and from its recording
 
 It is a client of the model panel (rig-panel/), so the page and this command always show the same model, and the slots come
 from the config.yaml of the panel. On a machine without the key of the panel, the command runs on the rig over SSH.
@@ -36,7 +38,11 @@ each step, but not with tools from before 2026-12-29. Run it before you remove a
 note adds one line to logs/notes.jsonl of the campaign that holds the rig, or of the only queue that runs. The live page shows it in
 about a second, and every person with a link can read it: plain text in English, 280 characters at most. The command knows Claude Code,
 Codex, Qwen Code and OpenCode by a variable that each one sets. Another agent gives its name with --agent. So does an agent that another
-agent started, because it has the variables of both.
+agent started, because it has the variables of both. A text with a key, an internal address, an e-mail address, the name of a
+tailnet, a home folder or a hexadecimal value of 24 characters or more is refused (tools/bench/secret_filter.py).
+
+notes --delete cannot be undone. An open page loses the note in about a second, but a person can have read it: a key that was in a note
+must be replaced. Another, older worktree of the campaign can still have the note in its own logs.
 
 RIG_HOST  default vitor@mac-studio
 RIG_REPO  the main checkout on the rig, absolute or from its home folder (default LocalProjects/local-llms)
@@ -46,6 +52,8 @@ Exit 64: unknown slot, argument or agent; 69: the panel does not answer, another
 from __future__ import annotations
 
 import argparse
+import contextlib
+import hashlib
 import json
 import os
 import re
@@ -60,6 +68,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
 import recordings  # noqa: E402
 import rig_state  # noqa: E402
+import secret_filter  # noqa: E402
 import state  # noqa: E402
 
 PANEL = "http://127.0.0.1:4002"
@@ -540,17 +549,25 @@ def note_text(text: str) -> str:
         raise Stop(EXIT_USAGE, "the note has no text")
     if len(text) > NOTE_MAX:
         raise Stop(EXIT_USAGE, f"the note has {len(text)} characters, and the page shows {NOTE_MAX} at most. Make it shorter")
+    if key := secret_filter.find(text, strict=True):
+        raise Stop(EXIT_USAGE, f"the note is not sent: it has {key}, and every person with a link reads the page. Write what it is, and not "
+                               "its value")
     return text
 
 
-def note(campaign: str | None, agent: str, text: str) -> None:
+def campaign_of_notes(campaign: str | None) -> str:
     hold = held()
     names = [campaign] if campaign else [hold["campaign"]] if hold else list(queues())
     if not names:
-        raise Stop(EXIT_NOT_NOW, "no campaign holds the rig or runs. To add a note to one that ended, use --campaign <campaign>")
+        raise Stop(EXIT_NOT_NOW, "no campaign holds the rig or runs. For one that ended, use --campaign <campaign>")
     if len(names) > 1:
         raise Stop(EXIT_USAGE, f"give the campaign with --campaign. There are {', '.join(names)}")
-    name, logs = names[0], state.logs_of(names[0])
+    return names[0]
+
+
+def note(campaign: str | None, agent: str, text: str) -> None:
+    name = campaign_of_notes(campaign)
+    logs = state.logs_of(name)
     if not logs:
         raise Stop(EXIT_NOT_NOW, f"{name} has no run index yet, so the live page does not show it. Send the note after its first queue starts")
     try:
@@ -558,11 +575,53 @@ def note(campaign: str | None, agent: str, text: str) -> None:
         step = max((s for s in document["steps"] if s["id"] == document.get("current") or s.get("ended")),
                    key=lambda s: (s["id"] == document.get("current"), s.get("ended") or 0), default={})
         line = json.dumps({"t": time.time(), "agent": agent, "text": text, "phase": step.get("phase")}, ensure_ascii=False)
-        with (logs / Path(state.NOTES).name).open("a", encoding="utf-8") as f:
+        with state.State(logs.parent).locked(), (logs / Path(state.NOTES).name).open("a", encoding="utf-8") as f:
             f.write(line + "\n")
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise Stop(EXIT_UNAVAILABLE, f"{name}: the note is not written: {error}") from None
     print(f"the note is on the live page of {name}")
+
+
+def note_id(line: str) -> str | None:
+    """It depends only on the note, so it is the same in the campaign and in its recording. None for a line that is no note."""
+    try:
+        row = json.loads(line)
+        return hashlib.sha256(json.dumps([float(row["t"]), str(row["text"])]).encode()).hexdigest()[:8]
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def notes(campaign: str | None, delete: list[str]) -> None:
+    name = campaign_of_notes(campaign)
+    logs, copy = state.logs_of(name), state.recordings() / name
+    places = [folder for folder in (logs and logs.parent, copy) if folder and (folder / "logs").is_dir()]
+    found: dict[str, dict] = {}
+    try:
+        with contextlib.ExitStack() as locks:       # no note comes in, and the queue copies none, while the files change
+            for folder in places if delete else ():
+                locks.enter_context(state.State(folder).locked())
+            files = [folder / state.NOTES for folder in places if (folder / state.NOTES).is_file()]
+            texts = {path: path.read_text(encoding="utf-8").splitlines(keepends=True) for path in files}
+            for line in (line for lines in texts.values() for line in lines):
+                if key := note_id(line):
+                    found[key] = json.loads(line)
+            unknown = [key for key in delete if key not in found]
+            if unknown:
+                raise Stop(EXIT_USAGE, f"{name} has no note {', '.join(unknown)}. Nothing is deleted. See the notes with: rig notes --campaign {name}")
+            for path, lines in texts.items() if delete else ():
+                new = path.with_name(f"{path.name}.{os.getpid()}.part")
+                new.write_text("".join(line for line in lines if note_id(line) not in delete), encoding="utf-8")
+                os.replace(new, path)       # the live page sees another file and reads all of it again
+    except (OSError, ValueError) as error:
+        raise Stop(EXIT_UNAVAILABLE, f"{name}: the notes are not {'deleted' if delete else 'readable'}: {error}") from None
+    if not found:
+        print(f"{name} has no note")
+    for key, row in sorted(found.items(), key=lambda one: float(one[1]["t"])):
+        if not delete or key in delete:
+            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(float(row["t"])))
+            print(f"{'deleted  ' if delete else ''}{key}  {when}  {row.get('agent') or '-'}  {secret_filter.hide(str(row['text']), strict=True)}")
+    if delete:
+        print("An open page loses it in about a second. A person can have read it: if it had a key, replace the key")
 
 
 def main_copy() -> str:
@@ -607,6 +666,9 @@ def main(argv: list[str] | None = None) -> int:
     command.add_argument("--agent", help="the name of the agent, when the command does not know it")
     command.add_argument("--campaign", help="default: the campaign that holds the rig")
     command.add_argument("text")
+    command = commands.add_parser("notes")
+    command.add_argument("--campaign", help="default: the campaign that holds the rig")
+    command.add_argument("--delete", nargs="+", default=[], metavar="ID", help="delete these notes. The list shows the ids")
     args = parser.parse_args(arguments)
     if args.command == "note":
         try:
@@ -641,6 +703,8 @@ def main(argv: list[str] | None = None) -> int:
             resume(args.campaign, args.yes)
         elif args.command == "note":
             note(args.campaign, args.agent, args.text)
+        elif args.command == "notes":
+            notes(args.campaign, args.delete)
         else:
             unload(args.yes)
     except Stop as error:

@@ -99,6 +99,8 @@ the prefix `sk-`. Never write the content of a key file in a document, a log or 
 commit: write its path. If a key reaches GitHub, replace the key first. To
 remove the commit is not enough.
 
+The live page of the rig has [its own check](tools/scripts/rig-live/README.md#keys-and-private-data), which hides the keys and the private data of the rig in all that it sends.
+
 ## Running the tests
 
 ```bash

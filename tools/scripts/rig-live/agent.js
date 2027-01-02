@@ -152,6 +152,7 @@ const agent = (() => {
     drawList();
     const one = last(), first = seen?.campaign !== campaign?.id, before = first ? -Infinity : seen.t, key = JSON.stringify(one), same = !first && seen.key === key;
     seen = {campaign: campaign?.id, t: one?.t ?? 0, key};
+    if (!same) text($('heard'), '');  // `rig notes --delete` can take the last note away
     if (!one || clock.replay || !(campaign.live || campaign.closed === false)) return hide();  // the agent runs no campaign here
     $('dock').classList.toggle('calm', still());
     if (!first && one.t > before && recent()) return comes();

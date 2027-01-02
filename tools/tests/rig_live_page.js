@@ -1423,6 +1423,16 @@ const SCENARIOS = {
     await run(60); withClass($('dock'), 'agent-pill')[0].onclick(); await run(.5); out.old = dock();
     return shown(out);
   },
+  async a_deleted_note_goes_away() {
+    const first = noted(), wrong = {t: wall + 1, agent: 'claude', text: 'A wrong note.', phase: 'a'}; sources[0].send('snapshot', first); await run(1);
+    sources[0].send('update', {notes: [...first.notes, wrong]}); await run(4);
+    const out = {before: [dock().view, $('heard').textContent]};
+    sources[0].send('update', {notes: first.notes}); await run(1);
+    out.after = [dock().view, $('heard').textContent, $('agent-notes-brief').textContent, JSON.stringify(agentRows($('agent-notes-list'))).includes('wrong')];
+    sources[0].send('update', {notes: []}); await run(1);
+    out.none = [$('dock').hidden, $('agent-notes').hidden, $('heard').textContent];
+    return shown(out);
+  },
   async a_note_that_a_person_reads_stays_open() {
     const first = noted(); sources[0].send('snapshot', first); await run(1);
     withClass($('dock'), 'agent-pill')[0].onclick(); $('dock').onpointerenter({pointerType: 'mouse'}); await run(40); const held = dock();

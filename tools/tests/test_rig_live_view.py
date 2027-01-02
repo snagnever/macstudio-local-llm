@@ -23,6 +23,8 @@ SAMPLES, RECORDS = lines("status.jsonl"), lines("records.jsonl")
 @pytest.fixture(autouse=True)
 def registry(tmp_path, monkeypatch):
     monkeypatch.setenv("BENCH_REGISTRY", str(tmp_path / "registry"))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))  # the real keys of this Mac change no test
+    monkeypatch.setattr(reader.secret_filter, "addresses", lambda: set())
 
 
 @pytest.fixture
@@ -1766,3 +1768,63 @@ def test_the_page_gets_the_last_notes_of_a_long_campaign(campaign):
         note(campaign, f"Note {i}.", t=float(i + 1))
     found = reader.View().snapshot()["notes"]
     assert len(found) == reader.NOTES_KEEP and found[-1]["text"] == f"Note {reader.NOTES_KEEP + 4}."
+
+
+def test_a_deleted_note_goes_away_from_an_open_page(campaign):
+    """`rig notes --delete` writes another file."""
+    for i, text in enumerate(("First.", "Wrong.")):
+        note(campaign, text, t=10.0 + i)
+    view, path = reader.View(), campaign.dir / "logs/notes.jsonl"
+    for left in (["First."], []):
+        new = path.with_name("new")
+        new.write_text("".join(line for line in path.read_text().splitlines(keepends=True) if json.loads(line)["text"] in left))
+        new.replace(path)
+        assert [n["text"] for n in view.poll()[1]["notes"]] == left
+
+
+# The keys
+
+TOKEN = "ghp" + "_" + "a1B2c3D4" * 5  # invented, and in two parts for the secret scan
+
+
+def in_parts(kind, text, size=7):
+    return [(kind, text[i:i + size]) for i in range(0, len(text), size)]
+
+
+def test_a_key_in_the_live_text_never_goes_out(campaign):
+    campaign.step(files=TEXTS, started=time.time() - 60)
+    write(campaign, 1, ("start", None))
+    view = reader.View()
+    data = json.loads(json.dumps(view.snapshot()))
+    for row in [*in_parts("think", f"The key is {TOKEN}"), *in_parts("answer", f"Use {TOKEN}."), ("answer", f" Or {TOKEN}"), ("end", True)]:
+        write(campaign, 1, row)
+        kind, change = view.poll() or (None, None)
+        assert "ghp" not in json.dumps(change)
+        data = applied(data, kind, change) if kind else data
+    live = data["step"]["live"]
+    assert (live["thinking"], live["answer"], live["ended"]) == ("The key is [hidden]", "Use [hidden]. Or [hidden]", True)
+    assert live["chars"] == [len(live["thinking"]), len(live["answer"])]
+    assert reader.View().snapshot()["step"]["live"] == live
+
+
+def test_a_key_in_the_text_of_a_recording_never_goes_out(campaign):
+    rows = [*in_parts("think", f"The key is {TOKEN}"), *in_parts("answer", f"Use {TOKEN}")]
+    spoken(campaign, (1, 110, *((i + 1, *row) for i, row in enumerate(rows)), (30, "end", True)), (2, 150, *((i, *row) for i, row in enumerate(rows, 1))))
+    answers(campaign, 1)
+    for one in reader.texts("alpha", "b1", 0)["tries"]:  # the second has no end
+        assert ["".join(row[2] for row in one["rows"] if row[1] == part) for part in (0, 1)] == ["The key is [hidden]", "Use [hidden]"]
+        assert [row[0] for row in one["rows"]] == sorted(row[0] for row in one["rows"])
+    assert reader.question("alpha", "b1", 1)["thinking"] == "The key is [hidden]"
+
+
+@pytest.mark.parametrize("short", [lambda text: reader.cut(text, 30), lambda text: reader.short({"question": 1, "name": "x" * 90 + " " + text})["name"][91:]])
+def test_a_key_is_hidden_before_a_text_is_cut(short):
+    """The part of a key that stays after the cut can be too short for the filter."""
+    assert short(f"The key: {TOKEN} is here") == "The key: [hidden] is here"
+
+
+def test_an_old_note_with_private_data_hides_it(campaign):
+    """`rig note` refuses it now. A question of a test keeps an invented address."""
+    note(campaign, "The rig is 10.0.0.7, of ana@example.com.")
+    assert [n["text"] for n in reader.View().snapshot()["notes"]] == ["The rig is [hidden], of [hidden]."]
+    assert reader.cut("The server is 10.0.0.7.") == "The server is 10.0.0.7."
