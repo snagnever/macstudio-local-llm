@@ -94,7 +94,7 @@ rig note "The model does not fit in memory with a context of 128k. The test runs
   | A failure or a decision | what happened, and what the agent does now |
   | A person pauses the campaign (`rig pause`) | the results so far, with the number of answers or tests behind them. They are partial, so the note names no winner |
   | A queue ends | what it measured, and what comes next |
-  | The verdict, before `campaign.py close` | the conclusion with its main number. The pill goes away when the campaign closes |
+  | The verdict, before `campaign.py close` | the conclusion with its main number. The face of the agent goes away when the campaign closes |
 
   For the results in a pause, read only the files that exist: the person uses the Mac, so run no model and no test.
 - **The text** is in English, at most 280 characters, for a person who does not know the project. Name the model or the engine, and do not write "I". Write no
