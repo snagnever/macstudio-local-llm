@@ -120,7 +120,18 @@ and 2. With it, a gain counts when its 95% interval is on the faster side of 1. 
 
 - **`ahead` changes:** 0.958x in `tool_turn`, 95% 0.948 to 0.969. It fails the first limit (0.95x) and passes the new one.
 - **No other arm changes.** `cp16` passes both. `index`, `rows`, `block` and `draft8` have no gain in writing. `cp8` still fails: its first read takes 1.05x.
-- **Two arms now pass, `cp16` and `ahead`.** Their combination was not measured. It waits for the decision of the user: turn at 128K, 2 starts of each side, about 30 minutes.
+- **Two arms now pass, `cp16` and `ahead`.** Their combination is queue 5.
+
+## Queue 5: closer restore points with the read-ahead of experts
+
+Approved by the user on 2027-01-02, before the run. `cp16` and `ahead` act on different parts of the wait, and no start had the two together.
+
+- **Arms:** `ahead16` is `ahead` with the points of `cp16`. `ahead8` is `ahead` with the points of `cp8`. The reference is `built`, the same build with the changes off.
+- **Order:** built, ahead16, ahead8, ahead8, ahead16, built. 2 starts of each, and the starts of `built` are new ones (4 and 5).
+- **Test:** `cache_probe.py` at 128K, as in queue 1. `queue-5-combination.txt`, about 45 minutes.
+- **Rule, fixed before the run:** an arm passes when the 95% interval of the time of the session, with the same writing speed on both sides, is below 1, its first read takes ≤ 1.03x,
+  swap Δ ≤ 0.5 GB and wired ≤ 118 GB. `python3 scripts/decide.py combination` applies it.
+- **`ahead8` probably fails:** the first read of `cp8` alone took 1.05x. It runs because its session was the shortest. The summary gives its times, and the user decides between the two distances.
 
 ## Limits of the test
 
@@ -159,6 +170,7 @@ and 2. With it, a gain counts when its 95% interval is on the faster side of 1. 
 | The design and the execution: the arms, the rule, up to 10 h of the rig with no driver and no embeddings, 4.8 GB of the draft on the rig, 54 MB of Zig 0.17.1 on the MacBook, the build, its install in a new folder on the rig, commit, push and pull request | 2027-01-02 | "Aprovo, pode começar" |
 | The run by a linked session on the rig | 2027-01-02 | "faça isso com um subagente claude no rig, opus 5.6 high" |
 | The estimate of the turn in the summary, and queue 4 | 2027-01-02 | "sim, acrescente ao resumo e rode o teste a 128K" |
+| The combination with the two distances (45 minutes), and [plan-ane.md](plan-ane.md) (up to 10 h of the rig, the patch in Sushi and its install in a new folder on the rig) | 2027-01-02 | "Sim" |
 
 **Not approved:** `sudo`, a change in Docker, a change of slot, a pull request or a comment in the repository of Sushi.
 
@@ -185,4 +197,5 @@ and 2. With it, a gain counts when its 95% interval is on the faster side of 1. 
 - [x] **3. Patches** and the build, then queue 2
 - [x] **4. Combination**, queue 3: não rodou, porque só um braço passou (`cp16`). Ver [results/summary.md](results/summary.md)
 - [x] **5. Close:** `results/summary.md`, the weights and `campaign.py close`
-- [ ] **6. Queue 4:** the agent turn of `index` and `rows`, then close again
+- [ ] **6. Queue 4:** the agent turn of `index` and `rows`
+- [ ] **7. Queue 5:** the combination, then close again after plan-ane.md

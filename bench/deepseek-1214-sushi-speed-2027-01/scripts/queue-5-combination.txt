@@ -1,0 +1,14 @@
+# The user approved this queue on 2027-01-02. Its base has the starts 4 and 5 of the build with both patches off. Then: decide.py combination
+#: combination | Agent turn at 128K, closer restore points with the read-ahead of experts
+#: combination built-4 | our build, changes off: agent turn at 128K, start 4
+#: combination ahead16-1 | point at every 16K and read-ahead: agent turn at 128K, start 1
+#: combination ahead8-1 | point at every 8K and read-ahead: agent turn at 128K, start 1
+#: combination ahead8-2 | point at every 8K and read-ahead: agent turn at 128K, start 2
+#: combination ahead16-2 | point at every 16K and read-ahead: agent turn at 128K, start 2
+#: combination built-5 | our build, changes off: agent turn at 128K, start 5
+combination built-4 bash scripts/run-arm.sh built turn 4
+combination ahead16-1 bash scripts/run-arm.sh ahead16 turn 1
+combination ahead8-1 bash scripts/run-arm.sh ahead8 turn 1
+combination ahead8-2 bash scripts/run-arm.sh ahead8 turn 2
+combination ahead16-2 bash scripts/run-arm.sh ahead16 turn 2
+combination built-5 bash scripts/run-arm.sh built turn 5

@@ -31,7 +31,7 @@ def writing(folder, arm, factor, swap=0.0):
 
 def turns(folder, arm, starts, cold=186.0, append=44.0, tool=4.06, first=1, tps=60.0):
     for n in range(first, first + starts):
-        k = WOBBLE[n - 1]
+        k = WOBBLE[(n - 1) % len(WOBBLE)]
         save(folder, f"{arm}-turn-{n}", [{"scenario": s, "finish_reason": "stop", "error": None, "correct": True, "ttft_ms": v * k * 1000, "decode_tps": tps}
                                          for s, v in (("cold", cold), ("identical", 0.1), ("append", append), ("tool_turn", tool))])
 
@@ -76,6 +76,18 @@ def test_the_kernels_stage_reads_its_own_base(tmp_path):
     turns(tmp_path, "index", 2, tool=3.7)
     turns(tmp_path, "rows", 2, tool=4.0)
     assert decide.stage("kernels", tmp_path)["passed"] == ["index"]
+
+
+def test_the_combination_needs_a_faster_session_and_keeps_the_limit_of_the_first_read(tmp_path):
+    turns(tmp_path, "built", 2, tool=9.0)
+    turns(tmp_path, "built", 2, first=4)
+    turns(tmp_path, "ahead16", 2, cold=189.0, append=20.0, tool=3.9)
+    turns(tmp_path, "ahead8", 2, cold=195.0, append=7.0, tool=3.9)
+    found = decide.stage("combination", tmp_path)
+    assert found["passed"] == ["ahead16"]
+    assert found["arms"]["ahead8"]["turn"]["times"]["session, same writing"]["95% between starts"][1] < 1
+    turns(tmp_path, "ahead16", 2, tool=4.06)
+    assert decide.stage("combination", tmp_path)["passed"] == []
 
 
 def test_the_times_add_the_answer_to_the_wait(tmp_path):
@@ -130,6 +142,13 @@ def plan(arm, test):
 @pytest.mark.parametrize("arm,setting", [("index", "SUSHI_DSV41_INDEX_SMAT=1"), ("block", "SUSHI_DSV41_BLOCK_VERIFY=1"), ("cp16", "SUSHI_DSV41_CED_CP_STRIDE=16384")])
 def test_the_command_says_the_variables_of_the_arm(arm, setting):
     assert setting in plan(arm, "turn") and "SMAT=1" not in plan("base", "turn")
+
+
+def test_the_combination_has_both_settings_and_the_profile_has_its_log():
+    assert "SUSHI_DSV41_WIDE_PREFETCH=1 SUSHI_DSV41_CED_CP_STRIDE=16384" in plan("ahead16", "turn")
+    text = plan("prof", "read")
+    assert "SUSHI_ENGINE_KERNEL_PROF=all" in text and "debug" in text and "--scenarios cold" in text
+    assert "debug" not in plan("plain", "read")
 
 
 def test_every_writing_arm_has_the_same_restore_points_and_no_seed():

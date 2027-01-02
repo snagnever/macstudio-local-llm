@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The rules of plan.md. Python 3.9 (the rig's) and no dependency.
 
-usage: decide.py <smoke|settings|code|kernels>    writes results/decision-<stage>.json and prints it
+usage: decide.py <smoke|settings|code|kernels|combination>    writes results/decision-<stage>.json and prints it
 Exit 0 the stage has its result, 1 the smoke failed, 66 a result is missing or not valid. An arm with such a result is in "incomplete"
 and does not pass; the other arms keep their result. Without the base there is no result at all.
 "times" has the time of a turn and the total times, with no limit: they inform, and the limits above decide.
@@ -27,9 +27,10 @@ GO, STOP, MISSING = 0, 1, 66
 # stage: (base, {test: (starts, arms against the base)})
 STAGES = {"settings": ("base", {"write": (4, ("index", "rows", "mem100")), "turn": (2, ("mem100", "cp16", "cp8"))}),
           "code": ("built", {"write": (4, ("block", "draft8")), "turn": (3, ("ahead",))}),
-          "kernels": ("base", {"turn": (2, ("index", "rows"))})}
-# Queue 4 ran after the others, so its base has starts of its own: 3 and 4.
-FIRST_BASE = {"kernels": 3}
+          "kernels": ("base", {"turn": (2, ("index", "rows"))}),
+          "combination": ("built", {"turn": (2, ("ahead16", "ahead8"))})}
+# Queues 4 and 5 ran after the others, so their base has starts of its own.
+FIRST_BASE = {"kernels": 3, "combination": 4}
 # The total of a session is the sum of these answers, each of stats.ANSWER_TOKENS tokens. The numbers are an assumption of plan.md.
 SESSION = {"cold": 1, "tool_turn": 20, "append": 1}
 SMOKE = ("base", "index", "rows", "mem100", "cp8")
@@ -112,18 +113,21 @@ def times(base: list[dict], cand: list[dict]) -> dict:
     return out
 
 
-def turn(base: list[dict], cand: list[dict], points: bool) -> dict:
-    """points: the arm changes the restore points, so the rule is the wait after a change near the end of the prompt."""
+def turn(base: list[dict], cand: list[dict], arm: str) -> dict:
+    """cp16 and cp8 change the restore points, so their rule is the wait after a change near the end of the prompt. The rule of the two
+    combinations is of 2027-01-02, when any faster time counts: the whole session is faster, and the first read keeps its limit."""
     out = {}
     for scenario in ("cold", "append", "tool_turn"):
         sides = [[start[scenario] for start in side] for side in (base, cand)]
         ratio = stats.ratio_runs(*sides)
         out[scenario] = {"base": sides[0], "cand": sides[1], "ratio": ratio[0], "95% between starts": list(ratio[1:])}
-    if points:
+    out["times"] = times(base, cand)
+    if arm in ("ahead16", "ahead8"):
+        out["passes"] = out["times"]["session, same writing"]["95% between starts"][1] < 1 and out["cold"]["ratio"] <= COLD_MAX
+    elif arm.startswith("cp"):
         out["passes"] = out["append"]["ratio"] <= APPEND_MAX and out["cold"]["ratio"] <= COLD_MAX
     else:
         out["passes"] = out["tool_turn"]["ratio"] <= TURN_MAX
-    out["times"] = times(base, cand)
     return out
 
 
@@ -154,7 +158,7 @@ def stage(name: str, results: Path = RESULTS) -> dict:
         if test == "turn":
             base_waits = sides[base]
         for arm in sides.keys() - {base}:
-            result = write(sides[base], sides[arm]) if test == "write" else turn(sides[base], sides[arm], arm.startswith("cp"))
+            result = write(sides[base], sides[arm]) if test == "write" else turn(sides[base], sides[arm], arm)
             found["arms"].setdefault(arm, {})[test] = result
             if broken[arm]:
                 result["passes"] = False

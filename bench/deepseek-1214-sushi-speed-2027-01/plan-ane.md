@@ -5,7 +5,7 @@
 **Pergunta:** o Neural Engine do M4 Max reduz o tempo de leitura de um prompt longo do DeepSeek-V4.1-Flash-1214?
 
 **Origem:** pedido do usuário de 2027-01-02: "Crie um plano para testarmos nessa campanha as hipóteses de implementação, bem como uma margem para adicionar
-variações". **Nenhuma etapa roda antes do sim do usuário a este desenho.**
+variações". O usuário aprovou este desenho em 2027-01-02.
 
 **O limite, mudado pelo usuário em 2027-01-02, antes de qualquer run:** "Aceitamos melhoras de tempo menor que 10% tbm, qualquer melhora de tempo é valida". A
 primeira versão pedia 10% no fim, 15% na etapa 2 e metade do ganho calculado em cada hipótese. Agora um ganho vale quando o intervalo de 95% da razão fica
@@ -59,8 +59,10 @@ As etapas 1 e 2 custam 1 hora de rig e não mudam o Sushi. Só a etapa 2 pode en
 
 ### Etapa 1: quanto tempo as projeções ocupam
 
-- **Teste:** leitura fria de 32K com o Sushi oficial. Um start normal, um com `SUSHI_ENGINE_KERNEL_PROF=all` e um com `SUSHI_ENGINE_KERNEL_DOUBLE` no kernel
-  das projeções. Os dois métodos conferem um ao outro.
+- **Teste:** leitura fria de 32K. Um start normal (`plain`), um com `SUSHI_ENGINE_KERNEL_PROF=all` (`prof`) e um com `SUSHI_ENGINE_KERNEL_DOUBLE` no kernel
+  das projeções (`double`). Os dois métodos conferem um ao outro. Filas `queue-6-profile.txt` e 7: a 7 nasce do resultado da 6, que dá o nome do kernel.
+- **Binário, mudado antes do run:** os três starts usam o nosso build com os símbolos e os patches desligados, e não o Sushi oficial. O log dá só o endereço de cada
+  chamada, e sem os símbolos o endereço não diz qual projeção a fez.
 - **Sem limite para parar.** O resultado troca os tempos calculados por medidos e define a ordem das hipóteses: a de maior ganho por menos mudança vem primeiro.
 
 ### Etapa 2: o Neural Engine dá conta, ao lado da GPU
@@ -157,7 +159,7 @@ Starts novos, porque escolher a melhor entre várias aumenta o resultado dela po
 | Reserva | 3 h | 5 variações |
 | **Teto** | **cerca de 10 h** | em janelas separadas. Sem driver e sem embeddings em cada uma |
 
-**Lugar proposto:** etapas 1 e 2 em uma janela curta depois da fila 4. Etapas 3 e 4 depois da campanha deepseek-1214-sushi-2026-12. O usuário decide a ordem, e a
+**Lugar:** etapas 1 e 2 em uma janela curta depois das filas 4 e 5. Etapas 3 e 4 depois da campanha deepseek-1214-sushi-2026-12. A
 sessão daquela campanha confirma cada janela.
 
 ## Limites do teste
@@ -177,9 +179,9 @@ exceções são o orçamento de memória da etapa 3 e o viés desligado no teste
 
 | O que precisa do sim | Estado |
 |---|---|
-| Este desenho: hipóteses, limites e reserva | espera o usuário |
-| Até 10 h de rig, e o lugar das janelas | espera o usuário |
-| Patch no Sushi e programa de teste, compilados no MacBook e instalados em uma pasta nova no rig | espera o usuário |
+| Este desenho: hipóteses, limites e reserva | aprovado em 2027-01-02: "Sim" |
+| Até 10 h de rig, e o lugar das janelas | aprovado em 2027-01-02: "Sim" |
+| Patch no Sushi e programa de teste, compilados no MacBook e instalados em uma pasta nova no rig | aprovado em 2027-01-02: "Sim" |
 
 Não há download de modelo nem `sudo`. **Não faz parte do pedido:** mudança de slot, mudança no Docker, pull request ou comentário nos repositórios do Sushi, do
 Splash e do oMLX.
