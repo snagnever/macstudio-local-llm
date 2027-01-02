@@ -1,0 +1,132 @@
+# DeepSeek-V4.1-Flash-1214 on Sushi 2.0.0: one of six changes passes
+
+Runs of 2027-01-02, on the Mac Studio (M4 Max, 128 GB). The plan and the rule are in [plan.md](../plan.md).
+
+**DeepSeek-V4.1-Flash-1214 writes at the same speed, about 52 tokens/s, with every change that was tested.** One change passes its limit: a restore point at every
+16K tokens of the prompt, not every 32K. After a change near the end of a 128K prompt, the wait falls from 44.4 s to 19.8 s. The first read of the prompt
+takes 1.7% more time.
+
+Every number below is from the same model, DeepSeek-V4.1-Flash-1214 base, STQ 1.75bpw, with thinking effort `high` and cache bias 0.35.
+
+## Verdicts
+
+| Change (code) | Measure | Ratio to the reference | 95% between starts | Limit | Reading | Verdict |
+|---|---|---|---|---|---|---|
+| Restore point every 16K (`cp16`) | wait after a change near the end | 0.447x | 0.416 to 0.480 | ≤ 0.5x | likely real | **passes** |
+| | first read of the prompt | 1.017x | 1.014 to 1.020 | ≤ 1.03x | likely real | |
+| Restore point every 8K (`cp8`) | wait after a change near the end | 0.175x | 0.163 to 0.188 | ≤ 0.5x | likely real | fails, on the first read |
+| | first read of the prompt | 1.051x | 1.047 to 1.056 | ≤ 1.03x | likely real | |
+| Experts read ahead (`ahead`) | wait after a tool result | 0.958x | 0.948 to 0.969 | ≤ 0.95x | likely real, but too small | fails |
+| Index kernel on the matrix units (`index`) | writing speed | 1.004x | 0.990 to 1.018 | ≥ 1.03x | within noise | fails |
+| Matrix units from 2 rows (`rows`) | writing speed | 0.979x | 0.964 to 0.994 | ≥ 1.03x | likely real, slower | fails |
+| Draft verified as a block (`block`) | writing speed | 0.997x | 0.982 to 1.011 | ≥ 1.03x | within noise | fails |
+| 8-token draft (`draft8`) | writing speed | 0.991x | 0.976 to 1.006 | ≥ 1.03x | within noise | fails |
+| 100 GiB memory budget (`mem100`) | swap in the smoke test | +0.53 GB | one start | ≤ 0.5 GB | not enough data on speed | left after the smoke |
+
+- `index` and `rows` are compared with the official Sushi 2.0.0 (`base`), and so are the restore points. `ahead`, `block` and `draft8` are compared with our build of
+  2.0.0 with the changes off (`built`).
+- These are 9 comparisons against a limit, in 7 changes. One result near 5% can be chance.
+- For the four changes of the writing speed, the top of both intervals is below 1.03. So the test had enough precision to exclude the gain of 3% that the rule asks for.
+- Only one change passes, so the combination (queue 3) did not run. This is the rule of the plan.
+
+## Writing speed
+
+Tokens per second, the geometric mean of 16 replies of 1,024 tokens in 8 types of text, at 32K tokens of context. Each configuration has 4 starts of the server.
+
+| Configuration | Start 1 | Start 2 | Start 3 | Start 4 | All | 95% between texts |
+|---|---|---|---|---|---|---|
+| Sushi 2.0.0, standard (`base`) | 52.12 | 52.07 | 51.32 | 51.59 | 51.75 | reference |
+| Index kernel on the matrix units (`index`) | 51.72 | 51.95 | 52.55 | 51.72 | 51.95 | 0.990 to 1.017 |
+| Matrix units from 2 rows (`rows`) | 50.98 | 51.21 | 50.37 | 50.25 | 50.64 | 0.963 to 0.994 |
+| Our build, changes off (`built`) | 52.00 | 52.21 | 51.49 | 51.14 | 51.69 | reference |
+| Draft verified as a block (`block`) | 51.85 | 51.52 | 51.53 | 51.30 | 51.51 | 0.990 to 1.003 |
+| 8-token draft (`draft8`) | 51.09 | 51.29 | 51.80 | 50.91 | 51.23 | 0.984 to 0.998 |
+
+**Noise:** our build with the changes off runs the same work as the official one. They differ by 0.1% (51.69 and 51.75), and the starts of one configuration
+differ by up to 2%.
+
+The statistics that Sushi prints for each reply give the probable reason. They are means over all rounds of the 4 starts, with no interval:
+
+| Configuration | Tokens drafted per round | Drafted tokens accepted | Tokens written per round | Time to verify a round |
+|---|---|---|---|---|
+| Our build, changes off (`built`) | 1.87 | 70.4% | 2.31 | 40.6 ms |
+| Draft verified as a block (`block`) | 1.82 | 71.0% | 2.29 | 40.3 ms |
+| 8-token draft (`draft8`) | 1.84 | 69.9% | 2.29 | 40.5 ms |
+| Sushi 2.0.0, standard (`base`) | 1.86 | 70.1% | 2.30 | 40.4 ms |
+| Matrix units from 2 rows (`rows`) | 1.67 | 73.6% | 2.23 | 39.9 ms |
+
+- Sushi drafts fewer than 2 tokens in a mean round. With the 8-token draft, only 2.5% of the rounds have more than 5 drafted tokens. With the 5-token draft, this is 1.3%:
+  the rounds that copy text from the prompt.
+- Block verification can only gain in rounds with two or more drafted tokens, and more with longer drafts. Here it accepts almost the same number of tokens.
+- `rows` makes a round a little faster, but Sushi then drafts fewer tokens. The reason of this choice was not examined.
+
+## Agent turn at 128K
+
+Time to the first token, in seconds, for each start. All the keys in the prompts were found, in every test.
+
+| Configuration | First read | Change near the end (`append`) | After a tool result (`tool_turn`) |
+|---|---|---|---|
+| Sushi 2.0.0, restore point every 32K (`base`) | 185.9 / 185.8 | 44.6 / 44.1 | 4.06 / 4.10 |
+| Restore point every 16K (`cp16`) | 189.0 / 189.0 | 19.8 / 19.8 | 4.12 / 4.07 |
+| Restore point every 8K (`cp8`) | 195.4 / 195.4 | 7.78 / 7.76 | 3.92 / 3.93 |
+| Our build, changes off (`built`) | 186.0 / 185.9 / 185.9 | 44.5 / 44.1 / 44.1 | 4.10 / 4.09 / 4.10 |
+| Experts read ahead (`ahead`) | 186.1 / 186.1 / 186.1 | 44.1 / 44.1 / 44.1 | 3.92 / 3.94 / 3.91 |
+
+- In the `append` test, Sushi takes 98,304 of 126,583 tokens from the cache with the standard distance, 114,688 with 16K and 122,880 with 8K.
+- The gain of a closer restore point depends on where the prompt changes. This test has one position only.
+- After a tool result, the cache already has all the old tokens, so the restore points change nothing there (1.003x with 16K and 0.961x with 8K, both within noise).
+
+## What ran differently from the plan
+
+- **The 100 GiB budget left after the smoke test.** The swap grew by 0.53 GB, and the limit is 0.5 GB. Wired memory reached 108.67 GB, with 5.0 GB free. Its smoke was not
+  repeated, because a second try until it passes would bend the rule. Its speed was not measured. `decide.py settings` ends with code 66 for this reason only.
+- No line failed, and no line ran again. All 45 starts ended with code 0. Without `mem100`, swap did not grow in any start, and wired memory stayed at or below 100.12 GB. The lowest free memory was 8.2 GB.
+- The rig was used from 01:07 to 08:07 for the queues, 7 h of the 10 h. The servers ran for 4.6 h of them.
+
+## Do the changes act?
+
+An equal speed proves nothing when a variable has no effect. The server logs show that each change was on:
+
+| Change | Sign in the log |
+|---|---|
+| `index` | "index scan on the matrix units" |
+| `rows` | compiles two kernels for 2 rows that the reference does not (`sushi_trellis_fz_pair_g2_2`, `sushi_trellis_fz_down_g2_2`) |
+| `cp16`, `cp8` | more cached tokens in the `append` test |
+| `ahead` | "read-ahead of experts on for wide prompt chunks", and 121 to 174 reads ahead in the first start at 128K |
+| `block` | "block verification of sampled drafts on", in all 4 writing starts |
+| `draft8` | loads the other draft, and verifies rounds of up to 9 rows |
+
+## Limits
+
+- Quality was not measured. `rows` and `draft8` can change the text.
+- The agent turn has 1,081 new tokens. In real use with agents, the median is 188, and the effect of `ahead` there is not measured.
+- Writing ran at 32K only. Parallel requests, 256K and images were not tested.
+- The writing speed of `cp16` against the standard distance was not measured: every writing test used a restore point at every 8K, so the 16 replies could share the prompt.
+  The disk use of closer restore points was not measured either.
+- The restore points have 2 starts per configuration.
+
+## Files
+
+- `<arm>-write-<start>.jsonl`, `<arm>-turn-<start>.jsonl`, `<arm>-smoke-<start>.jsonl`: one line per request, with no text of the replies.
+- `runs.jsonl`: one line per start, with the full command of the server. The commit of the shared tools is in each line.
+- `decision-smoke.json`, `decision-settings.json`, `decision-code.json`: the output of [decide.py](../scripts/decide.py).
+
+## Full stack
+
+### DeepSeek-V4.1-Flash-1214
+
+DeepSeek-AI, MIT license. 763B parameters, 16B active for each token: 552B of main weights and 196B of Engram (n-gram) tables. Native context of 1M tokens.
+
+| Pack | Weights | Quantization | On disk | In memory after loading | Draft | Engine |
+|---|---|---|---|---|---|---|
+| Standard, all arms but `draft8` | Base, `beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-1.75bpw` @ `46af6eb` | STQ 1.75bpw | 332.1 GB, of which 203.1 GB are the Engram tables | 95.6 GB, Sushi 2.0.0 with a 96 GiB budget | DSpark of the pack, 5 tokens, 3.85 GB | Sushi 2.0.0; our build for `built`, `ahead` and `block` |
+| With the 8-token draft (`draft8`) | The same files, with the draft of `beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw` @ `18a9075` | STQ 1.75bpw | 333.0 GB | not recorded apart from the others | DSpark, 8 tokens, 4.77 GB | our build, changes off |
+
+- The memory is the median of the starts, from `memory_after_load.py`. The model is larger than the memory: Sushi keeps part of the experts in memory, and reads the others
+  and the Engram tables from the SSD.
+- **Engines:** the official Sushi 2.0.0, and our build of 2.0.0 (`v2.0.0-1-ga7696d70`, SHA-256 `0014c252…`) with [the patch](../patches/sushi-2.0.0-speed.patch).
+- **Thinking effort:** `high`, in every test.
+- **Sampling:** in the writing test, temperature 1.0 and top_p 1.0, with top_k, min_p and the seed off. The agent turn has the same temperature and top_p.
+- **Server:** context 262,144, one request at a time, no vision, cache bias 0.35.
+- **Tests:** `tools/bench/probe/decode_probe.py` and `tools/bench/probe/cache_probe.py`.
+- **Machine:** Mac Studio, M4 Max, 128 GB, macOS 26.7.5. No driver and no embedding service ran.

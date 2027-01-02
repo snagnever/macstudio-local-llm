@@ -145,7 +145,7 @@ Sushi lê o prompt inteiro de novo em cada uma (41 s no registro).
 ## Tasks
 
 - [x] **1. Scripts and queues**, tested without the rig
-- [ ] **2. Smoke** and queue 1
-- [ ] **3. Patches** and the build, then queue 2
-- [ ] **4. Combination**, queue 3
+- [x] **2. Smoke** and queue 1
+- [x] **3. Patches** and the build, then queue 2
+- [x] **4. Combination**, queue 3: não rodou, porque só um braço passou (`cp16`). Ver [results/summary.md](results/summary.md)
 - [ ] **5. Close:** `results/summary.md`, the weights and `campaign.py close`
