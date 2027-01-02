@@ -54,6 +54,11 @@ opened there shows a warning and does not animate, but the browser still draws i
     its variable to `AGENTS` in `rig.py`, and its logo and its name to `agent.js`. The logos are trademarks of their companies, only to say who writes.
   - **A visitor with a link reads the notes too.**
 - **The three charts** are what matters most for a model: the reading speed, the writing speed and the memory in use. They do not depend on the sensors.
+  - **Sushi reads a prompt in blocks** of up to 16,384 tokens, and tells nothing until a block ends. At about 680 tokens/s, the progress moves every 24 s, and it
+    is 0 until the end of the first block. The reading speed has one value for each block, with the time that the engine measured. The line goes from one
+    value to the next, and between them the page says "last".
+  - **The last block of Sushi** has its speed at the first sample of the answer: the age of the request without its time of writing. When another request wrote
+    since the sample before, that time is not known. The speed is then the mean of the whole prompt, and it shows at the end of the answer.
 - **"The Mac now"** is a row of low gray lines below them, with the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests) for the last
   10 minutes: the temperature of the chip, the power of the GPU and the use of the GPU. They have no scale: the value is
   beside the name. A time of more than 20 s with no value is a gap in the line.
@@ -304,9 +309,10 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **Small requests:** the page draws a request when its prompt has 2,000 tokens or its answer has 200. It only counts the others.
 
 It shows the steps only of the campaigns that write the [run index](../../bench/README.md#the-run-index), `logs/state.json`. For a campaign that ran
-before the index existed, [`index_past.py`](../../bench/README.md#the-index-of-an-old-campaign) writes it from the logs. Splash gives the
-progress of each request. For another engine, the page shows the steps, the memory and the results, and says that there is no live
-progress. The live text works with oMLX too.
+before the index existed, [`index_past.py`](../../bench/README.md#the-index-of-an-old-campaign) writes it from the logs. Splash and Sushi give the
+progress of each request, when the campaign starts `with_server.py` with their status page: `--status-path /status` for Splash, and
+`--status-path /metrics.json` for Sushi (2.0.0 was tested). For another engine, the page shows the steps, the memory and the results, and says that there is no live
+progress. The live text works with oMLX too. To add an engine, write a function beside `sushi_of()` in `reader.py` that gives the same fields as `sample_of()`.
 
 It shows the texts of a quality test, whose questions are public, and with the live text also the thinking of the model. Every person
 who can open the page can read them. It does not show the texts of other prompts and answers, or a campaign without a run index. It takes the
@@ -745,6 +751,8 @@ update    = {now, campaigns?, next?, campaign?, notes?, situation?, mac?, mac_ad
 - `plan` has the parts of a step with one session and at most 6 parts.
 - `server` is false when the step has no sign of `with_server.py` in the run index. Its `memory` then comes from the sensors of the queue.
 - `engine` is false when the engine gives no progress of its requests.
+- `speed` has no row for a sample of Sushi between the ends of two blocks, so the line of the chart does not break. `points` of the request has all the samples.
+- `cached` of a request is exact with Sushi. With Splash it is an estimate until the record comes.
 - `thinking` is the number of tokens of the thinking, or null when no record tells it. `bench2.py` writes 0 also when the engine does not tell it, so a 0
   counts only when `reasoning_chars` is 0 too.
 - `at` is the position in `step.requests` of a new or changed request.

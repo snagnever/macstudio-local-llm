@@ -130,6 +130,17 @@ def test_an_engine_with_no_status_page(campaign):
     assert situation(campaign.step(), last=now + 20, now=now + 20, engine=False)["key"] == "no_engine"
 
 
+def test_sushi_has_live_progress(campaign):
+    """Sushi 2.0.0 has another status page than Splash, and the page said that it had no progress."""
+    now, samples = time.time(), lines("sushi-status.jsonl")[:12]
+    campaign.step(stage_since=now - 90)
+    rows = [{**row, "t": now - 5 * (len(samples) - 1 - i)} for i, row in enumerate(samples)]
+    (campaign.dir / FILES["engine_status"]).write_text("".join(json.dumps(row) + "\n" for row in rows))
+    data = reader.View().snapshot()
+    assert data["situation"]["key"] == "measure" and data["step"]["engine"]
+    assert data["step"]["requests"][0]["points"][-1][1:] == [16384, 0]
+
+
 def test_before_the_first_sample_nothing_is_said_about_the_engine(campaign):
     found = situation(campaign.step(), last=time.time(), engine=False)
     assert (found["key"], found["detail"]) == ("measure", "")
